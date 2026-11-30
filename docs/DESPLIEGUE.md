@@ -330,7 +330,7 @@ Mientras `restic` no esté configurado, `backup.sh` saca un respaldo sin cifrar,
 ### 9.2 healthchecks.io y UptimeRobot (en tu navegador, una vez)
 
 1. Crea una cuenta en [healthchecks.io](https://healthchecks.io/) (plan gratis) y un proyecto `DepAdmin`. En **Settings → Ping key**, genera la llave. Tu URL es `https://hc-ping.com/TU_PING_KEY`. Los avisos van al correo de tu cuenta.
-2. No crees las revisiones a mano: cada una aparece con su primer aviso (`backup`, `open-current-month`, `purge-expired-sessions` y `restore-test`), con un periodo de 1 día y 1 hora de gracia. Después de correr `./restore-test.sh` la primera vez, cambia **la de `restore-test`** a un periodo de **90 días** y 7 de gracia: así te recuerda probar la restauración cada tres meses.
+2. No crees las revisiones a mano: cada una aparece con su primer aviso (`backup`, `open-current-month`, `purge-expired-sessions`, `send-reminders` y `restore-test`), con un periodo de 1 día y 1 hora de gracia. Después de correr `./restore-test.sh` la primera vez, cambia **la de `restore-test`** a un periodo de **90 días** y 7 de gracia: así te recuerda probar la restauración cada tres meses.
 3. Crea una cuenta en [UptimeRobot](https://uptimerobot.com/) (plan gratis) y un monitor **HTTP(s)** a `https://depadmin.osspro.site/api/health/ready`, cada 5 minutos, que avise a tu correo. Responde 503 si la base no contesta, y eso cuenta como caída.
 
 ### 9.3 Los secretos (como deploy)
@@ -388,7 +388,8 @@ Lo decide el [ADR-0033](adr/0033-correo-y-recuperacion.md): la app manda los enl
 **Sin este paso la app funciona igual:**
 
 - los correos que se capturen esperan en la bandeja de salida;
-- el login no ofrece «¿Olvidaste tu contraseña?».
+- el login no ofrece «¿Olvidaste tu contraseña?»;
+- los recordatorios (ADR-0035) solo se ven en la app.
 
 Al terminarlo, lo que esperaba sale solo en menos de 10 minutos.
 
@@ -488,5 +489,6 @@ Los comandos de esta sección se corren **como deploy** dentro de `/opt/depadmin
 | Correo de healthchecks.io: `backup` no llegó           | El cron no corrió: revisa `crontab -l` y `tail /var/backups/depadmin/backup.log`                                                                                    |
 | Correo de healthchecks.io: `open-current-month`        | La API no abrió el mes. Ábrelo desde la app como superadmin y revisa `docker compose logs api`                                                                      |
 | Correo de healthchecks.io: `deliver-emails`            | Un correo no salió o el límite del día detuvo alguno. Ver `OPERACION.md`, sección 2                                                                                 |
+| Correo de healthchecks.io: `send-reminders`            | Los recordatorios del día no salieron. Ver `OPERACION.md`, sección 2                                                                                                |
 | No llegan los correos de la app                        | `SMTP_HOST` o `SMTP_PASSWORD` del `.env` (paso 10.2), o el dominio dejó de estar verificado en Resend. Revisa `docker compose logs --since 1h api \| grep -i email` |
 | Correo de UptimeRobot                                  | La app no responde. Sigue «La app no abre» en `OPERACION.md`                                                                                                        |

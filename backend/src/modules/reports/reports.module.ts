@@ -63,6 +63,6 @@ import { OpenCurrentMonthJob } from './jobs/open-current-month.job.js';
     ExportMovements,
     OpenCurrentMonthJob,
   ],
-  exports: [MONTH_LEDGER, GetReportingStart, StartBooksWithHistory, GetMonthHistory],
+  exports: [MONTH_LEDGER, GetReportingStart, StartBooksWithHistory, GetMonthHistory, GetAccounts],
 })
 export class ReportsModule {}

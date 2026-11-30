@@ -9,6 +9,7 @@ export * from './movement.js';
 export * from './month-ledger.js';
 export * from './outbox.js';
 export * from './paper-record.js';
+export * from './spanish.js';
 export * from './unit-number.js';
 export * from './unit-of-work.js';
 export * from './year-month.js';

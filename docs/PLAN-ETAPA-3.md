@@ -179,6 +179,14 @@ Idea del administrador. En capas: la que siempre funciona primero.
 
 **Se divide en tres PR:** 25a, avisos en la app y por correo, con las preferencias de correo; 25b, recordatorios automáticos; 25c, push (opcional).
 
+**25b hecha (ADR-0035).** Decidido con el administrador:
+
+- **El recordatorio de pago lleva los importes** (lo del mes y lo de antes) y llega también a los usuarios de lectura del depto. Sale uno al mes, el día 1.
+- **El depto que recibe el turno también recibe un recordatorio,** «Tu turno empieza», desde el día 25.
+- **Al administrador saliente:** la entrega desde el día 25 y, del 3 al 5, los meses que faltan por cerrar. Al superadmin, un mes que ya nadie más puede cerrar.
+- **Cada recordatorio también se ve en la app:** «Tu depto» en Inicio, «Tu turno empieza» y «Elegir quién cubre» en _Pendientes_. Mientras Resend no esté configurado, solo se ven ahí.
+- **Las reformas abiertas** se recordarán con el mismo job cuando llegue la fase 27.
+
 **25a hecha (ADR-0034).** Lo que cambió del plan, decidido con el administrador:
 
 - **El correo lleva el título y el texto completo** del aviso. El formulario advierte que no lleve importes ni nombres.

@@ -28,10 +28,11 @@ export function normalizeEmail(address: string): string {
 }
 
 /**
- * The emails a user may turn off (ADR-0034). The security notices (a password or an address
- * changed) are not among them: they always go out.
+ * The emails a user may turn off (ADR-0034): the notices, and the reminders of what a depto
+ * has to pay and of the shift's tasks (ADR-0035). The security notices (a password or an
+ * address changed) are not among them: they always go out.
  */
-export const EMAIL_TOPICS = ['NOTICES'] as const;
+export const EMAIL_TOPICS = ['NOTICES', 'PAYMENT_REMINDERS', 'SHIFT_REMINDERS'] as const;
 export type EmailTopic = (typeof EMAIL_TOPICS)[number];
 
 export interface UserProps {

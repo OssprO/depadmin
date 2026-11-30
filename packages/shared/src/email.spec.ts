@@ -3,6 +3,7 @@ import {
   changeEmailRequestSchema,
   completeRecoveryRequestSchema,
   userEmailRequestSchema,
+  emailTopicsFor,
 } from './email.js';
 
 describe('email contracts', () => {
@@ -30,5 +31,21 @@ describe('email contracts', () => {
       completeRecoveryRequestSchema.safeParse({ token: 'x', newPassword: 'la casa del 501' })
         .success,
     ).toBe(true);
+  });
+});
+
+describe('emailTopicsFor (ADR-0035)', () => {
+  it('offers each account only the optional emails that can reach it', () => {
+    expect(emailTopicsFor({ role: 'OWNER', unit: 401 })).toEqual([
+      'NOTICES',
+      'PAYMENT_REMINDERS',
+      'SHIFT_REMINDERS',
+    ]);
+    expect(emailTopicsFor({ role: 'READER', unit: 302 })).toEqual(['NOTICES', 'PAYMENT_REMINDERS']);
+    expect(emailTopicsFor({ role: 'READER', unit: null })).toEqual(['NOTICES']);
+    expect(emailTopicsFor({ role: 'SUPERADMIN', unit: null })).toEqual([
+      'NOTICES',
+      'SHIFT_REMINDERS',
+    ]);
   });
 });

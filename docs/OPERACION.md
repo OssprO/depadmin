@@ -35,6 +35,7 @@ Aquí no va ningún secreto, solo dónde vive cada uno. **El gestor de contrase�
 | healthchecks.io: `purge-expired-sessions` | Las sesiones vencidas no se borraron. No es urgente: el job lo intenta cada noche. Revisa `docker compose logs api`                                                                                                                                               |
 | healthchecks.io: `restore-test`           | Pasaron 90 días sin probar la restauración. Corre `./restore-test.sh` **(como deploy)**                                                                                                                                                                           |
 | healthchecks.io: `deliver-emails`         | Un correo no salió, o el límite de 90 al día detuvo alguno. Sigue «Los correos de la app», abajo                                                                                                                                                                  |
+| healthchecks.io: `send-reminders`         | Los recordatorios del día no se calcularon o no se encolaron. No es urgente: el job corre cada mañana a las 9:00 y cada recordatorio vale varios días (ADR-0035). Revisa `docker compose logs --since 24h api`                                                    |
 
 ### Los correos de la app
 

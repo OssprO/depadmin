@@ -7,6 +7,7 @@ import { HistoryModule } from './modules/history/history.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { NoticesModule } from './modules/notices/notices.module.js';
+import { RemindersModule } from './modules/reminders/reminders.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { ShiftsModule } from './modules/shifts/shifts.module.js';
@@ -43,6 +44,7 @@ import { PrismaModule } from './platform/prisma/prisma.module.js';
     ReportsModule,
     HistoryModule,
     NoticesModule,
+    RemindersModule,
   ],
 })
 export class AppModule {}
