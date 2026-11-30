@@ -24,6 +24,7 @@ export const paymentRow: Movement = {
     { month: '2026-10', type: 'MAINTENANCE_FEE', amount: 70000, settles: true },
   ],
   receiptNumber: 1,
+  attachments: [],
 };
 
 export const cleaningRow: Movement = {
@@ -36,6 +37,7 @@ export const cleaningRow: Movement = {
   week: null,
   coverage: [],
   receiptNumber: null,
+  attachments: [],
 };
 
 export const garbageRow: Movement = {
@@ -48,6 +50,7 @@ export const garbageRow: Movement = {
   week: '2026-09-28',
   coverage: [],
   receiptNumber: null,
+  attachments: [],
 };
 
 /** October 2026, open, with a payment and a cleaning visit. */

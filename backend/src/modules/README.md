@@ -1,6 +1,6 @@
 # Módulos de negocio
 
-Cada módulo (`identity`, `units`, `shifts`, `settings`, `cashbook`, `billing`, `reports`, `history`, `audit`, `mail`, `notices`, `reminders`) sigue la misma estructura hexagonal:
+Cada módulo (`identity`, `units`, `shifts`, `settings`, `cashbook`, `billing`, `reports`, `history`, `audit`, `mail`, `files`, `notices`, `reminders`) sigue la misma estructura hexagonal:
 
 ```
 modules/<módulo>/

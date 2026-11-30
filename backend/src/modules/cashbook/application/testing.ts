@@ -5,7 +5,12 @@ import {
   type YearMonth,
   YearMonthRange,
 } from '../../../shared-kernel/index.js';
-import { CashMovement, type CashMovementRepository } from '../domain/index.js';
+import {
+  type AttachmentLink,
+  type AttachmentRepository,
+  CashMovement,
+  type CashMovementRepository,
+} from '../domain/index.js';
 
 export class InMemoryCashMovementRepository implements CashMovementRepository {
   readonly rows = new Map<string, CashMovement>();
@@ -79,3 +84,25 @@ const between = (date: LocalDate, first: LocalDate, last: LocalDate) =>
 /** Stored copies, so a use case that forgets to save is caught. */
 const copy = (m: CashMovement) =>
   CashMovement.restore(m.id, m.details, m.isRemoved, m.receiptNumber);
+
+/** Which files back which rows, dated by the rows of the given repository. */
+export class InMemoryAttachmentRepository implements AttachmentRepository {
+  readonly links: AttachmentLink[] = [];
+
+  constructor(private readonly movements: InMemoryCashMovementRepository) {}
+
+  add(link: AttachmentLink): Promise<void> {
+    this.links.push(link);
+    return Promise.resolve();
+  }
+
+  of(movementId: string): Promise<AttachmentLink[]> {
+    return Promise.resolve(this.links.filter((link) => link.movementId === movementId));
+  }
+
+  inMonth(month: YearMonth): Promise<AttachmentLink[]> {
+    return Promise.resolve(
+      this.links.filter((link) => this.movements.rows.get(link.movementId)?.month.equals(month)),
+    );
+  }
+}

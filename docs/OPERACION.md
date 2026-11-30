@@ -36,6 +36,7 @@ Aquí no va ningún secreto, solo dónde vive cada uno. **El gestor de contrase�
 | healthchecks.io: `restore-test`           | Pasaron 90 días sin probar la restauración. Corre `./restore-test.sh` **(como deploy)**                                                                                                                                                                           |
 | healthchecks.io: `deliver-emails`         | Un correo no salió, o el límite de 90 al día detuvo alguno. Sigue «Los correos de la app», abajo                                                                                                                                                                  |
 | healthchecks.io: `send-reminders`         | Los recordatorios del día no se calcularon o no se encolaron. No es urgente: el job corre cada mañana a las 9:00 y cada recordatorio vale varios días (ADR-0035). Revisa `docker compose logs --since 24h api`                                                    |
+| healthchecks.io: `purge-files`            | No se borraron del disco los archivos quitados hace un mes. No es urgente: el job lo intenta cada noche a las 4:15. Revisa `docker compose logs --since 24h api` y el espacio libre con `df -h`                                                                   |
 
 ### Los correos de la app
 
@@ -109,8 +110,10 @@ Solo si los datos se perdieron o se dañaron. Para comprobar que los respaldos s
    ```bash
    cd /opt/depadmin
    docker compose --progress quiet run --rm -T --user "$(id -u):$(id -g)" restic \
-     dump --host depadmin latest /depadmin.dump > /var/backups/depadmin/restaurar.dump
+     dump --host depadmin --path /depadmin.dump latest /depadmin.dump > /var/backups/depadmin/restaurar.dump
    ```
+
+   Cada corrida guarda dos copias: la base (`/depadmin.dump`) y los archivos subidos (`/files`). Por eso va `--path`.
 
    O desde B2, si la copia del VPS no sirve: agrega `-r "$(sed -n 's/^RESTIC_REMOTE_REPOSITORY=//p' .env)"` después de `restic`.
 
@@ -126,7 +129,19 @@ Solo si los datos se perdieron o se dañaron. Para comprobar que los respaldos s
    shred -u /var/backups/depadmin/restaurar.dump
    ```
 
-4. Todo lo registrado después de esa copia se perdió. Avisa a los vecinos y vuelve a capturar lo que falte.
+4. **(como deploy)** Si también se perdieron los archivos subidos (los comprobantes, ADR-0036), restaura los de la misma corrida. Sin este paso, los archivos de hoy siguen ahí, y la base restaurada solo nombra archivos que todavía existen: uno quitado tarda 30 días en borrarse del disco.
+
+   ```bash
+   docker compose --progress quiet run --rm -T --user "$(id -u):$(id -g)" restic \
+     restore --host depadmin --path /files latest --target /backups/restaurar-archivos
+   docker compose stop api
+   docker run --rm -v depadmin_files-data:/data/files -v /var/backups/depadmin/restaurar-archivos/files:/from:ro \
+     node:24-bookworm-slim sh -c 'cp -a /from/. /data/files/ && chown -R node:node /data/files'
+   docker compose up --detach --wait
+   rm -rf /var/backups/depadmin/restaurar-archivos
+   ```
+
+5. Todo lo registrado después de esa copia se perdió. Avisa a los vecinos y vuelve a capturar lo que falte.
 
 **Si el VPS se perdió por completo:** instala uno nuevo con `DESPLIEGUE.md` (pasos 2 a 6) y pon en su `.env` los mismos valores que guardaste en el gestor de contraseñas: la misma `RESTIC_PASSWORD` y las mismas llaves de B2. Luego saca la copia desde B2 (paso 2 de esta sección, con `-r`) y sigue con el paso 3.
 

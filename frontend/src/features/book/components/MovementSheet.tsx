@@ -15,6 +15,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type ChangeEvent, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
+import { MAX_ATTACHMENTS_PER_MOVEMENT } from '@depadmin/shared';
+import { XIcon } from '@phosphor-icons/react';
 import { FormError } from '@/components/FormError';
 import { FormSheetContent } from '@/components/FormSheetContent';
 import { Button } from '@/components/ui/button';
@@ -49,6 +51,9 @@ import {
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useAddMovement, useRemoveMovement, useReviseMovement } from '../api';
+import { useAttachFile } from '../attachments/api';
+import { AttachmentsSection, FilePickers } from '../attachments/AttachmentsSection';
+import { prepareUpload, UploadRefused } from '../attachments/prepare-upload';
 import { CATEGORIES } from '../labels';
 
 /** The types of row, money in first and money out after, each with its accent. */
@@ -175,6 +180,11 @@ export function MovementSheet({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+  // A new row's files, picked before saving and uploaded right after (ADR-0036).
+  const [pending, setPending] = useState<File[]>([]);
+  // Set when the row was saved but a file did not go: only retrying them is left.
+  const [savedWithout, setSavedWithout] = useState<string | null>(null);
+  const attach = useAttachFile();
   const add = useAddMovement();
   const revise = useReviseMovement();
   const remove = useRemoveMovement();
@@ -229,15 +239,63 @@ export function MovementSheet({
     }
   };
 
+  const pick = async (files: File[]) => {
+    setError(null);
+    const room = MAX_ATTACHMENTS_PER_MOVEMENT - pending.length;
+    const picked: File[] = [];
+    for (const file of files.slice(0, room)) {
+      try {
+        picked.push(await prepareUpload(file));
+      } catch (failure) {
+        setError(
+          `«${file.name}»: ${failure instanceof UploadRefused ? failure.message : errorMessage(failure)}`,
+        );
+      }
+    }
+    setPending((current) => [...current, ...picked]);
+  };
+
+  /** Uploads the picked files to the saved row; says which one failed, if one did. */
+  const uploadPending = async (movementId: string): Promise<string | null> => {
+    const left = [...pending];
+    while (left.length > 0) {
+      const file = left[0]!;
+      try {
+        await attach.mutateAsync({ movementId, file });
+        left.shift();
+      } catch (failure) {
+        setPending(left);
+        return `El movimiento se guardó, pero «${file.name}» no se subió: ${errorMessage(failure)}`;
+      }
+    }
+    setPending([]);
+    return null;
+  };
+
+  const retryUploads = async () => {
+    if (!savedWithout) return;
+    setError(null);
+    const failed = await uploadPending(savedWithout);
+    if (failed) setError(failed);
+    else onClose();
+  };
+
   const submit = (keepAdding: boolean) =>
     form.handleSubmit(async (body) => {
+      if (savedWithout) return;
       setError(null);
       setSaved(null);
       try {
         if (movement) {
           await revise.mutateAsync({ id: movement.id, body });
         } else {
-          await add.mutateAsync(body);
+          const { id } = await add.mutateAsync(body);
+          const failed = await uploadPending(id);
+          if (failed) {
+            setSavedWithout(id);
+            setError(failed);
+            return;
+          }
         }
         if (keepAdding) {
           setSaved(`Guardado: ${CATEGORIES[body.category]} por ${formatMoney(body.amount)}.`);
@@ -405,6 +463,20 @@ export function MovementSheet({
               )}
               <FieldError errors={[errors.description]} />
             </Field>
+            {movement ? (
+              <AttachmentsSection
+                movementId={movement.id}
+                attachments={movement.attachments}
+                canEdit
+              />
+            ) : (
+              <PendingFiles
+                files={pending}
+                disabled={isSubmitting || savedWithout !== null}
+                onPick={(files) => void pick(files)}
+                onDrop={(file) => setPending((current) => current.filter((f) => f !== file))}
+              />
+            )}
             <FormError message={error} />
             {/* A recorded payment's receipt, from the same form that corrects it. */}
             {movement?.receiptNumber != null && (
@@ -416,38 +488,92 @@ export function MovementSheet({
               </p>
             )}
           </FieldGroup>
-          <SheetFooter>
-            <Button type="submit" disabled={isSubmitting}>
-              {movement ? 'Guardar cambios' : 'Guardar'}
-            </Button>
-            {!movement && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isSubmitting}
-                onClick={(event) => void submit(true)(event)}
-              >
-                Guardar y agregar otro
+          {savedWithout ? (
+            <SheetFooter>
+              <Button type="button" disabled={attach.isPending} onClick={() => void retryUploads()}>
+                Reintentar
               </Button>
-            )}
-            {movement &&
-              (confirmingRemoval ? (
+              <Button type="button" variant="outline" onClick={onClose}>
+                Cerrar sin esos archivos
+              </Button>
+            </SheetFooter>
+          ) : (
+            <SheetFooter>
+              <Button type="submit" disabled={isSubmitting}>
+                {movement ? 'Guardar cambios' : 'Guardar'}
+              </Button>
+              {!movement && (
                 <Button
                   type="button"
-                  variant="destructive"
-                  disabled={remove.isPending}
-                  onClick={() => void removeMovement()}
+                  variant="outline"
+                  disabled={isSubmitting}
+                  onClick={(event) => void submit(true)(event)}
                 >
-                  Sí, borrar este movimiento
+                  Guardar y agregar otro
                 </Button>
-              ) : (
-                <Button type="button" variant="ghost" onClick={() => setConfirmingRemoval(true)}>
-                  Borrar
-                </Button>
-              ))}
-          </SheetFooter>
+              )}
+              {movement &&
+                (confirmingRemoval ? (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    disabled={remove.isPending}
+                    onClick={() => void removeMovement()}
+                  >
+                    Sí, borrar este movimiento
+                  </Button>
+                ) : (
+                  <Button type="button" variant="ghost" onClick={() => setConfirmingRemoval(true)}>
+                    Borrar
+                  </Button>
+                ))}
+            </SheetFooter>
+          )}
         </form>
       </FormSheetContent>
     </Sheet>
+  );
+}
+
+/** A new row's files, before it is saved: picked here, uploaded once it is. */
+function PendingFiles({
+  files,
+  disabled,
+  onPick,
+  onDrop,
+}: {
+  files: readonly File[];
+  disabled: boolean;
+  onPick: (files: File[]) => void;
+  onDrop: (file: File) => void;
+}) {
+  const room = MAX_ATTACHMENTS_PER_MOVEMENT - files.length;
+  return (
+    <FieldSet>
+      <FieldLegend variant="label">Comprobantes (opcional)</FieldLegend>
+      {files.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {files.map((file, index) => (
+            <li key={`${file.name}-${index}`} className="flex items-center gap-2">
+              <span className="flex-1 break-all">{file.name}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={`Quitar «${file.name}»`}
+                disabled={disabled}
+                onClick={() => onDrop(file)}
+              >
+                <XIcon />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {room > 0 && <FilePickers disabled={disabled} multiple={room > 1} onPick={onPick} />}
+      <FieldDescription>
+        La foto del ticket o la factura, o un PDF. Se sube al guardar.
+      </FieldDescription>
+    </FieldSet>
   );
 }

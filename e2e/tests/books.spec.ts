@@ -1,6 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { SUPERADMIN } from '../support/accounts.js';
+import { expectAccessible } from '../support/accessibility.js';
+
+/** A 1×1 PNG: a photo for the row's files (ADR-0036). */
+const PHOTO = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 /** The current month in the building, as "YYYY-MM": the suite runs on any date. */
 function buildingMonth(): string {
@@ -68,6 +75,20 @@ test('keeps last month’s books, closes them, downloads the PDF and shows the h
   );
   await expect(balance(page)).toContainText('$5,700.00');
 
+  // The payment's ticket goes with its row, kept by the API and shown from there.
+  await page.getByRole('button', { name: new RegExp(`Pago Depto ${unit}`) }).click();
+  const files = page.getByRole('region', { name: 'Comprobantes' });
+  await page
+    .getByTestId('attachment-file')
+    .setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: PHOTO });
+  await files.getByRole('button', { name: 'Ver «ticket.png»' }).click();
+  await expect(files.getByRole('img', { name: 'ticket.png' })).toBeVisible();
+  await expectAccessible(page, 'los comprobantes de un movimiento');
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('button', { name: new RegExp(`Pago Depto ${unit}.*con 1 comprobante`) }),
+  ).toBeVisible();
+
   const pending = page.getByRole('region', { name: 'Basura por confirmar' });
   await pending
     .getByRole('button', { name: /^Confirmar semana/ })
@@ -94,6 +115,17 @@ test('keeps last month’s books, closes them, downloads the PDF and shows the h
   await expect(balance(page)).toContainText('Saldo final$5,280.00');
   await expect(page.getByRole('button', { name: 'Reabrir el mes' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Agregar/ })).toHaveCount(0);
+  // Closed, its files can still be seen, not changed.
+  await page
+    .getByRole('button', { name: new RegExp(`Pago Depto ${unit}.*con 1 comprobante`) })
+    .click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Comprobantes' })
+      .getByRole('button', { name: 'Ver «ticket.png»' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /Agregar archivo/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   // Its report as a PDF, built from the frozen month: pdf.js draws it first, on the phone.
   await page.getByRole('button', { name: 'Vista previa' }).click();

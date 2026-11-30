@@ -3,6 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { BillingModule } from './modules/billing/billing.module.js';
 import { CashbookModule } from './modules/cashbook/cashbook.module.js';
+import { FilesModule } from './modules/files/files.module.js';
 import { HistoryModule } from './modules/history/history.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
@@ -35,6 +36,7 @@ import { PrismaModule } from './platform/prisma/prisma.module.js';
     ClientErrorsModule,
     AuditModule,
     MailModule,
+    FilesModule,
     IdentityModule,
     UnitsModule,
     ShiftsModule,

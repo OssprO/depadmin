@@ -218,6 +218,13 @@ Idea del administrador. En capas: la que siempre funciona primero.
 
 ### Fase 16: Comprobantes adjuntos y archivo de documentos
 
+**16a hecha (ADR-0036).** Se divide en dos PR: 16a, los comprobantes del libro con todo lo necesario para guardar, revisar, servir y respaldar archivos; 16b, la sección _Documentos_. Lo que cambió del plan, decidido con el administrador:
+
+- **La API envía el archivo,** sin `X-Accel-Redirect`: los archivos son chicos, y así el camino es igual en desarrollo, en pruebas y en producción. Se puede agregar después sin cambiar la app.
+- **Los usuarios de solo lectura también ven los comprobantes,** como el resto del libro.
+- **Límites:** 10 MB por archivo, 5 por movimiento y 2 GB en total (`FILES_MAX_TOTAL_MB`).
+- **Al agregar un movimiento también se eligen sus comprobantes,** y se suben al guardar; si uno falla, se reintenta sin duplicar el movimiento.
+
 Viene de la Etapa 2, ampliada con los comprobantes del libro. **Va después de la fase 20:** agrega archivos que el `pg_dump` no guarda, así que los respaldos fuera del VPS tienen que existir antes.
 
 - **Comprobantes en el libro:**
