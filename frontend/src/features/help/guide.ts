@@ -65,8 +65,9 @@ export const GUIDE: readonly GuideTopic[] = [
       },
     ],
     tips: [
+      'Arriba a la derecha, el círculo con el número de tu depto dice con qué cuenta entraste (en la tableta y la computadora está en el menú de la izquierda). Tócalo para ir a «Mi cuenta».',
       `Usa una contraseña de al menos ${PASSWORD_MIN_LENGTH} letras o números que puedas recordar, como una frase corta.`,
-      '¿Olvidaste tu contraseña? Pídele al administrador una temporal. Con ella entras y eliges una nueva, igual que la primera vez.',
+      '¿Olvidaste tu contraseña? Si tienes un correo confirmado, recupérala tú: ve «Si olvidaste tu contraseña». Si no, pídele al administrador una temporal. Con ella entras y eliges una nueva, igual que la primera vez.',
     ],
   },
   {
@@ -79,7 +80,7 @@ export const GUIDE: readonly GuideTopic[] = [
           {
             text: 'Toca «Más», abajo a la derecha, y luego «Mi cuenta».',
             shot: 'my-account',
-            alt: 'La pantalla «Mi cuenta», con los botones Cambiar contraseña y Cerrar sesión.',
+            alt: 'La pantalla «Mi cuenta», con tu correo y los botones Cambiar contraseña y Cerrar sesión.',
           },
           {
             text: 'Toca «Cambiar contraseña». Escribe tu contraseña actual y la nueva dos veces, y toca «Guardar contraseña».',
@@ -89,7 +90,68 @@ export const GUIDE: readonly GuideTopic[] = [
         ],
       },
     ],
-    tips: ['Al cambiarla se cierra tu sesión en tus otros dispositivos.'],
+    tips: [
+      'Al cambiarla se cierra tu sesión en tus otros dispositivos.',
+      'Si tienes un correo confirmado, te llega un aviso cada vez que tu contraseña cambia.',
+    ],
+  },
+  {
+    slug: 'email',
+    title: 'Agregar tu correo',
+    summary: 'Para recuperar tu contraseña tú solo, si la olvidas',
+    intro:
+      'La app solo te escribe lo necesario: el enlace para confirmar tu correo, el de recuperar tu contraseña, un aviso cuando tu contraseña cambia y los avisos del edificio, si no los apagas.',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'En «Mi cuenta», toca «Agregar correo». Escribe tu correo y toca «Guardar y enviar el enlace».',
+            shot: 'email-add',
+            alt: 'El formulario para agregar tu correo.',
+          },
+          {
+            text: 'Te llega un correo, «Confirma tu correo en DepAdmin». Ábrelo en tu celular y toca «Confirmar mi correo». Si la app te pide entrar, entra con tu cuenta.',
+          },
+          {
+            text: 'Listo: en «Mi cuenta» tu correo aparece como «Confirmado».',
+            shot: 'email-confirmed',
+            alt: 'Tu correo en «Mi cuenta», marcado como confirmado.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      'Si no ves el correo, revisa la carpeta de spam. El enlace vence en 60 días; si venció, toca «Reenviar el enlace».',
+      'Para cambiarlo, toca «Cambiar correo». El anterior sigue sirviendo hasta que confirmes el nuevo.',
+    ],
+  },
+  {
+    slug: 'forgot-password',
+    title: 'Si olvidaste tu contraseña',
+    summary: 'Un enlace a tu correo para elegir una nueva',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'En la pantalla para iniciar sesión, toca «¿Olvidaste tu contraseña?». Escribe tu usuario y toca «Enviar enlace».',
+            shot: 'forgot-password',
+            alt: 'La pantalla «Recuperar tu contraseña», con tu usuario escrito.',
+          },
+          {
+            text: 'Te llega un correo, «Recupera tu contraseña de DepAdmin». Toca «Elegir una contraseña nueva». El enlace vence en 1 hora y sirve una sola vez.',
+          },
+          {
+            text: 'Escribe tu contraseña nueva dos veces y toca «Guardar contraseña». Luego toca «Iniciar sesión» y entra con ella.',
+            shot: 'reset-password',
+            alt: 'La pantalla «Nueva contraseña», con la contraseña nueva dos veces.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      'Solo funciona si tienes un correo confirmado (ve «Agregar tu correo»). Si no, pídele al administrador una contraseña temporal.',
+      'Al cambiarla se cierran tus sesiones en todos tus dispositivos, y te llega un aviso por correo.',
+    ],
   },
   {
     slug: 'install',
@@ -173,6 +235,36 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
   {
+    slug: 'notices',
+    title: 'Leer y publicar avisos',
+    summary: 'Lo que la administración le avisa al edificio',
+    intro:
+      'Los avisos los publica quien lleva la administración del mes: un corte de agua, una junta, una reparación. Los ven todos en la app, y les llegan por correo a quienes lo tienen confirmado.',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'Cuando hay un aviso nuevo, aparece en «Inicio». Tócalo para leerlo. Todos los avisos están en «Más» → «Avisos».',
+            shot: 'notices-home',
+            alt: 'La tarjeta «Aviso nuevo» en Inicio, con el título del aviso.',
+          },
+          {
+            text: 'Si llevas la administración del mes, en «Avisos» toca «Publicar aviso». Escribe el título y el aviso. Si solo sirve hasta cierto día, elígelo en «Vigente hasta». Toca «Publicar».',
+            shot: 'notice-publish',
+            alt: 'El formulario «Publicar aviso», con el título, el aviso y el día en que deja de estar vigente.',
+          },
+          {
+            text: 'Un aviso no se edita, porque su correo ya salió. Si te equivocaste, toca «Retirar» y publícalo de nuevo.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      'No escribas importes ni nombres en un aviso: el correo pasa por un servicio externo.',
+      'Para no recibir los avisos por correo, apaga «Avisos del edificio» en «Mi cuenta», o toca «Dejar de recibir estos correos» al final del correo. Los sigues viendo en la app.',
+    ],
+  },
+  {
     slug: 'shift',
     title: 'Cuando te toca el turno',
     summary: 'Anotar los pagos, la basura y la limpieza',
@@ -187,7 +279,7 @@ export const GUIDE: readonly GuideTopic[] = [
             alt: 'El formulario «Agregar movimiento» con un pago de depto.',
           },
           {
-            text: 'Cada semana de basura aparece en «Basura por confirmar». Cuando la pagues, toca «Confirmar». Si cambió el importe o la fecha, toca la semana para ajustarla antes.',
+            text: 'Al recolector se le paga el sábado. Ese mismo día, toca «Agregar» y elige «Basura»: la app propone la semana y la fecha. Si se te pasa, desde el domingo la semana aparece en «Basura por confirmar»: toca «Confirmar» y queda registrada el sábado. Si cambió el importe o la fecha, toca la semana para ajustarla antes.',
             shot: 'garbage',
             alt: 'La lista «Basura por confirmar», con una semana y su botón Confirmar.',
           },

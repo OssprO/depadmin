@@ -1,19 +1,9 @@
-import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { SUPERADMIN } from '../support/accounts.js';
+import { expectAccessible } from '../support/accessibility.js';
 
 // Every main screen against the WCAG 2.1 A and AA rules that axe can check automatically
 // (contrast, names, landmarks, ARIA). It runs after books.spec, so the screens have data.
-
-async function expectAccessible(page: Page, screen: string) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const found = violations.map(
-    (v) => `${screen}: ${v.id} (${v.impact}) ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  );
-  expect(found).toEqual([]);
-}
 
 test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page }) => {
   // Two passes (light and dark) over a dozen screens.
@@ -49,6 +39,11 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
       (p) => expect(p.getByRole('heading', { name: 'Bitácora' })).toBeVisible(),
     ],
     ['/more', 'más', (p) => expect(p.getByRole('heading', { name: 'Más' })).toBeVisible()],
+    [
+      '/notices',
+      'avisos',
+      (p) => expect(p.getByRole('heading', { name: 'Vigentes' })).toBeVisible(),
+    ],
     ['/accounts', 'cuentas', (p) => expect(p.getByText('Depto 101')).toBeVisible()],
     [
       '/accounts/101',
@@ -65,6 +60,21 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
       '/tools/cash',
       'contador de efectivo',
       (p) => expect(p.getByLabel('Billetes de $1,000')).toBeVisible(),
+    ],
+    [
+      '/account',
+      'mi cuenta',
+      (p) => expect(p.getByRole('heading', { name: 'Correo', exact: true })).toBeVisible(),
+    ],
+    [
+      '/forgot-password',
+      'recuperar contraseña',
+      (p) => expect(p.getByRole('button', { name: 'Enviar enlace' })).toBeVisible(),
+    ],
+    [
+      '/reset-password#vencido',
+      'nueva contraseña',
+      (p) => expect(p.getByText(/Este enlace ya no sirve/)).toBeVisible(),
     ],
     ['/admin/users', 'usuarios', (p) => expect(p.getByText('501').first()).toBeVisible()],
     ['/admin/units', 'deptos', (p) => expect(p.getByText('Depto 101')).toBeVisible()],

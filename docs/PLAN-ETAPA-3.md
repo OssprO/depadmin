@@ -32,7 +32,7 @@ El modo de trabajo no cambia: una fase por PR, con el porqué de cada decisión,
 | 26   | Reglamento y ley de acuerdos, con sus versiones                    | Administrador | La base de las reformas: primero el texto vigente                                                                      |
 | 27   | Reformas y votaciones                                              | Administrador | Necesita el reglamento (26), los parámetros (21), los avisos (25) y la sección Pendientes                              |
 | 28   | Reporte anual con gráficas                                         | Administrador | Independiente; va después de lo que cambia la operación diaria                                                         |
-| 29   | Turnos: vista renovada y PDF del calendario                        | Administrador | Independiente                                                                                                          |
+| 29   | Turnos: ciclo completo, calendario de actividades y PDF            | Administrador | Independiente; amplía lo que pidió el administrador en `PLAN-ETAPA-4.md` (sección 3)                                   |
 | 30   | Calendario del libro y paletas por fecha                           | Administrador | Mejoras visuales, al final                                                                                             |
 
 Las fases 22 y 23 no dependen entre sí, y tampoco 28, 29 y 30: se pueden reordenar. La 25 depende de la 24; la 16, de la 20; la 27, de la 21, la 25 y la 26.
@@ -141,6 +141,17 @@ De la auditoría: hoy cada vecino ve su estado de cuenta, pero no tiene un papel
 
 ### Fase 24: Correo y recuperación de contraseña
 
+**Hecha (ADR-0033).** Lo que cambió del plan, decidido con el administrador:
+
+- **El dominio de envío es `depadmin.osspro.site`.**
+- **El enlace de recuperación dura 1 hora,** no 30 minutos; el de confirmación, 60 días.
+- **Límites:** 3 por hora por usuario y 5 por hora por IP, porque cada depto tiene su propio internet.
+- **Confirmar un correo exige entrar con la cuenta.**
+- **Avisos por correo** cuando cambia la contraseña y cuando cambia el correo.
+- **La bandeja de salida tiene un tope de 90 correos al día,** y la recuperación va primero.
+
+**Falta en producción:** la cuenta de Resend y los registros DNS (`docs/DESPLIEGUE.md` §10). Mientras tanto, los correos esperan en la bandeja de salida y el login no ofrece la recuperación.
+
 Reemplaza a la fase 17. La investigación está en la sección 4.
 
 - **Proveedor:** Resend, en su plan gratuito, por SMTP. El código no depende de él: un puerto `EMAIL_SENDER` con un adaptador SMTP, así que cambiar a Brevo u otro es cambiar cuatro variables de entorno.
@@ -165,6 +176,18 @@ Reemplaza a la fase 17. La investigación está en la sección 4.
 ### Fase 25: Avisos y recordatorios
 
 Idea del administrador. En capas: la que siempre funciona primero.
+
+**Se divide en tres PR:** 25a, avisos en la app y por correo, con las preferencias de correo; 25b, recordatorios automáticos; 25c, push (opcional).
+
+**25a hecha (ADR-0034).** Lo que cambió del plan, decidido con el administrador:
+
+- **El correo lleva el título y el texto completo** del aviso. El formulario advierte que no lleve importes ni nombres.
+- **También reciben avisos los usuarios de solo lectura,** como los inquilinos o el contador. Cada quien los puede apagar.
+- **Un aviso no se edita:** se retira y se publica otro, porque su correo ya salió.
+- **Un correo por dirección:** las cuentas 501 y de superadmin del administrador, si comparten correo, reciben uno.
+- **«Dejar de recibir estos correos»** abre una página sin sesión con un botón, más los encabezados `List-Unsubscribe` para el botón del propio Gmail. El enlace va firmado y no se guarda.
+- **Los últimos 10 de los 90 correos del día** quedan para los urgentes, como la recuperación de contraseña.
+- **El correo de un aviso sale en 3 días o se descarta.** Mientras Resend no esté configurado, los avisos se ven en la app pero sus correos vencen.
 
 - **Avisos dentro de la app:**
   - Una sección _Avisos_ y una tarjeta en Inicio. Los publican el administrador en turno y el superadmin (como pidió el administrador), con título, texto y, si se quiere, fecha de vencimiento.
@@ -274,16 +297,28 @@ Segunda mitad, «tipo Git»: una reforma es una propuesta de versión nueva que 
 
 **Conceptos:** agregación de datos, visualización accesible, gráficas en PDF.
 
-### Fase 29: Turnos: vista renovada y PDF
+### Fase 29: Turnos: ciclo completo, calendario de actividades y PDF
+
+Ampliada con dos ideas del administrador que llegaron con `PLAN-ETAPA-4.md` (sección 3): el ciclo completo en pantalla y un calendario de actividades para todos.
 
 - **Vista:**
   - El ciclo de 20 meses como línea de tiempo, con el edificio (el _blueprint_) marcando a quién le toca.
+  - **El ciclo se ve completo:** los 10 turnos, del actual en adelante, y los anteriores cuando se piden. Hoy _Turnos_ muestra 12 meses desde el turno actual (seis turnos), y «Ver turnos anteriores» agrega 12 hacia atrás; al tercer toque pide 48 meses y la API, que acepta hasta 36 (`MAX_CALENDAR_MONTHS`), responde con error. Ese error se corrige antes, junto con la fase 36 de `PLAN-ETAPA-4.md`.
   - Para cada dueño, **«tu próximo turno: octubre y noviembre 2027»**.
   - Las delegaciones y las multas, marcadas.
+- **Calendario de actividades:** un mes como cuadrícula de días, con lo que pasa en el edificio cada día.
+  - **Lo ven todos los usuarios, incluidos los de solo lectura.** Solo se lee: no tiene acciones.
+  - **Turnos y entregas:** el primer día de cada turno y sus días de entrega (los 5 días después de que termina, `WRITE_GRACE_DAYS`).
+  - **Fecha límite de cierre de cada mes:** el último día de la ventana de su administrador (`windowFor`, que ya cuenta las delegaciones). Los dos meses de un turno tienen la misma: octubre y noviembre de 502 se cierran a más tardar el 5 de diciembre.
+  - **Basura:** los sábados de pago (`GARBAGE_PAYDAY`), con la semana pagada o por confirmar.
+  - **Limpieza:** las visitas ya registradas en el libro, sin el nombre de quien limpia (pregunta 32).
+  - **Lo que la app no sabe, no lo muestra:** qué días pasa la recolección y qué días viene la limpieza no están en los datos. Verlos por adelantado sería un dato nuevo, fuera de esta fase.
+  - **Se calcula, no se guarda:** un caso de uso de lectura en `reports`, que ya lee los turnos y el libro, lo arma con el calendario de turnos, las semanas de basura y las visitas de limpieza.
+  - **No es el calendario del libro (fase 30),** que marca los días con movimientos y abre sus renglones. Son dos vistas distintas; pueden compartir la cuadrícula.
 - **PDF del calendario** para el rango que se elija (desde y hasta), con delegaciones y multas, para compartir.
-- **Pruebas:** el PDF de un rango con una delegación y un depto inactivo.
+- **Pruebas:** el PDF de un rango con una delegación y un depto inactivo; el calendario de un mes con una delegación y un depto inactivo; la fecha límite de cierre de un turno de dos meses; los 20 meses en pantalla, y los anteriores sin error; y un lector que ve el calendario sin acciones.
 
-**Conceptos:** visualización de calendarios, documentos derivados del dominio.
+**Conceptos:** visualización de calendarios, documentos derivados del dominio, vistas calculadas.
 
 ### Fase 30: Calendario del libro y paletas por fecha
 
@@ -382,3 +417,4 @@ Cada una tiene un valor por defecto para no bloquear el avance.
 | 29  | ¿Los otros egresos llevan una etiqueta para el reporte anual (mantenimiento, reparaciones…)?                                           | Sí, opcional y de una lista corta que administra el superadmin                                                                     | 28   |
 | 30  | ¿Cambiar la mayoría o el plazo de las votaciones necesita una reforma?                                                                 | **Respondida:** sí, se vota, como las tarifas: lo propone el administrador en turno (ADR-0031)                                     | 27   |
 | 31  | ¿El reglamento se puede leer sin sesión, como la guía?                                                                                 | No: es del edificio, se lee con sesión                                                                                             | 26   |
+| 32  | ¿El calendario de actividades muestra las visitas de limpieza con el nombre de quien limpia, o solo la fecha?                          | Solo la fecha y el servicio. El nombre no está en los datos: llegaría con la agenda de servicios (fase 34 de `PLAN-ETAPA-4.md`)    | 29   |

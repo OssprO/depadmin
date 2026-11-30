@@ -6,6 +6,7 @@ import {
   DotsThreeOutlineIcon,
   HouseIcon,
   ListBulletsIcon,
+  MegaphoneIcon,
   QuestionIcon,
   ReceiptIcon,
   SlidersHorizontalIcon,
@@ -14,6 +15,7 @@ import {
   WrenchIcon,
 } from '@phosphor-icons/react';
 import type { CurrentUser } from '@depadmin/shared';
+import { useQuery } from '@tanstack/react-query';
 import {
   Link,
   type LinkProps,
@@ -27,9 +29,13 @@ import {
 import { type ReactNode, useEffect, useState } from 'react';
 import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui/button';
+import { AccountBadge } from '@/features/account/components/AccountBadge';
+import { noticesQueryOptions } from '@/features/notices/api';
+import { UnreadBadge } from '@/features/notices/components/UnreadBadge';
 import { SystemStatus } from '@/features/system-status/SystemStatus';
 import { buildingToday } from '@/lib/format';
 import { useWideScreen } from '@/lib/use-media-query';
+import { useAccountTitle } from '@/lib/use-account-title';
 import { useSessionState } from '@/lib/use-session';
 import { cn } from '@/lib/utils';
 import { parentOf } from './back-navigation';
@@ -40,6 +46,8 @@ interface NavItemProps {
   readonly label: string;
   /** Other sections reached from this tab, which keep it highlighted. */
   readonly sections?: readonly string[];
+  /** Beside the label in the side menu (what waits to be read). */
+  readonly badge?: ReactNode;
 }
 
 function NavItem({ to, icon, label, sections = [] }: NavItemProps) {
@@ -59,7 +67,7 @@ function NavItem({ to, icon, label, sections = [] }: NavItemProps) {
 }
 
 /** On a wide screen these are in the side menu, so they need no "Atrás" there. */
-const SIDE_MENU_ROOTS = ['/history', '/accounts', '/tools', '/admin', '/account'];
+const SIDE_MENU_ROOTS = ['/notices', '/history', '/accounts', '/tools', '/admin', '/account'];
 
 /**
  * "Atrás" on every screen the menu does not open: back to the previous screen of the app,
@@ -88,7 +96,7 @@ function BackButton() {
   );
 }
 
-function SideItem({ to, icon, label, sections = [] }: NavItemProps) {
+function SideItem({ to, icon, label, sections = [], badge }: NavItemProps) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const inSection = sections.some((section) => pathname.startsWith(section));
   return (
@@ -100,7 +108,21 @@ function SideItem({ to, icon, label, sections = [] }: NavItemProps) {
     >
       {icon}
       <span>{label}</span>
+      {badge}
     </Link>
+  );
+}
+
+/** «Avisos», with how many wait to be read; on its own, so only the side menu asks. */
+function NoticesSideItem() {
+  const unread = useQuery(noticesQueryOptions).data?.unread ?? 0;
+  return (
+    <SideItem
+      to="/notices"
+      icon={<MegaphoneIcon />}
+      label="Avisos"
+      badge={<UnreadBadge count={unread} />}
+    />
   );
 }
 
@@ -139,16 +161,25 @@ function Shell({ user }: { user: CurrentUser }) {
   const showNav = !user.mustChangePassword;
   // One menu at a time, so there is a single main navigation for assistive technology.
   const wide = useWideScreen();
+  useAccountTitle(user);
 
   return (
     <div className={cn('min-h-svh', showNav && 'md:pl-56 lg:pl-64')}>
       {showNav && wide && (
         <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col gap-6 overflow-y-auto border-r bg-sidebar px-3 pt-[max(1.5rem,env(safe-area-inset-top))] pb-6 text-sidebar-foreground md:flex lg:w-64">
-          <div className="px-3">
-            <Brand compact />
+          <div className="flex flex-col gap-3">
+            <div className="px-3">
+              <Brand compact />
+            </div>
+            <AccountBadge
+              user={user}
+              withText
+              className="px-3 py-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            />
           </div>
           <nav aria-label="Principal" className="flex flex-col gap-1">
             <SideItem to="/" icon={<HouseIcon />} label="Inicio" />
+            <NoticesSideItem />
             <SideItem to="/book" icon={<BookOpenTextIcon />} label="Libro" sections={['/book/']} />
             <SideItem to="/history" icon={<ListBulletsIcon />} label="Histórico" />
             <SideItem to="/shifts" icon={<CalendarDotsIcon />} label="Turnos" />
@@ -174,8 +205,12 @@ function Shell({ user }: { user: CurrentUser }) {
         )}
       >
         <header className="flex flex-col gap-2 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-4 md:px-8">
-          <div className={cn(showNav && 'md:hidden')}>
+          <div className={cn('flex items-start justify-between gap-3', showNav && 'md:hidden')}>
             <Brand />
+            {/* One badge at a time too: from a tablet up it is in the side menu. */}
+            {!(showNav && wide) && (
+              <AccountBadge user={user} link={showNav} className="rounded-full" />
+            )}
           </div>
           {showNav && <BackButton />}
         </header>

@@ -53,6 +53,18 @@ const AuditLogPage = lazyRouteComponent(
   'AuditLogPage',
 );
 const BookPage = lazyRouteComponent(() => import('@/features/book/routes/BookPage'), 'BookPage');
+const ConfirmEmailPage = lazyRouteComponent(
+  () => import('@/features/account/routes/ConfirmEmailPage'),
+  'ConfirmEmailPage',
+);
+const ForgotPasswordPage = lazyRouteComponent(
+  () => import('@/features/auth/routes/ForgotPasswordPage'),
+  'ForgotPasswordPage',
+);
+const ResetPasswordPage = lazyRouteComponent(
+  () => import('@/features/auth/routes/ResetPasswordPage'),
+  'ResetPasswordPage',
+);
 const ChangePasswordPage = lazyRouteComponent(
   () => import('@/features/auth/routes/ChangePasswordPage'),
   'ChangePasswordPage',
@@ -75,6 +87,10 @@ const HistoryPage = lazyRouteComponent(
   'HistoryPage',
 );
 const MorePage = lazyRouteComponent(() => import('@/features/more/routes/MorePage'), 'MorePage');
+const NoticesPage = lazyRouteComponent(
+  () => import('@/features/notices/routes/NoticesPage'),
+  'NoticesPage',
+);
 const OpeningBalancesPage = lazyRouteComponent(
   () => import('@/features/admin/routes/OpeningBalancesPage'),
   'OpeningBalancesPage',
@@ -94,6 +110,10 @@ const CashCounterPage = lazyRouteComponent(
 const ToolsPage = lazyRouteComponent(
   () => import('@/features/tools/routes/ToolsPage'),
   'ToolsPage',
+);
+const UnsubscribePage = lazyRouteComponent(
+  () => import('@/features/account/routes/UnsubscribePage'),
+  'UnsubscribePage',
 );
 const ShiftsPage = lazyRouteComponent(
   () => import('@/features/shifts/routes/ShiftsPage'),
@@ -127,6 +147,26 @@ const loginRoute = createRoute({
     if (await context.session.restore()) throw redirect({ href: safeRedirect(search.redirect) });
   },
   component: LoginPage,
+});
+
+/** «¿Olvidaste tu contraseña?» and where its email leads: public, for whoever cannot sign in. */
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/forgot-password',
+  component: ForgotPasswordPage,
+});
+
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-password',
+  component: ResetPasswordPage,
+});
+
+/** The link at the foot of an optional email: public, it works without signing in (ADR-0034). */
+const unsubscribeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/email/unsubscribe',
+  component: UnsubscribePage,
 });
 
 /** The user guide: public, so it also helps whoever cannot sign in. */
@@ -190,6 +230,13 @@ const accountRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account',
   component: AccountPage,
+});
+
+/** Where the confirmation email leads; the login brings the user back here, link included. */
+const confirmEmailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/account/email/confirm',
+  component: ConfirmEmailPage,
 });
 
 const changePasswordRoute = createRoute({
@@ -260,6 +307,13 @@ const accountStatementRoute = createRoute({
   component: function AccountRoute() {
     return <AccountStatementPage unit={accountStatementRoute.useParams().unit} />;
   },
+});
+
+/** The building's notices (ADR-0034): everyone reads them, the shift administrator writes them. */
+const noticesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/notices',
+  component: NoticesPage,
 });
 
 const moreRoute = createRoute({
@@ -368,6 +422,9 @@ const historicalMonthRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  forgotPasswordRoute,
+  resetPasswordRoute,
+  unsubscribeRoute,
   helpRoute.addChildren([helpIndexRoute, helpPrintRoute, helpTopicRoute]),
   appRoute.addChildren([
     homeRoute,
@@ -376,6 +433,7 @@ const routeTree = rootRoute.addChildren([
     historyRoute,
     accountsRoute,
     accountStatementRoute,
+    noticesRoute,
     moreRoute,
     shiftsRoute,
     auditRoute,
@@ -383,6 +441,7 @@ const routeTree = rootRoute.addChildren([
     toolsRoute,
     cashCounterRoute,
     accountRoute,
+    confirmEmailRoute,
     changePasswordRoute,
     adminRoute.addChildren([
       adminIndexRoute,

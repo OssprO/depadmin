@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { SUPERADMIN } from '../support/accounts.js';
+import { expectAccountBadgeAccessible } from '../support/accessibility.js';
 
 async function signIn(page: Page, username: string, password: string) {
   await page.getByLabel('Usuario').fill(username);
@@ -64,6 +65,13 @@ test('gives an owner access with a temporary password they must replace', async 
   await page.getByRole('button', { name: 'Guardar contraseña' }).click();
 
   await expect(page.getByRole('heading', { name: 'Hola, Depto 501' })).toBeVisible();
+  await expect(
+    page
+      .getByRole('link', { name: 'Cuenta: Depto 501, dueño' })
+      .locator('[data-slot="account-circle"]'),
+  ).toHaveText('501');
+  await expect(page).toHaveTitle('DepAdmin · 501');
+  await expectAccountBadgeAccessible(page, 'dueño');
   // Owners have no admin tools.
   await page.getByRole('link', { name: 'Más' }).click();
   await expect(page.getByRole('link', { name: /Estados de cuenta/ })).toBeVisible();
@@ -73,8 +81,10 @@ test('gives an owner access with a temporary password they must replace', async 
 
   // Both changes are in the audit log, which owners can read too, with no password in it.
   await page.getByRole('link', { name: 'Bitácora' }).click();
-  const changed = page.getByRole('listitem').filter({ hasText: 'Contraseña cambiada' });
-  const reset = page.getByRole('listitem').filter({ hasText: 'Contraseña temporal generada' });
+  // Other specs change passwords too (email.spec's own user): these are 501's.
+  const of501 = page.getByRole('listitem').filter({ hasText: 'Usuario 501' });
+  const changed = of501.filter({ hasText: 'Contraseña cambiada' });
+  const reset = of501.filter({ hasText: 'Contraseña temporal generada' });
   await expect(changed).toContainText('Depto 501 · Usuario 501');
   await expect(reset).toContainText('Superadmin · Usuario 501');
   await expect(page.locator('main')).not.toContainText(temporaryPassword);
