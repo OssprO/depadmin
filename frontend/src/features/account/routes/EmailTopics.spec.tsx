@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectSession } from '@/lib/http';
-import { fakeApi, owner501, problem, sessionFor } from '@/test/fake-api';
+import { fakeApi, owner501, problem, sessionFor, superadmin, tenant302 } from '@/test/fake-api';
 import { renderApp } from '@/test/render-app';
 
 const TOKEN = '0b9d8f5e-7c2a-4f4e-9d6b-3f1e2a7c5b10.NOTICES.c2lnbmF0dXJh';
@@ -40,6 +40,51 @@ describe('the optional emails (ADR-0034)', () => {
     await waitFor(() => expect(notices).toBeChecked());
   });
 
+  it('offers each account only the emails that can reach it (ADR-0035)', async () => {
+    const TOPICS = ['Avisos del edificio', 'Recordatorios de pago', 'Recordatorios del turno'];
+    const switches = async () => {
+      await screen.findAllByRole('switch');
+      return TOPICS.filter((name) => screen.queryByRole('switch', { name }));
+    };
+    const email = { email: 'vecina@ejemplo.mx', pendingEmail: null, optOuts: ['SHIFT_REMINDERS'] };
+
+    const api = fakeApi({
+      'POST /api/auth/refresh': sessionFor(owner501),
+      'GET /api/account/email': () => Response.json(email),
+      'PUT /api/account/email/topics/PAYMENT_REMINDERS': () => Response.json(email),
+    });
+    const { unmount } = renderApp('/account');
+    expect(await switches()).toEqual(TOPICS);
+    expect(screen.getByRole('switch', { name: 'Recordatorios del turno' })).not.toBeChecked();
+    const payments = screen.getByRole('switch', { name: 'Recordatorios de pago' });
+    expect(payments).toBeChecked();
+    await userEvent.click(payments);
+    await waitFor(() =>
+      expect(api.callsTo('PUT /api/account/email/topics/PAYMENT_REMINDERS')[0]?.body).toEqual({
+        receive: false,
+      }),
+    );
+    unmount();
+    connectSession(null);
+
+    // The tenant of 302 hears of its depto's payments; the superadmin, of a month left open.
+    fakeApi({
+      'POST /api/auth/refresh': sessionFor(tenant302),
+      'GET /api/account/email': () => Response.json(email),
+    });
+    const tenant = renderApp('/account');
+    expect(await switches()).toEqual(['Avisos del edificio', 'Recordatorios de pago']);
+    tenant.unmount();
+    connectSession(null);
+
+    fakeApi({
+      'POST /api/auth/refresh': sessionFor(superadmin),
+      'GET /api/account/email': () => Response.json(email),
+    });
+    renderApp('/account');
+    expect(await switches()).toEqual(['Avisos del edificio', 'Recordatorios del turno']);
+  });
+
   it('says notices arrive once the address is confirmed', async () => {
     fakeApi({
       'POST /api/auth/refresh': sessionFor(owner501),
@@ -48,7 +93,9 @@ describe('the optional emails (ADR-0034)', () => {
     });
     renderApp('/account');
 
-    expect(await screen.findByText(/Te llegarán cuando confirmes tu correo/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Estos te llegarán cuando confirmes tu correo/),
+    ).toBeInTheDocument();
   });
 
   describe('the link at the foot of an email', () => {
@@ -65,9 +112,26 @@ describe('the optional emails (ADR-0034)', () => {
       await userEvent.click(button);
 
       expect(await screen.findByRole('status')).toHaveTextContent(
-        'Listo: las cuentas «admin» y «501» ya no reciben los avisos por correo.',
+        'Listo: las cuentas «admin» y «501» ya no reciben los avisos del edificio por correo.',
       );
       expect(screen.getByRole('link', { name: 'Ir a la app' })).toHaveAttribute('href', '/');
+    });
+
+    it('names the emails its link stops', async () => {
+      const payments = '0b9d8f5e-7c2a-4f4e-9d6b-3f1e2a7c5b10.PAYMENT_REMINDERS.c2lnbmF0dXJh';
+      fakeApi({
+        [`POST /api/email/unsubscribe/${payments}`]: () =>
+          Response.json({ topic: 'PAYMENT_REMINDERS', accounts: ['401'] }),
+      });
+      renderApp(`/email/unsubscribe#${payments}`);
+
+      expect(
+        await screen.findByText(/Dejarás de recibir por correo los recordatorios de pago/),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Dejar de recibirlos' }));
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Listo: la cuenta «401» ya no recibe los recordatorios de pago por correo.',
+      );
     });
 
     it('explains a link that no longer works, or came incomplete', async () => {

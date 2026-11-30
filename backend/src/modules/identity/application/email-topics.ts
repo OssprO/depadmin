@@ -6,7 +6,10 @@ import {
   CLOCK,
   type Clock,
   type EmailUnsubscribe,
+  listOf,
+  type Role,
   trackChanges,
+  type UnitNumber,
   UNIT_OF_WORK,
   type UnitOfWork,
   ValidationError,
@@ -101,10 +104,27 @@ export interface EmailRecipient {
 }
 
 /**
+ * The accounts an email reaches, as it names them: «la cuenta «502»», «las cuentas «admin» y
+ * «501»». One person may have two, so an optional email says which.
+ */
+export function accountsText(recipient: EmailRecipient): string {
+  const quoted = recipient.accounts.map((username) => `«${username}»`);
+  return `${quoted.length === 1 ? 'la cuenta' : 'las cuentas'} ${listOf(quoted)}`;
+}
+
+/**
+ * Whom an optional email is for: some roles, and of them only the accounts of one depto
+ * when `unit` is given (a depto's owner and its read-only users).
+ */
+export interface EmailAudience {
+  readonly roles: readonly Role[];
+  readonly unit?: UnitNumber;
+}
+
+/**
  * Who gets an optional email today: the accounts that can sign in, with a confirmed address,
  * that did not turn the topic off. One email per address, so whoever has two accounts with
- * one address (the administrator) gets it once. `except` leaves out an account and every
- * other one sharing its address: the author of a notice does not get it.
+ * one address (the administrator) gets it once.
  */
 @Injectable()
 export class EmailRecipients {
@@ -114,14 +134,38 @@ export class EmailRecipients {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
+  /**
+   * Everyone who wants the topic. `except` leaves out an account and every other one
+   * sharing its address: the author of a notice does not get it.
+   */
   async of(topic: EmailTopic, except?: string): Promise<EmailRecipient[]> {
-    const today = this.clock.today();
     const users = await this.users.findAll();
     const skipped = users.find((user) => user.id === except)?.email ?? null;
+    return this.byAddress(
+      topic,
+      users.filter((user) => user.email !== skipped),
+    );
+  }
+
+  /** Those of an audience who want the topic: a depto's reminders (ADR-0035). */
+  async among(topic: EmailTopic, audience: EmailAudience): Promise<EmailRecipient[]> {
+    const { roles, unit } = audience;
+    const users = await this.users.findAll();
+    return this.byAddress(
+      topic,
+      users.filter(
+        (user) =>
+          roles.includes(user.role) && (!unit || (user.unit !== null && user.unit.equals(unit))),
+      ),
+    );
+  }
+
+  private byAddress(topic: EmailTopic, users: readonly User[]): EmailRecipient[] {
+    const today = this.clock.today();
     const byAddress = new Map<string, User[]>();
     for (const user of users) {
       const { email } = user;
-      if (!email || email === skipped || !user.canSignInOn(today) || !user.wants(topic)) continue;
+      if (!email || !user.canSignInOn(today) || !user.wants(topic)) continue;
       byAddress.set(email, [...(byAddress.get(email) ?? []), user]);
     }
     return [...byAddress].map(([address, accounts]) => ({

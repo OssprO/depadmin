@@ -123,11 +123,14 @@ test('a notice reaches everyone in the app and by email, and its email lets one 
   await page.goto('/account');
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await page.goto(linkIn(email));
-  await expect(page.getByRole('heading', { name: 'Avisos por correo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Correos de DepAdmin' })).toBeVisible();
+  await expect(
+    page.getByText(/Dejarás de recibir por correo los avisos del edificio/),
+  ).toBeVisible();
   await expectAccessible(page, 'dejar de recibir avisos');
   await page.getByRole('button', { name: 'Dejar de recibirlos' }).click();
   await expect(page.getByRole('status')).toContainText(
-    `Listo: la cuenta «${reader}» ya no recibe los avisos por correo.`,
+    `Listo: la cuenta «${reader}» ya no recibe los avisos del edificio por correo.`,
   );
 
   // Mi cuenta shows it off.

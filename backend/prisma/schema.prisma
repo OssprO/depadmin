@@ -123,6 +123,8 @@ model User {
 /// The optional emails a user may turn off (ADR-0034).
 enum EmailTopic {
   NOTICES
+  PAYMENT_REMINDERS
+  SHIFT_REMINDERS
 
   @@map("email_topic")
 }
@@ -429,4 +431,29 @@ model NoticeRead {
   @@id([noticeId, userId])
   @@index([userId])
   @@map("notice_read")
+}
+
+/// The reminders the daily job sends (ADR-0035).
+enum ReminderKind {
+  PAYMENT
+  SHIFT_STARTS
+  HANDOVER
+  HANDOVER_UNCOVERED
+  CLOSE_MONTHS
+  CLOSE_LAST_DAY
+  MONTH_LEFT_OPEN
+
+  @@map("reminder_kind")
+}
+
+/// Each reminder sent, so it goes out once: its kind, the month it is about and whom
+/// (a depto's number, or "superadmin"). Written with its emails, in one transaction.
+model ReminderSent {
+  kind      ReminderKind
+  month     DateTime     @db.Date
+  recipient String
+  sentAt    DateTime     @map("sent_at") @db.Timestamptz
+
+  @@id([kind, month, recipient])
+  @@map("reminder_sent")
 }

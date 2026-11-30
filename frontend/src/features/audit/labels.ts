@@ -83,6 +83,8 @@ const FIELDS: Record<string, Record<string, string>> = {
     email: 'Correo',
     pendingEmail: 'Correo por confirmar',
     noticesByEmail: 'Avisos por correo',
+    paymentRemindersByEmail: 'Recordatorios de pago por correo',
+    shiftRemindersByEmail: 'Recordatorios del turno por correo',
   },
   unit: { ownerName: 'Propietario', inactivePeriods: 'Inactivo' },
   opening_balance: { debts: 'Adeudos', credit: 'Adelanto' },

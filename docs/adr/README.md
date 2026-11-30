@@ -38,5 +38,6 @@ Cada ADR documenta una decisión: el contexto, lo que se decidió y sus consecue
 | [0032](0032-recibos-y-folios.md)                    | Recibos con folio, estado de cuenta en PDF y exportación a CSV                      | Aceptado             |
 | [0033](0033-correo-y-recuperacion.md)               | Correo propio, bandeja de salida y recuperación de contraseña                       | Aceptado             |
 | [0034](0034-avisos.md)                              | Avisos del edificio en la app y por correo, con preferencias y salida firmada       | Aceptado             |
+| [0035](0035-recordatorios.md)                       | Recordatorios automáticos de pago y del turno, en la app y por correo               | Aceptado             |
 
 Plantilla: copia cualquier ADR y conserva las secciones _Contexto_, _Decisión_ y _Consecuencias_.

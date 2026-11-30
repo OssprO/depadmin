@@ -100,7 +100,7 @@ export const GUIDE: readonly GuideTopic[] = [
     title: 'Agregar tu correo',
     summary: 'Para recuperar tu contraseña tú solo, si la olvidas',
     intro:
-      'La app solo te escribe lo necesario: el enlace para confirmar tu correo, el de recuperar tu contraseña, un aviso cuando tu contraseña cambia y los avisos del edificio, si no los apagas.',
+      'La app solo te escribe lo necesario: el enlace para confirmar tu correo, el de recuperar tu contraseña y un aviso cuando tu contraseña cambia. También, si no los apagas en «Mi cuenta» → «Correos que recibo»: los avisos del edificio, el día 1 lo que tu depto tiene por pagar y, si llevas la administración, cuándo empieza o termina tu turno y cuándo falta cerrar un mes.',
     sections: [
       {
         steps: [
@@ -231,6 +231,7 @@ export const GUIDE: readonly GuideTopic[] = [
       },
     ],
     tips: [
+      'Si tu depto debe algo, en «Inicio» aparece «Tu depto», con lo del mes y lo de antes. El día 1 también te llega por correo, si lo tienes confirmado.',
       'Abajo de tus cuotas están tus pagos, cada uno con su folio y su «Recibo» en PDF, y tu estado de cuenta en PDF, al día de hoy o al cierre de un mes. Los puedes ver antes con «Vista previa» y compartir por WhatsApp.',
     ],
   },
@@ -269,7 +270,7 @@ export const GUIDE: readonly GuideTopic[] = [
     title: 'Cuando te toca el turno',
     summary: 'Anotar los pagos, la basura y la limpieza',
     intro:
-      'Cada depto administra dos meses seguidos, en orden: 501, 502, 401, 402, 301, 302, 201, 202, 101 y 102. En «Inicio» ves de quién es el turno. Mientras es el tuyo, en «Libro» anotas todo lo que entra y sale.',
+      'Cada depto administra dos meses seguidos, en orden: 501, 502, 401, 402, 301, 302, 201, 202, 101 y 102. En «Inicio» ves de quién es el turno, y si el que sigue es el tuyo; desde el día 25 del mes anterior también te llega por correo. Mientras es el tuyo, en «Libro» anotas todo lo que entra y sale.',
     sections: [
       {
         steps: [
@@ -332,6 +333,7 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
     tips: [
       'Un mes cerrado ya no se puede cambiar. Si hay que corregir algo, pídele al administrador que lo reabra.',
+      'La app te lo recuerda: en «Inicio» → «Pendientes», y por correo si lo tienes confirmado. Desde el día 25 de tu último mes te escribe qué falta para la entrega, y del día 3 al 5 qué meses siguen abiertos.',
       'El depto que no toma su turno paga una multa por cada mes.',
       'Si la asamblea acuerda cambiar la cuota o una tarifa, quien lleva la administración del mes lo registra en «Más» → «Parámetros», desde un mes que todavía no empieza.',
     ],
