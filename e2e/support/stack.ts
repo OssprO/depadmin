@@ -66,11 +66,13 @@ export async function startStack({
 
   const processes = [
     spawn('node', ['dist/main.js'], { cwd: backend, env, stdio: 'inherit' }),
-    spawn('pnpm', ['exec', 'vite', 'preview', '--port', String(webPort), '--strictPort'], {
-      cwd: frontend,
-      env,
-      stdio: 'ignore',
-    }),
+    // Since Vite 8.4 a second preview of the same project refuses to start unless told to
+    // bypass the lock; history.spec runs one beside the suite's, on its own port.
+    spawn(
+      'pnpm',
+      ['exec', 'vite', 'preview', '--port', String(webPort), '--strictPort', '--bypass-lock'],
+      { cwd: frontend, env, stdio: 'ignore' },
+    ),
   ];
 
   const stop = async () => {
