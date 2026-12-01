@@ -83,7 +83,7 @@ services:
   # leave the dump, in a repository on the VPS and its copy in Backblaze B2. It runs only
   # when a script calls it (docker compose run), never with `up`.
   restic:
-    image: restic/restic:0.19.1
+    image: restic/restic:0.20.0
     profiles: [tools]
     environment:
       RESTIC_REPOSITORY: /backups/restic
