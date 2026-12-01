@@ -34,12 +34,34 @@ export class PrismaDocumentRepository implements DocumentRepository {
       origin: version.origin,
       recordedAt: toDbInstant(version.recordedAt),
       recordedBy: version.recordedBy,
+      reformId: null,
     };
     await this.database.db.documentVersion.upsert({
       where: { document_number: { document: version.kind, number: 1 } },
       create: { document: version.kind, number: 1, ...data },
       update: data,
     });
+  }
+
+  async addVersion(version: DocumentVersion): Promise<void> {
+    await this.database.db.documentVersion.create({
+      data: {
+        document: version.kind,
+        number: version.number,
+        text: version.text,
+        effectiveFrom: toDbDate(version.effectiveFrom),
+        reason: version.reason,
+        origin: version.origin,
+        recordedAt: toDbInstant(version.recordedAt),
+        recordedBy: version.recordedBy,
+        reformId: version.reformId,
+      },
+    });
+  }
+
+  async lock(kind: DocumentKind): Promise<void> {
+    await this.database.db
+      .$executeRaw`SELECT pg_advisory_xact_lock(hashtext('document_version'), hashtext(${kind}))`;
   }
 }
 
@@ -53,5 +75,6 @@ function toDomain(row: VersionRow): DocumentVersion {
     reason: row.reason,
     recordedAt: fromDbInstant(row.recordedAt),
     recordedBy: row.recordedBy,
+    reformId: row.reformId,
   };
 }

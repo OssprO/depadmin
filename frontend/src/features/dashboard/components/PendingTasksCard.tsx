@@ -1,12 +1,26 @@
 import type { MonthlyReport } from '@depadmin/shared';
-import { CaretRightIcon, LockKeyIcon, TrashIcon, UserSwitchIcon } from '@phosphor-icons/react';
+import {
+  CaretRightIcon,
+  CheckSquareIcon,
+  LockKeyIcon,
+  TrashIcon,
+  UserSwitchIcon,
+} from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { historyQueryOptions, monthQueryOptions } from '@/features/book/api';
+import { pendingVotesQueryOptions } from '@/features/governance/api';
+import { DOCUMENT_SLUGS } from '@/features/governance/labels';
 import { currentShiftQueryOptions } from '@/features/shifts/api';
-import { addMonths, buildingToday, formatMonth, formatMonthRange } from '@/lib/format';
+import {
+  addMonths,
+  buildingToday,
+  formatFullDate,
+  formatMonth,
+  formatMonthRange,
+} from '@/lib/format';
 
 /** The weeks of a month the caller should confirm: none unless they can write it. */
 function pendingGarbage(report: MonthlyReport | undefined): number {
@@ -22,8 +36,8 @@ function confirmGarbage(weeks: number): string {
  * What the caller should do now: close the months that are over (the outgoing owner in the
  * handover, or the superadmin), confirm the pending garbage weeks, of this month and of the
  * one before while it is open, and assign who covers a shift whose depto is inactive (the
- * outgoing owner in the handover, or the superadmin; ADR-0035). Nothing shows when there is
- * nothing to do.
+ * outgoing owner in the handover, or the superadmin; ADR-0035), and vote on the reforms the
+ * depto has not voted on (ADR-0038). Nothing shows when there is nothing to do.
  */
 export function PendingTasksCard() {
   const thisMonth = buildingToday().slice(0, 7);
@@ -43,10 +57,20 @@ export function PendingTasksCard() {
       )
     : undefined;
 
+  const votes = useQuery(pendingVotesQueryOptions).data ?? [];
+
   const toClose = history.data?.months.filter((entry) => entry.canClose).reverse() ?? [];
   const earlierGarbage = lastMonthOpen ? pendingGarbage(previous.data) : 0;
   const garbage = pendingGarbage(current.data);
-  if (toClose.length === 0 && earlierGarbage === 0 && garbage === 0 && !uncovered) return null;
+  if (
+    toClose.length === 0 &&
+    earlierGarbage === 0 &&
+    garbage === 0 &&
+    !uncovered &&
+    votes.length === 0
+  ) {
+    return null;
+  }
 
   return (
     <Card size="sm" role="region" aria-labelledby="pending-tasks">
@@ -72,6 +96,21 @@ export function PendingTasksCard() {
               {confirmGarbage(garbage)}
             </Task>
           )}
+          {votes.map((reform) => (
+            <li key={reform.id}>
+              <Link
+                to="/rules/$slug/reforms/$id"
+                params={{ slug: DOCUMENT_SLUGS[reform.kind], id: reform.id }}
+                className={TASK_CLASSES}
+              >
+                <CheckSquareIcon />
+                <span className="flex-1 font-medium">
+                  Votar la reforma «{reform.title}», hasta el {formatFullDate(reform.closesOn)}
+                </span>
+                <CaretRightIcon className="text-muted-foreground" aria-hidden />
+              </Link>
+            </li>
+          ))}
           {uncovered && (
             <li>
               <Link to="/shifts" className={TASK_CLASSES}>

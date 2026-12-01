@@ -5,6 +5,7 @@ import type {
   DelegationReason,
   FieldChange,
   RateNameValue,
+  ReformStatus,
   Role,
 } from '@depadmin/shared';
 import {
@@ -17,7 +18,7 @@ import {
 } from '@/lib/format';
 import { ROLES } from '@/lib/user-label';
 import { CATEGORIES } from '../book/labels';
-import { DOCUMENT_TITLES } from '../governance/labels';
+import { DOCUMENT_TITLES, REFORM_STATUS } from '../governance/labels';
 import { RATES } from '../parameters/labels';
 import { REASONS } from '../shifts/labels';
 
@@ -61,6 +62,13 @@ const ACTIONS: Record<string, string> = {
   NOTICE_WITHDRAWN: 'Aviso retirado',
   DOCUMENT_VERSION_ADDED: 'Documento capturado',
   DOCUMENT_VERSION_CORRECTED: 'Transcripción corregida',
+  REFORM_PUBLISHED: 'Reforma publicada',
+  REFORM_VOTE_CAST: 'Voto',
+  REFORM_APPROVED: 'Reforma aprobada',
+  REFORM_REJECTED: 'Reforma rechazada',
+  REFORM_WITHDRAWN: 'Reforma retirada',
+  REFORM_OUTDATED: 'Reforma desactualizada',
+  REFORM_UPDATED: 'Reforma actualizada',
 };
 
 /** The kinds of entity, in the order the filter offers them. */
@@ -77,6 +85,7 @@ export const ENTITIES: Record<string, string> = {
   rate_change: 'Tarifa',
   notice: 'Aviso',
   governing_document: 'Documento',
+  reform: 'Reforma',
 };
 
 const FIELDS: Record<string, Record<string, string>> = {
@@ -93,6 +102,7 @@ const FIELDS: Record<string, Record<string, string>> = {
     noticesByEmail: 'Avisos por correo',
     paymentRemindersByEmail: 'Recordatorios de pago por correo',
     shiftRemindersByEmail: 'Recordatorios del turno por correo',
+    votesByEmail: 'Votaciones por correo',
   },
   unit: { ownerName: 'Propietario', inactivePeriods: 'Inactivo' },
   opening_balance: { debts: 'Adeudos', credit: 'Adelanto' },
@@ -141,6 +151,18 @@ const FIELDS: Record<string, Record<string, string>> = {
     reason: 'De dónde sale',
     text: 'Texto',
   },
+  reform: {
+    document: 'Documento',
+    baseVersion: 'Sobre la versión',
+    title: 'Título',
+    reason: 'Por qué se propone',
+    text: 'Texto',
+    status: 'Estado',
+    closesOn: 'Se vota hasta',
+    majority: 'Deptos a favor necesarios',
+    unit: 'Depto',
+    inFavor: 'A favor',
+  },
 };
 
 const MONTH_STATUS: Record<string, string> = { OPEN: 'Abierto', CLOSED: 'Cerrado' };
@@ -177,6 +199,13 @@ function formatDebts(value: string): string {
 const money = (value: string | number) => (typeof value === 'number' ? formatMoney(value) : value);
 
 /** Field values that read better than their stored form. */
+/** A whole text is kept; the log shows its start and its length. */
+function longText(value: string | number): string {
+  const text = String(value).replace(/\s+/g, ' ');
+  const start = text.length > 80 ? `${text.slice(0, 80)}…` : text;
+  return `«${start}» (${String(value).length.toLocaleString('es-MX')} caracteres)`;
+}
+
 const VALUES: Record<string, Record<string, (value: string | number) => string>> = {
   user: {
     role: (v) => ROLES[v as Role] ?? String(v),
@@ -216,12 +245,13 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
   notice: { expiresOn: (v) => formatFullDate(String(v)) },
   governing_document: {
     effectiveFrom: (v) => formatFullDate(String(v)),
-    // The whole text is kept; the log shows its start and its length.
-    text: (v) => {
-      const text = String(v).replace(/\s+/g, ' ');
-      const start = text.length > 80 ? `${text.slice(0, 80)}…` : text;
-      return `«${start}» (${String(v).length.toLocaleString('es-MX')} caracteres)`;
-    },
+    text: longText,
+  },
+  reform: {
+    document: (v) => DOCUMENT_TITLES[v as DocumentKind] ?? String(v),
+    status: (v) => REFORM_STATUS[v as ReformStatus] ?? String(v),
+    closesOn: (v) => formatFullDate(String(v)),
+    text: longText,
   },
   attachment: {
     mediaType: (v) => (v === 'application/pdf' ? 'PDF' : 'Foto'),
@@ -235,6 +265,7 @@ const SUBJECTS: Record<string, (label: string) => string> = {
   rate_change: (label) => `desde ${formatMonth(label)}`,
   notice: (label) => `«${label}»`,
   governing_document: (label) => `«${DOCUMENT_TITLES[label as DocumentKind] ?? label}»`,
+  reform: (label) => `«${label}»`,
   attachment: (label) => `«${label}»`,
 };
 

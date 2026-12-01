@@ -1,4 +1,4 @@
-import type { DocumentKind, DocumentParameter } from '@depadmin/shared';
+import type { DocumentKind, DocumentParameter, ReformStatus } from '@depadmin/shared';
 
 /** The two documents, by the slug their address uses. */
 export const DOCUMENTS = {
@@ -30,4 +30,25 @@ export const PARAMETER_TITLES: Record<DocumentParameter, string> = {
   limpieza: 'Limpieza por visita',
   basura: 'Basura por semana',
   multa: 'Multa por no tomar el turno, por mes',
+};
+
+/** The address of a document, by its kind. */
+export const DOCUMENT_SLUGS: Record<DocumentKind, DocumentSlug> = {
+  HOUSE_RULES: 'house-rules',
+  AGREEMENTS: 'agreements',
+};
+
+export const REFORM_STATUS: Record<ReformStatus, string> = {
+  DRAFT: 'Borrador',
+  VOTING: 'En votación',
+  APPROVED: 'Aprobada',
+  REJECTED: 'Rechazada',
+  WITHDRAWN: 'Retirada',
+  OUTDATED: 'Desactualizada',
+};
+
+/** «Reforma del reglamento interno». */
+export const OF_DOCUMENT: Record<DocumentKind, string> = {
+  HOUSE_RULES: 'del reglamento interno',
+  AGREEMENTS: 'de la ley de acuerdos',
 };

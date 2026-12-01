@@ -20,22 +20,30 @@ export const emailAddressSchema = z
  * - `PAYMENT_REMINDERS`: what a depto has to pay, on the 1st.
  * - `SHIFT_REMINDERS`: closing months and handing the shift over, for whoever must.
  */
-export const emailTopicSchema = z.enum(['NOTICES', 'PAYMENT_REMINDERS', 'SHIFT_REMINDERS']);
+export const emailTopicSchema = z.enum([
+  'NOTICES',
+  'PAYMENT_REMINDERS',
+  'SHIFT_REMINDERS',
+  'VOTES',
+]);
 export type EmailTopic = z.infer<typeof emailTopicSchema>;
 
 /**
  * The topics that can reach an account, so _Mi cuenta_ offers only those: the payment
  * reminders go to the accounts of a depto (its owner and its read-only users), the shift's
- * to the owners and to the superadmin (a month left open), and notices to everyone.
+ * to the owners and to the superadmin (a month left open), and notices and votes to everyone
+ * (a reform to vote on reaches the owners; its result, everyone).
  */
 export function emailTopicsFor(account: { role: Role; unit: number | null }): EmailTopic[] {
   switch (account.role) {
     case 'OWNER':
-      return ['NOTICES', 'PAYMENT_REMINDERS', 'SHIFT_REMINDERS'];
+      return ['NOTICES', 'PAYMENT_REMINDERS', 'SHIFT_REMINDERS', 'VOTES'];
     case 'SUPERADMIN':
-      return ['NOTICES', 'SHIFT_REMINDERS'];
+      return ['NOTICES', 'SHIFT_REMINDERS', 'VOTES'];
     case 'READER':
-      return account.unit === null ? ['NOTICES'] : ['NOTICES', 'PAYMENT_REMINDERS'];
+      return account.unit === null
+        ? ['NOTICES', 'VOTES']
+        : ['NOTICES', 'PAYMENT_REMINDERS', 'VOTES'];
   }
 }
 

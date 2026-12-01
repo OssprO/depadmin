@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { documentQueryOptions, fetchDocumentPdf } from '../api';
 import { DocumentText } from '../components/DocumentText';
 import { InitialVersionSheet } from '../components/InitialVersionSheet';
+import { ReformsCard } from '../components/ReformsCard';
 import { VersionsSheet } from '../components/VersionsSheet';
 import { DOCUMENTS, type DocumentSlug } from '../labels';
 import { sectionsOf, validityOf } from '../text';
@@ -87,6 +88,7 @@ export function DocumentPage({ slug }: { slug: DocumentSlug }) {
               <DocumentText text={current.text} values={current.parameters} />
             </CardContent>
           </Card>
+          <ReformsCard kind={kind} baseText={current.text} />
         </>
       )}
     </div>

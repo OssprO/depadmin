@@ -38,5 +38,6 @@ export const USER_AUDIT: AuditSubject<User> = {
     noticesByEmail: user.wants('NOTICES'),
     paymentRemindersByEmail: user.wants('PAYMENT_REMINDERS'),
     shiftRemindersByEmail: user.wants('SHIFT_REMINDERS'),
+    votesByEmail: user.wants('VOTES'),
   }),
 };
