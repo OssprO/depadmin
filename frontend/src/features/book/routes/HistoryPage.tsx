@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { formatMoney, formatMonth } from '@/lib/format';
 import { historyQueryOptions } from '../api';
 import { ExportCsvCard } from '../components/ExportCsvCard';
+import { ReportRangeCard } from '../components/ReportRangeCard';
 
 /**
  * Every month since the books started, newest first. A closed month shows the figures frozen
@@ -79,7 +80,10 @@ export function HistoryPage() {
         </Card>
       )}
       {history.isSuccess && history.data.months.length > 0 && (
-        <ExportCsvCard months={history.data.months} />
+        <>
+          <ReportRangeCard months={history.data.months} />
+          <ExportCsvCard months={history.data.months} />
+        </>
       )}
     </div>
   );

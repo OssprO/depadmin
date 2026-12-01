@@ -211,6 +211,7 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
     tips: [
       'Un clip junto a un movimiento quiere decir que tiene comprobantes: tócalo para verlos o descargarlos.',
+      'Para mandar varios meses en un solo PDF, como el balance de toda una administración, toca «Todos los meses» y baja a «Balance de varios meses». Elige la administración, o los meses, y descárgalo o compártelo.',
     ],
   },
   {

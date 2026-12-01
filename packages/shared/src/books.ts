@@ -346,3 +346,13 @@ export const movementsExportQuerySchema = z
     path: ['to'],
   });
 export type MovementsExportQuery = z.infer<typeof movementsExportQuerySchema>;
+
+/** The most months one balance PDF holds: a whole administration, or a year. */
+export const MAX_REPORT_RANGE_MONTHS = 12;
+
+/**
+ * `GET /api/report.pdf?from=2026-08&to=2026-11`: those months' reports in one PDF, one after
+ * the other, as the consolidated balances shared on paper.
+ */
+export const reportRangeQuerySchema = movementsExportQuerySchema;
+export type ReportRangeQuery = MovementsExportQuery;

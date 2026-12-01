@@ -1,5 +1,5 @@
 import type { MonthHistory } from '@depadmin/shared';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FileActions } from '@/components/FileActions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -11,15 +11,16 @@ import { fetchMovementsCsv } from '../api';
  * the books have (the history lists them newest first).
  */
 export function ExportCsvCard({ months }: { months: MonthHistory['months'] }) {
+  const titleId = useId();
   const [range, setRange] = useState({
     from: months.at(-1)?.month ?? '',
     to: months[0]?.month ?? '',
   });
 
   return (
-    <Card size="sm">
+    <Card size="sm" role="region" aria-labelledby={titleId}>
       <CardHeader>
-        <CardTitle>Exportar movimientos</CardTitle>
+        <CardTitle id={titleId}>Exportar movimientos</CardTitle>
         <CardDescription>Un archivo CSV para abrir en Excel o Google Sheets.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

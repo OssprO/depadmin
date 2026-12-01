@@ -156,6 +156,17 @@ test('keeps last month’s books, closes them, downloads the PDF and shows the h
   await expect(months.nth(1)).toContainText('Cerrado');
   await expect(months.nth(1)).toContainText('$5,280.00saldo final');
 
+  // Both months in one PDF, one after the other, as the balances on paper.
+  const severalMonths = page.getByRole('region', { name: 'Balance de varios meses' });
+  await severalMonths.getByLabel('Desde').fill(lastMonth);
+  await severalMonths.getByLabel('Hasta').fill(buildingMonth());
+  await expect(severalMonths.getByText(/sigue abierto: sale como borrador/)).toBeVisible();
+  const downloadingBoth = page.waitForEvent('download');
+  await severalMonths.getByRole('button', { name: 'Descargar PDF' }).click();
+  const both = await downloadingBoth;
+  expect(both.suggestedFilename()).toBe(`reporte-${lastMonth}-a-${buildingMonth()}.pdf`);
+  expect((await readFile(await both.path())).subarray(0, 5).toString()).toBe('%PDF-');
+
   await page.getByRole('link', { name: 'Inicio' }).click();
   await expect(page.getByRole('region', { name: 'Caja' })).toContainText('$5,280.00');
   // It paid last month; this month's fee is still due.

@@ -101,6 +101,7 @@ const MESSAGES: Record<string, string> = {
   REPORT_NOT_FOUND: 'Ese mes no se ha abierto.',
   RECEIPT_NOT_FOUND: 'Ese pago ya no existe, o no es un pago de depto con recibo.',
   EXPORT_RANGE_INVALID: 'Elige de 1 a 120 meses, y que el último no sea anterior al primero.',
+  REPORT_RANGE_INVALID: 'Elige de 1 a 12 meses, y que el último no sea anterior al primero.',
   MOVEMENT_NOT_FOUND: 'Ese movimiento ya no existe.',
   ATTACHMENT_NOT_FOUND: 'Ese comprobante ya no está; quizá alguien lo quitó.',
   ATTACHMENTS_FULL: 'Ese movimiento ya tiene 5 comprobantes, el máximo.',
