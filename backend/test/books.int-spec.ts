@@ -377,6 +377,54 @@ describe('books API', () => {
     );
   });
 
+  it('downloads several months in one PDF, each month after the other', async () => {
+    await startBooks();
+    await http().post('/api/months/2026-10/open').auth(admin, { type: 'bearer' }).expect(200);
+    const download = (path: string, token = owner502) =>
+      http()
+        .get(path)
+        .auth(token, { type: 'bearer' })
+        .buffer(true)
+        .parse((response, done) => {
+          const chunks: Buffer[] = [];
+          response.on('data', (chunk: Buffer) => chunks.push(chunk));
+          response.on('end', () => done(null, Buffer.concat(chunks)));
+        });
+    const pages = (pdf: Buffer) => pdf.toString('latin1').match(/\/Type \/Page[^s]/g)?.length ?? 0;
+
+    const range = await download('/api/report.pdf?from=2026-08&to=2026-10').expect(200);
+
+    expect(range.headers['content-type']).toBe('application/pdf');
+    expect(range.headers['content-disposition']).toBe(
+      'attachment; filename="reporte-2026-08-a-2026-10.pdf"',
+    );
+    let monthly = 0;
+    for (const month of ['2026-08', '2026-09', '2026-10']) {
+      monthly += pages(
+        (await download(`/api/months/${month}/report.pdf`).expect(200)).body as Buffer,
+      );
+    }
+    expect(pages(range.body as Buffer)).toBe(monthly);
+
+    const problem = (path: string) => http().get(path).auth(owner502, { type: 'bearer' });
+    expectProblem(
+      await problem('/api/report.pdf?from=2025-10&to=2026-10'),
+      422,
+      'REPORT_RANGE_INVALID',
+    );
+    expectProblem(
+      await problem('/api/report.pdf?from=2026-10&to=2026-08'),
+      400,
+      'VALIDATION_FAILED',
+    );
+    expectProblem(
+      await problem('/api/report.pdf?from=2026-09&to=2026-11'),
+      404,
+      'REPORT_NOT_FOUND',
+    );
+    await http().get('/api/report.pdf?from=2026-08&to=2026-10').expect(401);
+  });
+
   it('names the owners and loads what each depto carried into the books', async () => {
     const owner = await http()
       .put('/api/units/301/owner')

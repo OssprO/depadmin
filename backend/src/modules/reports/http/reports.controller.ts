@@ -7,8 +7,11 @@ import {
   Param,
   Post,
   Put,
+  Query,
   StreamableFile,
+  UseGuards,
 } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   type AccountStatement,
   type AccountSummary,
@@ -20,6 +23,8 @@ import {
   type OpeningBalances,
   type ReportingStart,
   type ReportingStartResponse,
+  type ReportRangeQuery,
+  reportRangeQuerySchema,
   reportingStartSchema,
   type UnitNumberValue,
   unitNumberSchema,
@@ -38,6 +43,7 @@ import {
   GetReportingStart,
   OpenMonth,
   RenderMonthlyReport,
+  RenderReportRange,
   ReopenMonth,
   SetOpeningBalance,
   SetReportingStart,
@@ -52,6 +58,13 @@ import {
 
 const monthParam = new ZodValidationPipe(yearMonthSchema.transform((m) => YearMonth.parse(m)));
 
+/**
+ * Laying out a year of reports keeps the API busy for a second or two (1.6 s on the admin's
+ * laptop), so one address may ask for a handful a minute: plenty to download and share, too
+ * few to keep it busy on purpose.
+ */
+const REPORT_RANGES_PER_MINUTE = 6;
+
 @Controller()
 export class ReportsController {
   constructor(
@@ -63,6 +76,7 @@ export class ReportsController {
     private readonly monthlyReport: GetMonthlyReport,
     private readonly history: GetMonthHistory,
     private readonly pdf: RenderMonthlyReport,
+    private readonly rangePdf: RenderReportRange,
     private readonly getOpening: GetOpeningBalances,
     private readonly setOpening: SetOpeningBalance,
     private readonly accounts: GetAccounts,
@@ -123,6 +137,21 @@ export class ReportsController {
   async report(@Param('month', monthParam) month: YearMonth): Promise<StreamableFile> {
     return new StreamableFile(await this.pdf.execute(month), {
       disposition: `attachment; filename="reporte-${String(month)}.pdf"`,
+    });
+  }
+
+  /** Several months' reports in one PDF, one after the other, as the balances on paper. */
+  @Get('report.pdf')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: REPORT_RANGES_PER_MINUTE, ttl: 60_000 } })
+  @Header('Content-Type', 'application/pdf')
+  @Header('Cache-Control', 'private, no-store')
+  async reportRange(
+    @Query(new ZodValidationPipe(reportRangeQuerySchema)) query: ReportRangeQuery,
+  ): Promise<StreamableFile> {
+    const pdf = await this.rangePdf.execute(YearMonth.parse(query.from), YearMonth.parse(query.to));
+    return new StreamableFile(pdf, {
+      disposition: `attachment; filename="reporte-${query.from}-a-${query.to}.pdf"`,
     });
   }
 

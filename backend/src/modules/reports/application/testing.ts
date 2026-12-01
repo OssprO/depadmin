@@ -56,6 +56,7 @@ import {
   type ReportRenderer,
 } from './report-document.js';
 import { ReportMonthLedger } from './report-month-ledger.js';
+import { RenderReportRange } from './report-range.js';
 import { GetReportingStart, SetReportingStart, StartBooksWithHistory } from './reporting-start.js';
 
 export class InMemoryReportRepository implements ReportRepository {
@@ -144,6 +145,16 @@ export function booksFixture(
   const renderer = new RecordingReportRenderer();
   const paper = new FakePaperRecord();
   const access = new CashbookAccess(movements, ledger, clock, calendars);
+  const pdf = new RenderMonthlyReport(
+    reports,
+    renderer,
+    clock,
+    cashbook,
+    accounts,
+    calendars,
+    rates,
+    paper,
+  );
   return {
     clock,
     unitOfWork,
@@ -176,16 +187,8 @@ export function booksFixture(
     close: new CloseMonth(reports, unitOfWork, audit, clock, calendars, cashbook),
     reopen: new ReopenMonth(reports, unitOfWork, audit),
     history: new GetMonthHistory(reports, clock, cashbook, calendars),
-    pdf: new RenderMonthlyReport(
-      reports,
-      renderer,
-      clock,
-      cashbook,
-      accounts,
-      calendars,
-      rates,
-      paper,
-    ),
+    pdf,
+    range: new RenderReportRange(pdf, renderer),
     add: new AddMovement(movements, unitOfWork, audit, access),
     view: new GetMonthlyReport(reports, clock, cashbook, accounts, calendars, rates),
     accountDocuments: new RenderAccountDocuments(

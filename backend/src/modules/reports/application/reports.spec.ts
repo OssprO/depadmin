@@ -260,6 +260,20 @@ describe('the report of a month of the history', () => {
     expect(documents).toHaveLength(1);
     expect(documents[0]).toMatchObject({ days: null, administration: null, status: 'OPEN' });
   });
+
+  it('goes sheet by sheet inside a range of months, as on paper', async () => {
+    const fx = await july();
+
+    const bytes = await fx.range.execute(m('2026-06'), m('2026-07'));
+
+    // One PDF, June first: the renderer got every document in one go.
+    expect(new TextDecoder().decode(bytes)).toBe('2026-06');
+    expect(fx.renderer.documents.map((doc) => [String(doc.month), doc.days])).toEqual([
+      ['2026-06', null],
+      ['2026-07', { from: 1, to: 9 }],
+      ['2026-07', { from: 10, to: 31 }],
+    ]);
+  });
 });
 
 describe('OpenMonth', () => {
@@ -753,6 +767,60 @@ describe('RenderMonthlyReport', () => {
 
     expect((await fx.pdf.document(m('2026-10'))).status).toBe('OPEN');
     await expect(fx.pdf.execute(m('2026-11'))).rejects.toThrow(withCode('REPORT_NOT_FOUND'));
+  });
+});
+
+describe('RenderReportRange', () => {
+  /** August and September closed, October open; nothing recorded is needed to lay them out. */
+  async function threeMonths() {
+    const fx = booksFixture('2026-10-03');
+    await fx.setStart.execute(admin, start);
+    await fx.open.execute(admin, m('2026-10'));
+    await fx.add.execute(admin, payment('2026-09-05', 401, 1400));
+    await fx.close.execute(admin, m('2026-08'));
+    await fx.close.execute(admin, m('2026-09'));
+    return fx;
+  }
+
+  it("puts each month's report after the other, oldest first, closed or a draft", async () => {
+    const fx = await threeMonths();
+
+    await fx.range.execute(m('2026-08'), m('2026-10'));
+
+    expect(fx.renderer.documents.map((doc) => [String(doc.month), doc.status])).toEqual([
+      ['2026-08', 'CLOSED'],
+      ['2026-09', 'CLOSED'],
+      ['2026-10', 'OPEN'],
+    ]);
+    // Each reads as its own report: September opens with what August closed.
+    expect(fx.renderer.documents[1]?.openingBalance).toEqual(
+      fx.renderer.documents[0]?.closingBalance,
+    );
+  });
+
+  it("of a single month is that month's report", async () => {
+    const fx = await threeMonths();
+
+    await fx.range.execute(m('2026-09'), m('2026-09'));
+
+    expect(fx.renderer.documents).toEqual(await fx.pdf.documents(m('2026-09')));
+  });
+
+  it('covers 1 to 12 months, forwards, all of them opened', async () => {
+    const fx = await threeMonths();
+    const invalid = withCode('REPORT_RANGE_INVALID');
+
+    await expect(fx.range.execute(m('2026-10'), m('2026-09'))).rejects.toThrow(invalid);
+    await expect(fx.range.execute(m('2025-10'), m('2026-10'))).rejects.toThrow(invalid);
+    // Twelve months is a valid range; its first month was never opened.
+    await expect(fx.range.execute(m('2025-11'), m('2026-10'))).rejects.toThrow(
+      withCode('REPORT_NOT_FOUND'),
+    );
+    // A month not opened yet fails the whole range before anything is laid out.
+    await expect(fx.range.execute(m('2026-09'), m('2026-11'))).rejects.toThrow(
+      withCode('REPORT_NOT_FOUND'),
+    );
+    expect(fx.renderer.documents).toEqual([]);
   });
 });
 

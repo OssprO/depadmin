@@ -34,7 +34,7 @@ El modo de trabajo no cambia: **una fase por PR**, con las decisiones registrada
 | 33   | Sesiones activas: ver y cerrar las propias                                      | Administrador | 🟠 Media  | M    | Ninguna                                                   |
 | 34   | Agenda de contactos por depto y servicios comunes                               | Administrador | 🟠 Media  | M    | Ninguna (incluye un cambio de lectura en la autorización) |
 | 38   | Contador de efectivo: cuenta del administrador, total de caja y estado guardado | Administrador | 🟠 Media  | M    | Ninguna (el contador empieza a usar la API)               |
-| 39   | Balance de varios meses en un solo PDF (se adelanta antes de la 26)             | Administrador | 🔴 Alta   | S    | Ninguna (reutiliza el PDF del mes)                        |
+| 39   | Balance de varios meses en un solo PDF (hecha, antes de la 26)                  | Administrador | 🔴 Alta   | S    | Ninguna (reutiliza el PDF del mes)                        |
 | 29*  | Turnos: ciclo completo de 20 meses y calendario de actividades                  | Administrador | 🟠 Media  | M    | Se implementa dentro de la fase 29 de la Etapa 3          |
 
 \* La fase 29 ya está planeada en la Etapa 3. Estas dos ideas ya están escritas en ella (`PLAN-ETAPA-3.md`, fase 29) y no tienen número propio en esta etapa (ver la sección 3).
@@ -307,6 +307,8 @@ A veces el administrador en turno presta su propia cuenta bancaria para recibir 
 ### Fase 39: Balance de varios meses en un solo PDF
 
 🔴 **Alta · Peso S**
+
+**Hecha.** Hasta 12 meses por PDF, sin portada, como los balances de papel. En el Histórico hay atajos por administración: los meses seguidos que un depto respondió por el libro, con las delegaciones que cubrió (501 de agosto a noviembre de 2026). Por omisión se elige la última administración terminada. Armar 12 meses tarda 1.6 s en la laptop del administrador, así que la ruta lleva su propio límite de peticiones.
 
 En papel, el balance se compartía consolidado: «Balance Correspondencia 63 ABR - JUL 2023» trae las hojas de cuatro meses, una después de otra, sin portada ni resumen. Al entregar el turno, el administrador comparte así el balance de toda su administración.
 

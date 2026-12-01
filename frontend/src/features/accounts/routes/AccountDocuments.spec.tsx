@@ -1,12 +1,14 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { errorReporter } from '@/lib/error-reporter';
 import { connectSession } from '@/lib/http';
 import { drawPdfPages } from '@/lib/pdf-pages';
+import type { MonthHistory } from '@depadmin/shared';
 import { historyOf, octoberReport, paymentRow } from '@/test/books';
 import { fakeApi, owner501, sessionFor } from '@/test/fake-api';
 import { renderApp } from '@/test/render-app';
+import { shiftMonth, skip502 } from '@/test/shifts';
 
 // jsdom cannot draw a PDF: pdf.js is replaced by pages that say which file they came from.
 vi.mock('@/lib/pdf-pages', () => ({ drawPdfPages: vi.fn() }));
@@ -45,6 +47,7 @@ describe('receipts, statements and the CSV export', () => {
     connectSession(null);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.useRealTimers();
     Reflect.deleteProperty(URL, 'createObjectURL');
   });
 
@@ -163,17 +166,88 @@ describe('receipts, statements and the CSV export', () => {
       'GET /api/movements.csv': csv,
     });
     renderApp('/history');
+    const card = await screen.findByRole('region', { name: 'Exportar movimientos' });
 
     // Every month the books have, by default.
-    expect(await screen.findByLabelText('Desde')).toHaveValue('2026-08');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('2026-10');
+    expect(within(card).getByLabelText('Desde')).toHaveValue('2026-08');
+    expect(within(card).getByLabelText('Hasta')).toHaveValue('2026-10');
     // A spreadsheet is neither shared nor previewed.
-    expect(screen.queryByRole('button', { name: 'Compartir' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Vista previa' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Descargar CSV' }));
+    expect(within(card).queryByRole('button', { name: 'Compartir' })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Vista previa' })).not.toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: 'Descargar CSV' }));
 
     await vi.waitFor(() => expect(saved).toEqual(['movimientos-2026-08-a-2026-10.csv']));
     const [call] = api.callsTo('GET /api/movements.csv');
     expect([call?.search.get('from'), call?.search.get('to')]).toEqual(['2026-08', '2026-10']);
+  });
+  it('downloads the balance of several months in one PDF, from an administration', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-02T18:00:00Z'));
+    // 501 held August and September and covered 502's October and November; 401 has December.
+    const books: MonthHistory = {
+      reportingStarted: true,
+      months: (
+        [
+          ['2026-12', 'OPEN'],
+          ['2026-11', 'OPEN'],
+          ['2026-10', 'CLOSED'],
+          ['2026-09', 'CLOSED'],
+          ['2026-08', 'CLOSED'],
+        ] as const
+      ).map(([month, status]) => ({
+        month,
+        status,
+        openingBalance: 0,
+        income: 0,
+        expense: 0,
+        closingBalance: 0,
+        historical: false,
+        canClose: false,
+        canReopen: false,
+      })),
+    };
+    const api = fakeApi({
+      'POST /api/auth/refresh': sessionFor(owner501),
+      'GET /api/months': () => Response.json(books),
+      'GET /api/shifts/calendar': () =>
+        Response.json([
+          shiftMonth('2026-08'),
+          shiftMonth('2026-09'),
+          shiftMonth('2026-10', { delegation: skip502 }),
+          shiftMonth('2026-11', { delegation: skip502 }),
+          shiftMonth('2026-12'),
+        ]),
+      'GET /api/report.pdf': pdf,
+    });
+    renderApp('/history');
+    const card = await screen.findByRole('region', { name: 'Balance de varios meses' });
+
+    // The latest administration that has ended, by default: 501's, with the shift it covered.
+    const shortcuts = await within(card).findByRole('group', { name: 'Administraciones' });
+    const latest = within(shortcuts).getByRole('button', { name: 'Depto 501 · ago–nov 2026' });
+    expect(latest).toHaveAttribute('aria-pressed', 'true');
+    expect(within(card).getByLabelText('Desde')).toHaveValue('2026-08');
+    expect(within(card).getByLabelText('Hasta')).toHaveValue('2026-11');
+    expect(
+      within(card).getByText('Noviembre 2026 sigue abierto: sale como borrador.'),
+    ).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: 'Descargar PDF' }));
+
+    await vi.waitFor(() => expect(saved).toEqual(['reporte-2026-08-a-2026-11.pdf']));
+    const [call] = api.callsTo('GET /api/report.pdf');
+    expect([call?.search.get('from'), call?.search.get('to')]).toEqual(['2026-08', '2026-11']);
+
+    await userEvent.click(
+      within(shortcuts).getByRole('button', { name: 'Depto 401 · dic 2026 (en curso)' }),
+    );
+    expect(within(card).getByLabelText('Desde')).toHaveValue('2026-12');
+    expect(within(card).getByLabelText('Hasta')).toHaveValue('2026-12');
+
+    // More than twelve months is not offered.
+    fireEvent.change(within(card).getByLabelText('Desde'), { target: { value: '2025-11' } });
+    expect(
+      within(card).getByText('Elige de 1 a 12 meses, y que el último no sea anterior al primero.'),
+    ).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Descargar PDF' })).not.toBeInTheDocument();
   });
 });

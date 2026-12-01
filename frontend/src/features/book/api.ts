@@ -45,7 +45,6 @@ export function useOpenMonth() {
   });
 }
 
-/** The month's report as a PDF file, ready to download or share. */
 /** The rows of the months from `from` to `to`, as a CSV for a spreadsheet. */
 export async function fetchMovementsCsv(from: string, to: string): Promise<File> {
   const response = await apiFetch(`/movements.csv?from=${from}&to=${to}`);
@@ -54,9 +53,18 @@ export async function fetchMovementsCsv(from: string, to: string): Promise<File>
   });
 }
 
+/** The month's report as a PDF file, ready to download or share. */
 export async function fetchReportPdf(month: string): Promise<File> {
   const response = await apiFetch(`/months/${month}/report.pdf`);
   return new File([await response.blob()], `reporte-${month}.pdf`, { type: 'application/pdf' });
+}
+
+/** The reports of the months from `from` to `to` in one PDF, as the balances on paper. */
+export async function fetchReportRangePdf(from: string, to: string): Promise<File> {
+  const response = await apiFetch(`/report.pdf?${new URLSearchParams({ from, to }).toString()}`);
+  return new File([await response.blob()], `reporte-${from}-a-${to}.pdf`, {
+    type: 'application/pdf',
+  });
 }
 
 export function useCloseMonth() {
