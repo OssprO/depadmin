@@ -161,6 +161,37 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await page.keyboard.press('Escape');
   await expect(form).toBeHidden();
 
+  // A row's files (ADR-0036): a receipt the browser draws, so the shot shows a real one.
+  await page.getByRole('button', { name: /Pago Depto 402/ }).click();
+  const files = page.getByRole('region', { name: 'Comprobantes' });
+  const receipt = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 800;
+    const draw = canvas.getContext('2d')!;
+    draw.fillStyle = '#fbfaf5';
+    draw.fillRect(0, 0, 600, 800);
+    draw.fillStyle = '#222';
+    draw.font = 'bold 44px monospace';
+    draw.fillText('RECIBO', 220, 100);
+    draw.font = '30px monospace';
+    ['Depto 402', 'Cuota de mantenimiento', '', 'TOTAL         $700.00'].forEach((line, i) =>
+      draw.fillText(line, 60, 220 + i * 70),
+    );
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  });
+  await page.getByTestId('attachment-file').setInputFiles({
+    name: 'recibo.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(receipt, 'base64'),
+  });
+  await expect(
+    files.getByRole('button', { name: 'Ver «recibo.png»' }).locator('img'),
+  ).toBeVisible();
+  await shoot(files, 'attachments');
+  await page.keyboard.press('Escape');
+  await expect(files).toBeHidden();
+
   const garbage = page.getByRole('region', { name: 'Basura por confirmar' });
   await shoot(garbage, 'garbage');
   await garbage

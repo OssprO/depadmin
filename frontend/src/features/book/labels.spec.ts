@@ -12,6 +12,7 @@ const payment = (coverage: Movement['coverage'], amount = 140000): Movement => (
   week: null,
   coverage,
   receiptNumber: null,
+  attachments: [],
 });
 
 const fee = (month: string, amount: number, settles = true) =>

@@ -1,5 +1,11 @@
 import type { Movement } from '@depadmin/shared';
-import { ArrowDownLeftIcon, ArrowUpRightIcon, BroomIcon, TrashIcon } from '@phosphor-icons/react';
+import {
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
+  BroomIcon,
+  PaperclipIcon,
+  TrashIcon,
+} from '@phosphor-icons/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatLocalDate, formatMoney, formatWeek } from '@/lib/format';
 import { folioLabel } from '@/features/accounts/api';
@@ -28,6 +34,8 @@ interface MovementListProps {
   readonly movements: readonly Movement[];
   /** Set when the rows can be edited: tapping one opens it. */
   readonly onSelect?: ((movement: Movement) => void) | undefined;
+  /** When they cannot: tapping one with files shows them (ADR-0036). */
+  readonly onShowAttachments?: ((movement: Movement) => void) | undefined;
   /** What each payment covered. Off for the history, which keeps no accounts. */
   readonly showCoverage?: boolean;
   /** What to say when there is nothing to list (e.g. no row meets the filters). */
@@ -38,6 +46,7 @@ interface MovementListProps {
 export function MovementList({
   movements,
   onSelect,
+  onShowAttachments,
   showCoverage = true,
   empty = 'Sin movimientos todavía.',
 }: MovementListProps) {
@@ -67,6 +76,7 @@ export function MovementList({
               (movement.week && `semana ${formatWeek(movement.week)}`);
             // A payment's observations, which the report prints for its depto.
             const notes = movement.category === 'UNIT_PAYMENT' ? movement.description : null;
+            const files = movement.attachments.length;
             const content = (
               <>
                 <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -75,11 +85,21 @@ export function MovementList({
                   {detail && <span className="text-muted-foreground">{detail}</span>}
                   {notes && <span className="text-muted-foreground italic">{notes}</span>}
                 </span>
+                {files > 0 && (
+                  <span className="flex items-center gap-0.5 text-muted-foreground">
+                    <PaperclipIcon className="size-4" aria-hidden />
+                    <span aria-hidden>{files}</span>
+                    <span className="sr-only">
+                      {files === 1 ? ', con 1 comprobante' : `, con ${files} comprobantes`}
+                    </span>
+                  </span>
+                )}
                 <span className={cn('tabular-nums', income && 'font-medium')}>
                   {income ? '+' : '−'} {formatMoney(movement.amount)}
                 </span>
               </>
             );
+            const open = onSelect ?? (files > 0 ? onShowAttachments : undefined);
             return (
               <li
                 key={movement.id}
@@ -87,11 +107,11 @@ export function MovementList({
                 data-direction={income ? 'in' : 'out'}
                 className={cn('border-r-4 pr-2', income ? 'border-r-income' : 'border-r-expense')}
               >
-                {onSelect ? (
+                {open ? (
                   <button
                     type="button"
                     className="flex w-full items-center gap-3 py-2.5"
-                    onClick={() => onSelect(movement)}
+                    onClick={() => open(movement)}
                   >
                     {content}
                   </button>

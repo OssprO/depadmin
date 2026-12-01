@@ -43,6 +43,13 @@ const envSchema = z.object({
   /** Emails sent in any 24 hours, at most: under Resend's free 100 a day. */
   EMAIL_DAILY_LIMIT: z.coerce.number().int().min(1).max(10_000).default(90),
   /**
+   * Where the uploaded files live (ADR-0036), relative to the API's working directory: a
+   * Docker volume of their own in production (`/data/files`), outside the database.
+   */
+  FILES_DIR: z.string().trim().min(1).default('var/files'),
+  /** The most all the kept files may add up to, in MB, so the VPS's disk never fills. */
+  FILES_MAX_TOTAL_MB: z.coerce.number().int().min(1).max(100_000).default(2048),
+  /**
    * The reverse proxies in front of the API, as Express' `trust proxy` list (addresses,
    * subnets or `loopback`, `linklocal`, `uniquelocal`), comma separated. The client's IP is
    * then the last address in X-Forwarded-For that none of them owns, which the login limit

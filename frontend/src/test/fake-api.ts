@@ -18,7 +18,13 @@ export function fakeApi(handlers: Record<string, Handler>) {
     const url = new URL(input instanceof Request ? input.url : input, 'http://localhost');
     const route = `${init.method ?? 'GET'} ${url.pathname}`;
     const headers = new Headers(init.headers);
-    const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+    // JSON is parsed; a FormData (an upload) is kept as sent.
+    const body: unknown =
+      typeof init.body === 'string'
+        ? JSON.parse(init.body)
+        : init.body instanceof FormData
+          ? init.body
+          : undefined;
     calls.push({ route, search: url.searchParams, headers, body });
     const handler = handlers[route];
     return handler

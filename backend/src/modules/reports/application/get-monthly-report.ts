@@ -6,6 +6,7 @@ import {
   DomainError,
   type Money,
   type MonthStatus,
+  type StoredFile,
   type UnitNumber,
   WriteAccessPolicy,
   type YearMonth,
@@ -32,6 +33,8 @@ export interface ReportRow {
   readonly movement: CashMovement;
   /** For a depto payment: what it covered ("cubre sep y oct", "abono parcial a ago"). */
   readonly coverage: readonly PaymentCoverage[];
+  /** Its files (ADR-0036), oldest first. */
+  readonly attachments: readonly StoredFile[];
 }
 
 /** The month as its report will read: the turn admin's main screen. */
@@ -98,16 +101,25 @@ export class GetMonthlyReport {
 
   async execute(actor: Actor, month: YearMonth): Promise<MonthlyReportView> {
     const today = this.clock.today();
-    const [ledger, cashbook, accounts, calendar, suggestions, garbageWeeks, cleaningPayouts] =
-      await Promise.all([
-        this.reports.loadLedger(),
-        this.cashbook.month(month),
-        this.accounts.all(),
-        this.calendars.execute(month),
-        this.suggestionsFor(month),
-        this.cashbook.garbageWeeks(month, today),
-        this.cashbook.cleaningPayouts(month),
-      ]);
+    const [
+      ledger,
+      cashbook,
+      accounts,
+      calendar,
+      suggestions,
+      garbageWeeks,
+      cleaningPayouts,
+      attachments,
+    ] = await Promise.all([
+      this.reports.loadLedger(),
+      this.cashbook.month(month),
+      this.accounts.all(),
+      this.calendars.execute(month),
+      this.suggestionsFor(month),
+      this.cashbook.garbageWeeks(month, today),
+      this.cashbook.cleaningPayouts(month),
+      this.cashbook.attachmentsOf(month),
+    ]);
     const report = ledger?.reports.find((r) => r.month.equals(month));
     const status: MonthStatus = !report ? 'NOT_OPENED' : report.isOpen ? 'OPEN' : 'CLOSED';
 
@@ -141,7 +153,11 @@ export class GetMonthlyReport {
             },
       balances,
       totals: cashbook.totals(),
-      rows: cashbook.movements.map((movement) => ({ movement, coverage: coverage(movement) })),
+      rows: cashbook.movements.map((movement) => ({
+        movement,
+        coverage: coverage(movement),
+        attachments: attachments.get(movement.id) ?? ([] as StoredFile[]),
+      })),
       canWrite: status === 'OPEN' && this.policy.decide(access).allowed,
       canOpen:
         status === 'NOT_OPENED' &&

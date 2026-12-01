@@ -1,5 +1,7 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { GenericContainer, Wait } from 'testcontainers';
@@ -35,8 +37,11 @@ export async function startStack({
   // the specs after it would read a Mailpit that is gone.
   const suiteMailpit = process.env['MAILPIT_URL'];
   process.env['MAILPIT_URL'] = `http://${mailpit.getHost()}:${mailpit.getMappedPort(8025)}`;
+  // The files uploaded during the run (ADR-0036), gone when the stack stops.
+  const filesDir = mkdtempSync(join(tmpdir(), 'depadmin-e2e-files-'));
   const env = {
     ...process.env,
+    FILES_DIR: filesDir,
     NODE_ENV: 'production',
     LOG_LEVEL: 'warn',
     PORT: String(apiPort),
@@ -72,6 +77,7 @@ export async function startStack({
     for (const child of processes) child.kill();
     await Promise.all(processes.map(exited));
     await Promise.all([database.stop(), mailpit.stop()]);
+    rmSync(filesDir, { recursive: true, force: true });
     if (suiteMailpit === undefined) delete process.env['MAILPIT_URL'];
     else process.env['MAILPIT_URL'] = suiteMailpit;
   };

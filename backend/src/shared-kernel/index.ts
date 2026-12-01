@@ -2,6 +2,7 @@ export * from './actor.js';
 export * from './audit-trail.js';
 export * from './clock.js';
 export * from './domain-error.js';
+export * from './file-store.js';
 export * from './instant.js';
 export * from './local-date.js';
 export * from './money.js';

@@ -10,6 +10,9 @@ import {
 } from '../../../shared-kernel/index.js';
 import { CashMovement } from './cash-movement.js';
 
+/** The most files one row can have (ADR-0036). */
+export const MAX_ATTACHMENTS = 5;
+
 export interface CashbookTotals {
   readonly income: Money;
   readonly expense: Money;
@@ -86,8 +89,38 @@ export class MonthlyCashbook {
     return movement;
   }
 
+  /**
+   * Before adding a file to a row: like changing the row, it needs the month open, and the
+   * row has room for one more. A closed month freezes its files too.
+   */
+  assertCanAttach(id: string, attached: number): CashMovement {
+    this.assertOpen();
+    const movement = this.findLive(id);
+    if (attached >= MAX_ATTACHMENTS) {
+      throw new ConflictError(
+        'ATTACHMENTS_FULL',
+        `Movement ${id} has ${attached} files already; ${MAX_ATTACHMENTS} at most`,
+      );
+    }
+    return movement;
+  }
+
+  /** Before taking a file off a row: the month is open. */
+  assertCanDetach(id: string): CashMovement {
+    this.assertOpen();
+    return this.findLive(id);
+  }
+
   totals(): CashbookTotals {
     return totalsOf(this.movements);
+  }
+
+  private findLive(id: string): CashMovement {
+    const movement = this.find(id);
+    if (movement.isRemoved) {
+      throw new NotFoundError('MOVEMENT_NOT_FOUND', `Movement ${id} was removed`);
+    }
+    return movement;
   }
 
   private find(id: string): CashMovement {

@@ -206,7 +206,7 @@ exit
            proxy_set_header Host $host;
            proxy_set_header X-Forwarded-For $remote_addr;
            proxy_set_header X-Forwarded-Proto $scheme;
-           client_max_body_size 2m;
+           client_max_body_size 12m;
            proxy_read_timeout 60s;
        }
    }
@@ -225,6 +225,14 @@ exit
    ```
 
 3. Abre https://depadmin.osspro.site. El candado ya debe aparecer, junto con un **502 Bad Gateway**. Es normal: la app todavía no está corriendo.
+
+**Si tu virtual host es de antes de la fase 16a** (los comprobantes, ADR-0036), dice `client_max_body_size 2m`. Cámbialo a `12m` antes de desplegarla, o el nginx del VPS rechazará cualquier foto de más de 2 MB antes de que llegue a la app:
+
+```bash
+sudo sed -i 's/client_max_body_size 2m;/client_max_body_size 12m;/' /etc/nginx/sites-available/depadmin.osspro.site
+grep client_max_body_size /etc/nginx/sites-available/depadmin.osspro.site   # 12m
+sudo nginx -t && sudo systemctl reload nginx
+```
 
 ---
 
@@ -330,7 +338,7 @@ Mientras `restic` no esté configurado, `backup.sh` saca un respaldo sin cifrar,
 ### 9.2 healthchecks.io y UptimeRobot (en tu navegador, una vez)
 
 1. Crea una cuenta en [healthchecks.io](https://healthchecks.io/) (plan gratis) y un proyecto `DepAdmin`. En **Settings → Ping key**, genera la llave. Tu URL es `https://hc-ping.com/TU_PING_KEY`. Los avisos van al correo de tu cuenta.
-2. No crees las revisiones a mano: cada una aparece con su primer aviso (`backup`, `open-current-month`, `purge-expired-sessions`, `send-reminders` y `restore-test`), con un periodo de 1 día y 1 hora de gracia. Después de correr `./restore-test.sh` la primera vez, cambia **la de `restore-test`** a un periodo de **90 días** y 7 de gracia: así te recuerda probar la restauración cada tres meses.
+2. No crees las revisiones a mano: cada una aparece con su primer aviso (`backup`, `open-current-month`, `purge-expired-sessions`, `purge-files`, `send-reminders` y `restore-test`), con un periodo de 1 día y 1 hora de gracia. Después de correr `./restore-test.sh` la primera vez, cambia **la de `restore-test`** a un periodo de **90 días** y 7 de gracia: así te recuerda probar la restauración cada tres meses.
 3. Crea una cuenta en [UptimeRobot](https://uptimerobot.com/) (plan gratis) y un monitor **HTTP(s)** a `https://depadmin.osspro.site/api/health/ready`, cada 5 minutos, que avise a tu correo. Responde 503 si la base no contesta, y eso cuenta como caída.
 
 ### 9.3 Los secretos (como deploy)

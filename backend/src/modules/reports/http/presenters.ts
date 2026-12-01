@@ -46,7 +46,7 @@ export function toAccountStatement(
   };
 }
 
-function toMovement({ movement, coverage }: ReportRow): Movement {
+function toMovement({ movement, coverage, attachments }: ReportRow): Movement {
   const { details } = movement;
   return {
     id: movement.id,
@@ -63,6 +63,12 @@ function toMovement({ movement, coverage }: ReportRow): Movement {
       settles: c.settles,
     })),
     receiptNumber: movement.receiptNumber,
+    attachments: attachments.map((file) => ({
+      id: file.id,
+      name: file.name,
+      mediaType: file.mediaType,
+      size: file.size,
+    })),
   };
 }
 

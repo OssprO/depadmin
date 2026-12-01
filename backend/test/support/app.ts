@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
@@ -38,8 +41,14 @@ export function useTestApp(
 ): {
   readonly app: NestExpressApplication;
   database: PrismaDatabase;
+  /** Where its uploads go (FILES_DIR). */
+  readonly filesDir: string;
 } {
-  const context = {} as { app: NestExpressApplication; database: PrismaDatabase };
+  const context = {} as {
+    app: NestExpressApplication;
+    database: PrismaDatabase;
+    filesDir: string;
+  };
   const throttler = new ResettableThrottlerStorage();
 
   beforeAll(async () => {
@@ -47,6 +56,9 @@ export function useTestApp(
     process.env['JWT_SECRET'] = TEST_JWT_SECRET;
     process.env['LOG_LEVEL'] = 'silent';
     process.env['JOBS_ENABLED'] = 'false';
+    // Each file's app keeps its uploads in a folder of its own, gone when it ends.
+    context.filesDir = mkdtempSync(join(tmpdir(), 'depadmin-files-'));
+    process.env['FILES_DIR'] = context.filesDir;
     Object.assign(process.env, options.env);
     // Imported only now: the config module validates the environment when it loads.
     const { AppModule } = await import('../../src/app.module.js');
@@ -72,6 +84,7 @@ export function useTestApp(
 
   afterAll(async () => {
     await context.app?.close();
+    rmSync(context.filesDir, { recursive: true, force: true });
     for (const name of Object.keys(options.env ?? {})) delete process.env[name];
   });
 

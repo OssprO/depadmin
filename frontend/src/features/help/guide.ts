@@ -209,6 +209,9 @@ export const GUIDE: readonly GuideTopic[] = [
         ],
       },
     ],
+    tips: [
+      'Un clip junto a un movimiento quiere decir que tiene comprobantes: tócalo para verlos o descargarlos.',
+    ],
   },
   {
     slug: 'account-statement',
@@ -291,6 +294,11 @@ export const GUIDE: readonly GuideTopic[] = [
           },
           {
             text: 'Para otros ingresos o gastos, toca «Agregar» y elige «Otro ingreso» u «Otro egreso», con una descripción.',
+          },
+          {
+            text: 'Para guardar el ticket, la factura o el recibo de un movimiento, tócalo y, en «Comprobantes», toca «Tomar foto» o «Agregar archivo» (fotos o PDF). Al agregar uno nuevo también los puedes elegir; se suben al guardar.',
+            shot: 'attachments',
+            alt: 'La sección «Comprobantes» de un movimiento, con la foto de un recibo y los botones Tomar foto y Agregar archivo.',
           },
           {
             text: 'Si te equivocas, toca el renglón para corregirlo, mientras el mes siga abierto.',
