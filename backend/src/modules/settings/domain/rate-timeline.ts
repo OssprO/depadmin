@@ -34,6 +34,8 @@ export interface RateChange {
   readonly amount: Money;
   /** Null for the values the platform started with and those of the building's history. */
   readonly agreement?: RateAgreement | null;
+  /** The reform whose vote approved it (ADR-0038); none before phase 27b. */
+  readonly reformId?: string | null;
 }
 
 /**

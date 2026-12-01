@@ -48,7 +48,13 @@ const UNITS = [101, 102, 201, 202, 301, 302, 401, 402, 501, 502] as const;
 function reform(overrides: Partial<Reform> = {}): Reform {
   return {
     id: ID,
+    target: 'DOCUMENT',
     kind: 'HOUSE_RULES',
+    parameter: null,
+    value: null,
+    appliesFrom: null,
+    appliedFrom: null,
+    currentValue: null,
     title: 'Ruido el fin de semana',
     status: 'VOTING',
     baseVersion: 1,
@@ -67,7 +73,15 @@ function reform(overrides: Partial<Reform> = {}): Reform {
       active: unit !== 102,
       vote: unit === 401 ? { inFavor: true, votedAt: '2026-12-02T18:05:00.000Z' } : null,
     })),
-    can: { edit: false, publish: false, withdraw: false, update: false, vote: true },
+    can: {
+      edit: false,
+      publish: false,
+      withdraw: false,
+      update: false,
+      vote: true,
+      apply: false,
+      unapply: false,
+    },
     ...overrides,
   };
 }
@@ -99,7 +113,15 @@ describe('reforms', () => {
         Response.json(
           voted
             ? reform({
-                can: { edit: false, publish: false, withdraw: false, update: false, vote: false },
+                can: {
+                  edit: false,
+                  publish: false,
+                  withdraw: false,
+                  update: false,
+                  vote: false,
+                  apply: false,
+                  unapply: false,
+                },
               })
             : reform(),
         ),
@@ -161,6 +183,8 @@ describe('reforms', () => {
           withdraw: true,
           update: false,
           vote: false,
+          apply: false,
+          unapply: false,
         },
       });
     const list = (): ReformsResponse => ({
@@ -222,7 +246,15 @@ describe('reforms', () => {
         Response.json(
           reform({
             status: 'OUTDATED',
-            can: { edit: false, publish: false, withdraw: true, update: true, vote: false },
+            can: {
+              edit: false,
+              publish: false,
+              withdraw: true,
+              update: true,
+              vote: false,
+              apply: false,
+              unapply: false,
+            },
           }),
         ),
     });
@@ -236,5 +268,61 @@ describe('reforms', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retirar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'A favor' })).toBeNull();
+  });
+
+  it('wait, approved, for the shift administrator to apply them from the month they choose', async () => {
+    let applied = false;
+    const fee = () =>
+      reform({
+        target: 'PARAMETER',
+        kind: null,
+        baseVersion: null,
+        text: null,
+        baseText: null,
+        parameter: 'maintenanceFee',
+        value: 75000,
+        appliesFrom: '2027-01',
+        appliedFrom: applied ? '2027-02' : null,
+        currentValue: 70000,
+        title: 'Cuota a $750',
+        status: 'APPROVED',
+        can: {
+          edit: false,
+          publish: false,
+          withdraw: false,
+          update: false,
+          vote: false,
+          apply: !applied,
+          unapply: applied,
+        },
+      });
+    const api = fakeApi({
+      'POST /api/auth/refresh': sessionFor(owner401),
+      'GET /api/reforms/to-apply': () =>
+        Response.json(applied ? [] : [{ id: ID, title: 'Cuota a $750', appliesFrom: '2027-01' }]),
+      [`GET /api/reforms/${ID}`]: () => Response.json(fee()),
+      [`POST /api/reforms/${ID}/apply`]: () => {
+        applied = true;
+        return Response.json(fee());
+      },
+    });
+    renderApp('/');
+
+    const pending = await screen.findByRole('region', { name: 'Pendientes' });
+    await userEvent.click(within(pending).getByRole('link', { name: 'Aplicar «Cuota a $750»' }));
+    expect(
+      await screen.findByText(/Lo aplica quien lleva la administración, desde enero 2027/),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+    const form = await screen.findByRole('dialog');
+    const from = within(form).getByLabelText('Desde');
+    expect(from).toHaveValue('2027-01');
+    await userEvent.clear(from);
+    await userEvent.type(from, '2027-02');
+    await userEvent.click(within(form).getByRole('button', { name: 'Aplicar' }));
+
+    expect(await screen.findByText('Se aprobó y aplica desde febrero 2027.')).toBeInTheDocument();
+    expect(api.callsTo(`POST /api/reforms/${ID}/apply`)[0]?.body).toEqual({ from: '2027-02' });
+    expect(screen.getByRole('button', { name: 'Deshacer la aplicación' })).toBeInTheDocument();
   });
 });

@@ -7,6 +7,7 @@ import {
   type ReformDraftRequest,
   reformSchema,
   reformsResponseSchema,
+  reformsToApplySchema,
 } from '@depadmin/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, getJson, sendJson } from '@/lib/http';
@@ -69,14 +70,29 @@ export const pendingVotesQueryOptions = queryOptions({
   queryFn: () => getJson('/reforms/pending', pendingVotesSchema),
 });
 
-/** A reform's change shows in its lists, its page, the pending votes, the document and the log. */
+/** Approved parameter changes waiting for the shift administrator, for _Pendientes_. */
+export const reformsToApplyQueryOptions = queryOptions({
+  queryKey: ['reforms', 'to-apply'],
+  queryFn: () => getJson('/reforms/to-apply', reformsToApplySchema),
+});
+
+/**
+ * A reform's change shows in its lists, its page, the pending tasks, the document, the
+ * parameters (an applied change) and the log.
+ */
 function useRefreshReforms() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
-      [['reforms'], ['reform'], ['documents'], ['audit-log']].map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey }),
-      ),
+      [
+        ['reforms'],
+        ['reform'],
+        ['documents'],
+        ['rates'],
+        ['voting-rules'],
+        ['months'],
+        ['audit-log'],
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
 }
 
@@ -97,8 +113,8 @@ export function useEditReform(id: string) {
   });
 }
 
-/** Publish, withdraw or update: a reform's step with no body. */
-export function useReformStep(id: string, step: 'publish' | 'withdraw' | 'update') {
+/** Publish, withdraw, update or unapply: a reform's step with no body. */
+export function useReformStep(id: string, step: 'publish' | 'withdraw' | 'update' | 'unapply') {
   const refresh = useRefreshReforms();
   return useMutation({
     mutationFn: () => sendJson('POST', `/reforms/${id}/${step}`, undefined, reformSchema),
@@ -111,6 +127,15 @@ export function useVote(id: string) {
   return useMutation({
     mutationFn: (inFavor: boolean) =>
       sendJson('POST', `/reforms/${id}/votes`, { inFavor }, reformSchema),
+    onSuccess: refresh,
+  });
+}
+
+/** The shift administrator applies an approved parameter change, from a month. */
+export function useApplyReform(id: string) {
+  const refresh = useRefreshReforms();
+  return useMutation({
+    mutationFn: (from: string) => sendJson('POST', `/reforms/${id}/apply`, { from }, reformSchema),
     onSuccess: refresh,
   });
 }

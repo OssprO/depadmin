@@ -112,9 +112,27 @@ Al decidirse (`ReformDecision`):
 - `POST /api/reforms/:id/withdraw`
 - `POST /api/reforms/:id/update`
 
+### 27b: los parámetros por votación
+
+- **Una reforma también puede cambiar un parámetro:** una tarifa (cuota, limpieza, basura, multa) o una regla de las votaciones (mayoría, plazo), con su valor nuevo y **el mes desde el que aplicaría**. Se vota igual que las demás. `reform.target` distingue los dos tipos, y hay CHECK para los campos de cada uno.
+- **La votación solo aprueba** (decisión del administrador). Aprobada, la reforma queda «por aplicar»:
+  - Al administrador en turno le aparece en _Pendientes_ («Aplicar «…»»).
+  - «Aplicar» registra el cambio en `settings` (`ApplyVotedChange`), desde el mes votado o uno posterior, nunca antes (`REFORM_APPLY_TOO_EARLY`). Una tarifa aplica desde un mes que no se ha abierto, con el candado de la fase 21; una regla, desde el mes en curso.
+  - El acuerdo que queda en el cambio es la votación: su fecha (`decided_on`), «Votación «…»: N de los 10 deptos a favor» y el enlace a la reforma (`reform_id`).
+- **«Deshacer la aplicación»,** mientras su mes no se abra: la reforma vuelve a estar por aplicar, por ejemplo si se eligió el mes equivocado.
+- **Ya no hay registro por asamblea.** `POST /api/rates/changes` se quitó: una tarifa solo cambia aplicando una votación aprobada. «Quitar» sigue sirviendo para un cambio programado antes, por asamblea; uno votado se deshace desde su reforma (`RATE_CHANGE_VOTED`).
+- **La mayoría y el plazo tienen historia** (`voting_rule_change`): son 6 y 15 hasta el primer cambio. El puerto `VOTING_RULES` los lee de `settings` (`GetVotingRules`), y una reforma guarda los del día en que se publica.
+- **_Parámetros_** muestra:
+  - las tarifas, cada cambio con su votación;
+  - la mayoría y el plazo;
+  - «Cambios por votación», con «Proponer cambio».
+
+  La página de la reforma muestra el valor vigente contra el propuesto.
+
 ## Consecuencias
 
-- **La mayoría y el plazo son fijos en la 27a** (`FixedVotingRules`, detrás del puerto `VOTING_RULES`). La 27b los vuelve parámetros votados sin tocar las reformas, que ya guardan los suyos.
-- **El grafo de módulos suma `governance` → `units` e `identity`:** los deptos activos y los destinatarios de los correos.
+- **La mayoría y el plazo fueron fijos en la 27a** y en la 27b se volvieron parámetros votados, sin tocar las reformas, que ya guardaban los suyos.
+- **ADR-0031 queda completo:** las tarifas ya no se registran «por asamblea», se votan en la app.
+- **El grafo de módulos suma `governance` → `units` e `identity`:** los deptos activos y los destinatarios de los correos. `governance` → `settings` ya existía (los importes), y ahora también aplica los cambios votados.
 - **El tema «Votaciones» llega a todas las cuentas,** incluidos los lectores y el superadmin, porque el resultado le interesa a todo el edificio. Solo los dueños reciben el aviso de que hay algo por votar.
 - **Un depto que se vuelve inactivo a media votación** cuenta desde ese momento como no aprobado. Si eso deja la reforma sin posibilidad de llegar a la mayoría, se rechaza con el siguiente voto o al cerrar el plazo.

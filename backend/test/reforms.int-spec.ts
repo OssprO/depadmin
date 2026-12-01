@@ -4,6 +4,8 @@ import {
   pendingVotesSchema,
   problemDetailsSchema,
   reformSchema,
+  reformsToApplySchema,
+  votingRulesResponseSchema,
 } from '@depadmin/shared';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -188,5 +190,55 @@ describe('reforms API', () => {
       (await as(502).get('/api/documents/HOUSE_RULES').expect(200)).body,
     );
     expect(rules.versions.map((version) => version.number)).toEqual([2, 1]);
+  });
+
+  it('changes the days to vote by vote, applied by the shift administrator for the next reform', async () => {
+    const proposed = reformSchema.parse(
+      (
+        await as(401)
+          .post('/api/parameters/reforms', {
+            title: 'Votar en 20 días',
+            reason: 'Quince días no alcanzan en vacaciones.',
+            parameter: 'votingDays',
+            value: 20,
+            appliesFrom: '2026-12',
+          })
+          .expect(201)
+      ).body,
+    );
+    expect(proposed).toMatchObject({
+      target: 'PARAMETER',
+      kind: null,
+      text: null,
+      currentValue: 15,
+    });
+    await as(401).post(`/api/reforms/${proposed.id}/publish`).expect(200);
+    for (const unit of [101, 102, 201, 202, 301, 302]) await vote(unit, proposed.id).expect(200);
+    expect(
+      reformsToApplySchema.parse((await as(401).get('/api/reforms/to-apply').expect(200)).body),
+    ).toEqual([{ id: proposed.id, title: 'Votar en 20 días', appliesFrom: '2026-12' }]);
+    expect(
+      reformsToApplySchema.parse((await as(501).get('/api/reforms/to-apply').expect(200)).body),
+    ).toEqual([]);
+
+    const applied = reformSchema.parse(
+      (await as(401).post(`/api/reforms/${proposed.id}/apply`, { from: '2026-12' }).expect(200))
+        .body,
+    );
+
+    expect(applied).toMatchObject({ appliedFrom: '2026-12', currentValue: 20 });
+    expect(applied.can).toMatchObject({ apply: false, unapply: true });
+    const rules = votingRulesResponseSchema.parse(
+      (await as(502).get('/api/voting-rules').expect(200)).body,
+    );
+    expect(rules.map(({ rule, current }) => [rule, current])).toEqual([
+      ['votingMajority', 6],
+      ['votingDays', 20],
+    ]);
+    // The next reform is voted for 20 days.
+    const next = await opened();
+    expect(
+      reformSchema.parse((await as(502).get(`/api/reforms/${next}`).expect(200)).body).closesOn,
+    ).toBe('2026-12-22');
   });
 });

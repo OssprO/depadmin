@@ -16,6 +16,7 @@ import { givenAccounts, tokenFor } from './support/accounts.js';
 import { useTestApp } from './support/app.js';
 import { FixedClock } from './support/clock.js';
 import { useTestDatabase } from './support/database.js';
+import { givenApprovedChange } from './support/reforms.js';
 
 // Requests that race each other. The domain checks run first in every request, so two of
 // them can pass at once; the database (constraints and row locks) has the last word, and
@@ -50,27 +51,30 @@ const codeOf = (responses: request.Response[], status: number) =>
 
 describe('concurrent requests', () => {
   it('charges the fee a month opens with, even when a rate change races the opening', async () => {
-    // 1 November, before anyone opens it: 502 records a fee agreed for November itself.
+    // 1 November, before anyone opens it: 502 applies a fee approved for November itself.
     clock.instant = FixedClock.on('2026-11-01').instant;
     const [owner502, admin] = await Promise.all([
       tokenFor(api.app, '502'),
       tokenFor(api.app, 'admin'), // the earlier token expired meanwhile
     ]);
+    const id = await givenApprovedChange(ctx.database, {
+      parameter: 'maintenanceFee',
+      value: 80000,
+      appliesFrom: '2026-11',
+      unit: 502,
+    });
     const [change, opening] = await Promise.all([
-      http().post('/api/rates/changes').auth(owner502, { type: 'bearer' }).send({
-        rate: 'maintenanceFee',
-        from: '2026-11',
-        amount: 80000,
-        agreedOn: '2026-10-30',
-        agreement: 'Asamblea extraordinaria',
-      }),
+      http()
+        .post(`/api/reforms/${id}/apply`)
+        .auth(owner502, { type: 'bearer' })
+        .send({ from: '2026-11' }),
       http().post('/api/months/2026-11/open').auth(admin, { type: 'bearer' }),
     ]);
 
     expect(opening.status).toBe(200);
     // Either the change came first and November charges it, or the opening did and the
     // change is refused: never a change accepted for a month already charged without it.
-    expect([201, 409]).toContain(change.status);
+    expect([200, 409]).toContain(change.status);
     if (change.status === 409) {
       expect(problemDetailsSchema.parse(change.body).code).toBe('RATE_CHANGE_TOO_EARLY');
     }
@@ -78,7 +82,7 @@ describe('concurrent requests', () => {
       where: { month: new Date('2026-11-01T00:00:00Z'), type: 'MAINTENANCE_FEE' },
     });
     expect(fees.length).toBeGreaterThan(0);
-    const expected = change.status === 201 ? 80000 : 70000;
+    const expected = change.status === 200 ? 80000 : 70000;
     expect(fees.every((fee) => fee.amount === expected)).toBe(true);
   });
 

@@ -1,5 +1,5 @@
 import type { AuditSubject } from '../../../shared-kernel/index.js';
-import type { RateChange, RateName } from '../domain/index.js';
+import type { RateChange, RateName, VotingRuleChange } from '../domain/index.js';
 
 export const RateAuditAction = {
   SCHEDULED: 'RATE_CHANGE_SCHEDULED',
@@ -22,5 +22,24 @@ export const RATE_CHANGE_AUDIT: AuditSubject<RateChangeEntry> = {
     amount: amount.centavos,
     agreedOn: agreement ? String(agreement.on) : null,
     agreement: agreement?.summary ?? null,
+  }),
+};
+
+export const VotingRuleAuditAction = {
+  SCHEDULED: 'VOTING_RULE_SCHEDULED',
+  WITHDRAWN: 'VOTING_RULE_WITHDRAWN',
+} as const;
+
+/** A change of a rule of the votes, labelled like a rate change by its month. */
+export const VOTING_RULE_AUDIT: AuditSubject<VotingRuleChange> = {
+  entity: 'voting_rule_change',
+  id: ({ rule, effectiveFrom }) => `${rule}:${effectiveFrom}`,
+  label: ({ effectiveFrom }) => String(effectiveFrom.yearMonth),
+  snapshot: ({ rule, effectiveFrom, value, agreement }) => ({
+    rule,
+    effectiveFrom: String(effectiveFrom),
+    value,
+    agreedOn: String(agreement.on),
+    agreement: agreement.summary,
   }),
 };

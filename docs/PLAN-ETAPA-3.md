@@ -290,7 +290,7 @@ Primera mitad de la idea de gobernanza: el texto vigente, publicado y con su his
 
 ### Fase 27: Reformas y votaciones
 
-**27a hecha (ADR-0038):** las reformas del reglamento y de la ley de acuerdos, con su votación. La 27b trae las tarifas, la mayoría y el plazo por votación. Lo que se decidió con el administrador:
+**Hecha (ADR-0038), en dos PR:** la 27a, las reformas del reglamento y de la ley de acuerdos con su votación; la 27b, las tarifas, la mayoría y el plazo por votación, aplicados por el administrador en turno. El registro «por asamblea» de la fase 21 se quitó. Lo que se decidió con el administrador:
 
 - **Los deptos inactivos no votan, pero cuentan entre los 10.**
 - **Un borrador es privado** de quien lo propone, y no va a la bitácora hasta que se publica.

@@ -15,6 +15,10 @@ export interface ReformRepository {
   lock(id: string): Promise<void>;
   /** Every reform of a document, newest first. */
   listOf(kind: DocumentKind): Promise<Reform[]>;
+  /** Every reform of a parameter, newest first. */
+  parameterReforms(): Promise<Reform[]>;
+  /** Approved parameter changes not applied yet, oldest first. */
+  toApply(): Promise<Reform[]>;
   /** Those still to decide of a document: drafts, votes under way, outdated. */
   openOf(kind: DocumentKind): Promise<Reform[]>;
   /** Votes still open whose last day is before `today`. */

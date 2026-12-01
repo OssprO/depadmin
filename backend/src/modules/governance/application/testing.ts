@@ -54,20 +54,7 @@ export class InMemoryReformRepository implements ReformRepository {
 
   private copy(reform: Reform): Reform {
     return Reform.restore({
-      id: reform.id,
-      kind: reform.kind,
-      baseVersion: reform.baseVersion,
-      title: reform.title,
-      reason: reform.reason,
-      text: reform.text,
-      status: reform.status,
-      proposedBy: reform.proposedBy,
-      proposerUnit: reform.proposerUnit,
-      createdAt: reform.createdAt,
-      publishedAt: reform.publishedAt,
-      closesOn: reform.closesOn,
-      majority: reform.majority,
-      decidedAt: reform.decidedAt,
+      ...this.propsOf(reform),
       votes: [...(this.rows.get(reform.id)?.votes ?? [])],
     });
   }
@@ -86,11 +73,15 @@ export class InMemoryReformRepository implements ReformRepository {
   private propsOf(reform: Reform) {
     return {
       id: reform.id,
+      target: reform.target,
       kind: reform.kind,
       baseVersion: reform.baseVersion,
       title: reform.title,
       reason: reform.reason,
       text: reform.text,
+      change: reform.change,
+      appliedAt: reform.appliedAt,
+      appliedFrom: reform.appliedFrom,
       status: reform.status,
       proposedBy: reform.proposedBy,
       proposerUnit: reform.proposerUnit,
@@ -99,6 +90,7 @@ export class InMemoryReformRepository implements ReformRepository {
       closesOn: reform.closesOn,
       majority: reform.majority,
       decidedAt: reform.decidedAt,
+      decidedOn: reform.decidedOn,
     };
   }
 
@@ -121,6 +113,18 @@ export class InMemoryReformRepository implements ReformRepository {
         .filter((reform) => reform.kind === kind)
         .reverse(),
     );
+  }
+
+  parameterReforms(): Promise<Reform[]> {
+    return Promise.resolve(
+      this.all()
+        .filter((reform) => reform.target === 'PARAMETER')
+        .reverse(),
+    );
+  }
+
+  toApply(): Promise<Reform[]> {
+    return Promise.resolve(this.all().filter((reform) => reform.awaitsApplying));
   }
 
   openOf(kind: DocumentKind): Promise<Reform[]> {

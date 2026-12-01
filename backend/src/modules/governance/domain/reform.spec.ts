@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { withCode } from '../../../../test/support/domain-error.js';
-import { type Actor, Instant, LocalDate, UnitNumber } from '../../../shared-kernel/index.js';
+import {
+  type Actor,
+  Instant,
+  LocalDate,
+  UnitNumber,
+  YearMonth,
+} from '../../../shared-kernel/index.js';
 import { GoverningDocument } from './governing-document.js';
-import { DEFAULT_VOTING_RULES, outcomeOf, Reform, tallyOf } from './reform.js';
+import {
+  DEFAULT_VOTING_RULES,
+  outcomeOf,
+  type ParameterChange,
+  Reform,
+  tallyOf,
+} from './reform.js';
 
 const today = LocalDate.parse('2026-12-02');
 const now = Instant.ofEpochMillis(Date.parse('2026-12-02T18:00:00Z'));
@@ -154,10 +166,10 @@ describe('Reform', () => {
 
   it('is withdrawn by its proposer alone, while not decided', () => {
     const reform = published();
-    expect(() => reform.withdraw(owner(501), now)).toThrow(withCode('REFORM_NOT_YOURS'));
-    reform.withdraw(owner(401), now);
-    expect(reform.status).toBe('WITHDRAWN');
-    expect(() => reform.withdraw(owner(401), now)).toThrow(withCode('REFORM_NOT_OPEN'));
+    expect(() => reform.withdraw(owner(501), today, now)).toThrow(withCode('REFORM_NOT_YOURS'));
+    reform.withdraw(owner(401), today, now);
+    expect(reform).toMatchObject({ status: 'WITHDRAWN', decidedOn: today });
+    expect(() => reform.withdraw(owner(401), today, now)).toThrow(withCode('REFORM_NOT_OPEN'));
   });
 
   it('becomes the next version of its document, only from the version in force', () => {
@@ -176,7 +188,13 @@ describe('Reform', () => {
       },
     ]);
 
-    const second = first.adopt(reform, today, now);
+    const adopted = {
+      ...reform.documentPart(),
+      id: reform.id,
+      title: reform.title,
+      proposedBy: reform.proposedBy,
+    };
+    const second = first.adopt(adopted, today, now);
 
     expect(second).toEqual({
       kind: 'HOUSE_RULES',
@@ -190,7 +208,7 @@ describe('Reform', () => {
       reformId: 'r-1',
     });
     const later = GoverningDocument.of('HOUSE_RULES', [...first.versions, second]);
-    expect(() => later.adopt(reform, today, now)).toThrow(withCode('REFORM_OUTDATED'));
+    expect(() => later.adopt(adopted, today, now)).toThrow(withCode('REFORM_OUTDATED'));
   });
 
   it('refuses an empty or too long title, an empty reason and an unknown parameter', () => {
@@ -207,5 +225,53 @@ describe('Reform', () => {
     expect(() => propose({ title: 'x'.repeat(101) })).toThrow(withCode('REFORM_TITLE_INVALID'));
     expect(() => propose({ reason: '' })).toThrow(withCode('DOCUMENT_REASON_INVALID'));
     expect(() => propose({ text: '{{agua}}' })).toThrow(withCode('DOCUMENT_PARAMETER_UNKNOWN'));
+  });
+
+  it('changes a parameter from a month: approved, it waits to be applied from that month or later', () => {
+    const fee: ParameterChange = {
+      parameter: 'maintenanceFee',
+      value: 75_000,
+      appliesFrom: YearMonth.parse('2027-01'),
+    };
+    const propose = (change: Partial<typeof fee>) =>
+      Reform.proposeChange(
+        'p-1',
+        { title: 'Cuota a $750', reason: 'Subió la luz.' },
+        { ...fee, ...change },
+        { userId: 'u-401', unit: UnitNumber.of(401) },
+        today,
+        now,
+      );
+    expect(() => propose({ value: 0 })).toThrow(withCode('PARAMETER_VALUE_INVALID'));
+    expect(() => propose({ parameter: 'votingMajority', value: 11 })).toThrow(
+      withCode('PARAMETER_VALUE_INVALID'),
+    );
+    expect(() => propose({ appliesFrom: YearMonth.parse('2026-11') })).toThrow(
+      withCode('PARAMETER_MONTH_PAST'),
+    );
+
+    const reform = propose({});
+    expect(reform).toMatchObject({ target: 'PARAMETER', kind: null, text: null, change: fee });
+    expect(() => reform.edit(owner(401), content)).toThrow(withCode('REFORM_NOT_OPEN'));
+    reform.publish(owner(401), DEFAULT_VOTING_RULES, today, now);
+    expect(() => reform.apply(YearMonth.parse('2027-01'), now)).toThrow(
+      withCode('REFORM_NOT_OPEN'),
+    );
+    reform.approve(today, now);
+    expect(reform.awaitsApplying).toBe(true);
+
+    expect(() => reform.apply(YearMonth.parse('2026-12'), now)).toThrow(
+      withCode('REFORM_APPLY_TOO_EARLY'),
+    );
+    reform.apply(YearMonth.parse('2027-02'), now);
+    expect(reform).toMatchObject({
+      awaitsApplying: false,
+      appliedFrom: YearMonth.parse('2027-02'),
+    });
+    expect(() => reform.apply(YearMonth.parse('2027-02'), now)).toThrow(
+      withCode('REFORM_NOT_OPEN'),
+    );
+    reform.unapply();
+    expect(reform.awaitsApplying).toBe(true);
   });
 });

@@ -37,6 +37,7 @@ export class PrismaRateSettingsRepository implements RateSettingsRepository {
             row.agreedOn && row.agreement !== null
               ? { on: fromDbDate(row.agreedOn), summary: row.agreement }
               : null,
+          reformId: row.reformId,
         }));
     return RateSettings.restore({
       maintenanceFee: historyOf('maintenanceFee'),
@@ -72,6 +73,7 @@ export class PrismaRateSettingsRepository implements RateSettingsRepository {
             amount: change.amount.centavos,
             agreedOn: change.agreement ? toDbDate(change.agreement.on) : null,
             agreement: change.agreement?.summary ?? null,
+            reformId: change.reformId ?? null,
           })),
         ),
         skipDuplicates: true,

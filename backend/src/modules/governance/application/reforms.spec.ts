@@ -19,26 +19,40 @@ import {
   InMemoryUserRepository,
 } from '../../identity/application/testing.js';
 import { HmacUnsubscribeLinks } from '../../identity/infrastructure/hmac-unsubscribe-links.js';
+import {
+  ApplyVotedChange,
+  GetRates,
+  GetVotingRules,
+  WithdrawVotedChange,
+} from '../../settings/application/index.js';
+import {
+  initialRateSettings,
+  InMemoryRateSettingsRepository,
+  InMemoryVotingRulesRepository,
+} from '../../settings/application/testing.js';
 import { ListUnits } from '../../units/application/index.js';
 import { buildingWith } from '../../units/application/testing.js';
+import { FakeMonthLedger } from '../../../../test/support/month-ledger.js';
 import {
+  ApplyReform,
   CastVote,
   CloseReforms,
+  CurrentParameters,
   ListReforms,
   PendingVotes,
   ProposeReform,
   PublishReform,
   ReadReform,
+  ProposeParameterChange,
   ReformAccess,
   ReformDecision,
+  ReformsToApply,
+  UnapplyReform,
   UpdateReform,
+  VotingRulesFromSettings,
   WithdrawReform,
 } from './reforms.js';
-import {
-  InMemoryDocumentRepository,
-  InMemoryReformRepository,
-  StaticVotingRules,
-} from './testing.js';
+import { InMemoryDocumentRepository, InMemoryReformRepository } from './testing.js';
 
 const owner = (unit: number): Actor => ({
   role: 'OWNER',
@@ -67,6 +81,9 @@ describe('reforms and votes (ADR-0038)', () => {
   let outbox: RecordingOutbox;
   let inactive: Record<number, YearMonthRange>;
   let admin: Actor;
+  let rates: InMemoryRateSettingsRepository;
+  let rules: InMemoryVotingRulesRepository;
+  let months: FakeMonthLedger;
 
   beforeEach(async () => {
     // December 2026 is 401's.
@@ -78,6 +95,10 @@ describe('reforms and votes (ADR-0038)', () => {
     audit = new RecordingAuditTrail(unitOfWork);
     outbox = new RecordingOutbox(unitOfWork);
     inactive = {};
+    rates = initialRateSettings();
+    rules = new InMemoryVotingRulesRepository();
+    // November is closed and December open: a rate changes from January on.
+    months = new FakeMonthLedger().set('2026-11', 'CLOSED').set('2026-12', 'OPEN');
     documents.versions.push({
       kind: 'HOUSE_RULES',
       number: 1,
@@ -122,7 +143,7 @@ describe('reforms and votes (ADR-0038)', () => {
     new PublishReform(
       reforms,
       documents,
-      new StaticVotingRules(),
+      new VotingRulesFromSettings(new GetVotingRules(rules, clock)),
       access(),
       recipients(),
       outbox,
@@ -138,8 +159,11 @@ describe('reforms and votes (ADR-0038)', () => {
     );
   const list = (actor: Actor) =>
     new ListReforms(reforms, documents, access()).execute(actor, 'HOUSE_RULES');
+  const parameters = () =>
+    new CurrentParameters(new GetRates(rates), new GetVotingRules(rules, clock));
   const read = (actor: Actor, id: string) =>
-    new ReadReform(documents, access(), clock).execute(actor, id);
+    new ReadReform(documents, access(), parameters(), clock).execute(actor, id);
+  const applyVoted = () => new ApplyVotedChange(rates, rules, unitOfWork, audit, clock, months);
   const status = async (id: string) => (await reforms.findById(id))?.status;
 
   /** 401's reform, published. */
@@ -171,6 +195,8 @@ describe('reforms and votes (ADR-0038)', () => {
       withdraw: false,
       update: false,
       vote: false,
+      apply: false,
+      unapply: false,
     });
     expect((await read(owner(501), id)).can.vote).toBe(true);
     expect(audit.actions).toEqual(['REFORM_PUBLISHED']);
@@ -310,5 +336,96 @@ describe('reforms and votes (ADR-0038)', () => {
     await withdraw(owner(401), id);
     expect(await status(id)).toBe('WITHDRAWN');
     expect(audit.actions).toEqual(['REFORM_PUBLISHED', 'REFORM_WITHDRAWN']);
+  });
+
+  describe('of a parameter (phase 27b)', () => {
+    const feeFromJanuary = {
+      parameter: 'maintenanceFee',
+      value: 75_000,
+      appliesFrom: YearMonth.parse('2027-01'),
+    } as const;
+    const proposeFee = (actor: Actor) =>
+      new ProposeParameterChange(reforms, access(), clock).execute(
+        actor,
+        { title: 'Cuota a $750', reason: 'Subió la luz.' },
+        feeFromJanuary,
+      );
+    const apply = (actor: Actor, id: string, from = '2027-01') =>
+      new ApplyReform(reforms, documents, access(), applyVoted(), unitOfWork, audit, clock).execute(
+        actor,
+        id,
+        YearMonth.parse(from),
+      );
+    const unapply = (actor: Actor, id: string) =>
+      new UnapplyReform(
+        reforms,
+        documents,
+        access(),
+        new WithdrawVotedChange(rates, rules, unitOfWork, audit, clock, months),
+        unitOfWork,
+        audit,
+      ).execute(actor, id);
+    const fee = async (month: string) =>
+      String((await new GetRates(rates).forMonth(YearMonth.parse(month))).maintenanceFee);
+
+    it('is approved by vote, then applied by the shift administrator from the month voted or later', async () => {
+      await expect(proposeFee(admin)).rejects.toThrow(withCode('SHIFT_ADMIN_ONLY'));
+      const { id } = await proposeFee(owner(401));
+      await publish(owner(401), id);
+      for (const unit of [101, 102, 201, 202, 301, 302]) await vote(unit, id);
+
+      const approved = await read(owner(501), id);
+      expect(approved.reform).toMatchObject({ status: 'APPROVED', appliedFrom: null });
+      expect(approved.currentValue).toBe(70_000);
+      expect(approved.can.apply).toBe(false);
+      expect((await read(owner(401), id)).can.apply).toBe(true);
+      // The vote only approved it: nothing changes until it is applied.
+      expect(await fee('2027-01')).toBe('700.00');
+      expect((await documents.load('HOUSE_RULES')).current?.number).toBe(1);
+      const toApply = (actor: Actor) => new ReformsToApply(reforms, access()).execute(actor);
+      expect((await toApply(owner(401))).map((reform) => reform.id)).toEqual([id]);
+      expect(await toApply(owner(501))).toEqual([]);
+
+      await expect(apply(owner(501), id)).rejects.toThrow(withCode('SHIFT_ADMIN_ONLY'));
+      await expect(apply(owner(401), id, '2026-12')).rejects.toThrow(
+        withCode('REFORM_APPLY_TOO_EARLY'),
+      );
+      await apply(owner(401), id, '2027-02');
+
+      expect(await fee('2027-01')).toBe('700.00');
+      expect(await fee('2027-02')).toBe('750.00');
+      const rate = (await rates.load())?.historyOf('maintenanceFee').at(-1);
+      expect(rate).toMatchObject({
+        reformId: id,
+        agreement: {
+          on: LocalDate.parse('2026-12-02'),
+          summary: 'Votación «Cuota a $750»: 6 de los 10 deptos a favor',
+        },
+      });
+      expect(audit.actions.slice(-2)).toEqual(['RATE_CHANGE_SCHEDULED', 'REFORM_APPLIED']);
+      expect(await toApply(owner(401))).toEqual([]);
+
+      // Applied from the wrong month: taken back, and applied again from the one voted.
+      await unapply(owner(401), id);
+      expect(await fee('2027-02')).toBe('700.00');
+      await apply(owner(401), id);
+      expect(await fee('2027-01')).toBe('750.00');
+      expect((await read(owner(401), id)).reform.appliedFrom).toEqual(YearMonth.parse('2027-01'));
+    });
+
+    it('opens its vote with the rules in force, as voted', async () => {
+      await applyVoted().execute(owner(401), {
+        parameter: 'votingDays',
+        from: YearMonth.parse('2026-12'),
+        value: 20,
+        agreedOn: LocalDate.parse('2026-12-01'),
+        agreement: 'Votación «Plazo de 20 días»: 7 de los 10 deptos a favor',
+        reformId: '6b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e',
+      });
+
+      const id = await opened();
+
+      expect(String((await read(owner(501), id)).reform.closesOn)).toBe('2026-12-22');
+    });
   });
 });
