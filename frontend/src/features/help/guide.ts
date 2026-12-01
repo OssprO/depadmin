@@ -270,6 +270,31 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
   {
+    slug: 'rules',
+    title: 'Leer el reglamento',
+    summary: 'El reglamento interno y la ley de acuerdos',
+    intro:
+      'El reglamento interno dice cómo convivimos en el edificio. La ley de acuerdos dice cómo se administra: turnos, cuotas y multas.',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'Toca «Más» → «Reglamento» y elige el documento. Arriba dice desde cuándo está vigente. Toca el nombre de un apartado para ir directo a él.',
+            shot: 'rules',
+            alt: 'El reglamento interno, con su versión, el índice y sus apartados.',
+          },
+          {
+            text: 'Para guardarlo o mandarlo por WhatsApp, toca «Descargar PDF» o «Compartir». Siempre sale la versión vigente.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      'Los importes de la ley de acuerdos salen de «Parámetros»: si cambia la cuota, el texto ya dice la nueva.',
+      '«Versiones» muestra las anteriores, para leerlas o compararlas con la vigente.',
+    ],
+  },
+  {
     slug: 'shift',
     title: 'Cuando te toca el turno',
     summary: 'Anotar los pagos, la basura y la limpieza',

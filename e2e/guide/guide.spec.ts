@@ -33,6 +33,25 @@ const NOTICE = {
 
 test.describe.configure({ mode: 'serial' });
 
+/** A short house rules for the guide's building, with no one's name. */
+const HOUSE_RULES = {
+  text: [
+    '## Áreas comunes',
+    '- Las escaleras, la entrada, los pasillos y las áreas verdes son de uso común.',
+    '- No se dejan cajas, bolsas ni bicicletas en las áreas comunes.',
+    '',
+    '## Ruido',
+    '- De lunes a jueves, ruido moderado hasta las 22:00 h.',
+    '- Viernes, hasta las 24:00 h; sábado y domingo, hasta las 2:00 h.',
+    '',
+    '## Mascotas',
+    '- Cada vecino cuida que su mascota no moleste a nadie.',
+    '- Quien ensucia las áreas comunes, limpia.',
+  ].join('\n'),
+  effectiveFrom: '2023-01-14',
+  reason: 'Minuta de la reunión del 14 de enero de 2023',
+};
+
 /** The current month in the building, as "YYYY-MM". */
 function buildingMonth(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' })
@@ -310,6 +329,14 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await shoot(newNotice, 'notices-home');
   await newNotice.getByRole('link').click();
   await expect(phone.getByRole('article', { name: `${NOTICE.title} Nuevo` })).toBeVisible();
+
+  // The house rules, transcribed by the superadmin and read by 401.
+  await api.send('PUT', '/api/documents/HOUSE_RULES/initial', HOUSE_RULES);
+  await phone.getByRole('link', { name: 'Más' }).click();
+  await phone.getByRole('link', { name: /^Reglamento Reglamento interno/ }).click();
+  await phone.getByRole('link', { name: /^Reglamento interno/ }).click();
+  await expect(phone.getByRole('navigation', { name: 'Índice' })).toBeVisible();
+  await shoot(phone, 'rules');
 
   // A forgotten password, recovered from the email.
   await phone.goto('/account');

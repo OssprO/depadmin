@@ -1,4 +1,5 @@
 import type {
+  DocumentKind,
   AuditLogEntry,
   AuditValue,
   DelegationReason,
@@ -16,6 +17,7 @@ import {
 } from '@/lib/format';
 import { ROLES } from '@/lib/user-label';
 import { CATEGORIES } from '../book/labels';
+import { DOCUMENT_TITLES } from '../governance/labels';
 import { RATES } from '../parameters/labels';
 import { REASONS } from '../shifts/labels';
 
@@ -57,6 +59,8 @@ const ACTIONS: Record<string, string> = {
   RATE_CHANGE_WITHDRAWN: 'Cambio de tarifa quitado',
   NOTICE_PUBLISHED: 'Aviso publicado',
   NOTICE_WITHDRAWN: 'Aviso retirado',
+  DOCUMENT_VERSION_ADDED: 'Documento capturado',
+  DOCUMENT_VERSION_CORRECTED: 'Transcripción corregida',
 };
 
 /** The kinds of entity, in the order the filter offers them. */
@@ -72,6 +76,7 @@ export const ENTITIES: Record<string, string> = {
   opening_balance: 'Saldo inicial del depto',
   rate_change: 'Tarifa',
   notice: 'Aviso',
+  governing_document: 'Documento',
 };
 
 const FIELDS: Record<string, Record<string, string>> = {
@@ -130,6 +135,12 @@ const FIELDS: Record<string, Record<string, string>> = {
     agreement: 'Acuerdo',
   },
   notice: { title: 'Título', body: 'Texto', expiresOn: 'Vigente hasta', withdrawn: 'Retirado' },
+  governing_document: {
+    version: 'Versión',
+    effectiveFrom: 'Vigente desde',
+    reason: 'De dónde sale',
+    text: 'Texto',
+  },
 };
 
 const MONTH_STATUS: Record<string, string> = { OPEN: 'Abierto', CLOSED: 'Cerrado' };
@@ -203,6 +214,15 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     agreedOn: (v) => formatFullDate(String(v)),
   },
   notice: { expiresOn: (v) => formatFullDate(String(v)) },
+  governing_document: {
+    effectiveFrom: (v) => formatFullDate(String(v)),
+    // The whole text is kept; the log shows its start and its length.
+    text: (v) => {
+      const text = String(v).replace(/\s+/g, ' ');
+      const start = text.length > 80 ? `${text.slice(0, 80)}…` : text;
+      return `«${start}» (${String(v).length.toLocaleString('es-MX')} caracteres)`;
+    },
+  },
   attachment: {
     mediaType: (v) => (v === 'application/pdf' ? 'PDF' : 'Foto'),
     size: (v) => `${(Number(v) / 1024).toLocaleString('es-MX', { maximumFractionDigits: 0 })} KB`,
@@ -214,6 +234,7 @@ const SUBJECTS: Record<string, (label: string) => string> = {
   // A rate change is labelled by the month it applies from.
   rate_change: (label) => `desde ${formatMonth(label)}`,
   notice: (label) => `«${label}»`,
+  governing_document: (label) => `«${DOCUMENT_TITLES[label as DocumentKind] ?? label}»`,
   attachment: (label) => `«${label}»`,
 };
 

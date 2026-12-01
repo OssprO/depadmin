@@ -263,6 +263,14 @@ Viene de la Etapa 2, ampliada con los comprobantes del libro. **Va después de l
 
 ### Fase 26: Reglamento y ley de acuerdos
 
+**Hecha (ADR-0037).** Lo que cambió del plan, decidido con el administrador:
+
+- **Solo se descarga la versión vigente.** Las anteriores se leen y se comparan en pantalla.
+- **No hay reformas por asamblea.** La 27 se hace el mismo día, y sus votaciones son el único camino para una versión nueva. Aquí solo existe la versión inicial, que el superadmin transcribe y puede corregir mientras sea la única.
+- **El reglamento no tiene artículos:** son apartados con reglas, como el papel. El índice es por apartado.
+- **El escaneo no se liga a la versión inicial.** El original es un Word con los nombres y las firmas de los vecinos; la versión dice de qué reunión salió.
+- **Los textos iniciales están en `Documents/importacion/`,** fuera del repositorio: el reglamento transcrito sin nombres y un borrador de la ley de acuerdos.
+
 Primera mitad de la idea de gobernanza: el texto vigente, publicado y con su historia.
 
 - **Dos documentos:** el **reglamento de convivencia** y la **ley de acuerdos** (las reglas de la administración que la app ya aplica: rotación, turnos de 2 meses, delegaciones, multas, días de entrega, cuotas).
