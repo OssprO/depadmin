@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 // Local change, as in Input: 16px text on phones (iOS Safari zooms into smaller fields on
