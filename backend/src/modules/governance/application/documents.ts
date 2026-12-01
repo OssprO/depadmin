@@ -152,6 +152,8 @@ export class SetInitialVersion {
   ): Promise<DocumentVersion> {
     policy.assertCanAdminister(actor);
     return this.unitOfWork.run(async () => {
+      // A reform approved meanwhile would add a version: one waits for the other.
+      await this.documents.lock(kind);
       const document = await this.documents.load(kind);
       const { version, before } = document.setInitial(
         content,

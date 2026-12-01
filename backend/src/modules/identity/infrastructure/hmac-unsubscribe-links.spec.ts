@@ -38,7 +38,7 @@ describe('HmacUnsubscribeLinks', () => {
     expect(new HmacUnsubscribeLinks(`${SECRET}!`).verify(token, subject)).toBe(false);
   });
 
-  it.each(['', 'nada', 'a.NOTICES', 'a.VOTES.firma', 'a b.NOTICES.firma', 'a.NOTICES.firma.más'])(
+  it.each(['', 'nada', 'a.NOTICES', 'a.RECIPES.firma', 'a b.NOTICES.firma', 'a.NOTICES.firma.más'])(
     'reads nothing from "%s"',
     (token) => {
       expect(links.read(token)).toBeNull();

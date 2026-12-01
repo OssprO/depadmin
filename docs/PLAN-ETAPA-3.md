@@ -290,6 +290,14 @@ Primera mitad de la idea de gobernanza: el texto vigente, publicado y con su his
 
 ### Fase 27: Reformas y votaciones
 
+**27a hecha (ADR-0038):** las reformas del reglamento y de la ley de acuerdos, con su votación. La 27b trae las tarifas, la mayoría y el plazo por votación. Lo que se decidió con el administrador:
+
+- **Los deptos inactivos no votan, pero cuentan entre los 10.**
+- **Un borrador es privado** de quien lo propone, y no va a la bitácora hasta que se publica.
+- **Una reforma desactualizada vuelve a borrador** al actualizarla, con los votos en cero y un plazo nuevo al publicarla otra vez.
+- **Avisos por _Pendientes_ y por correo** (el tema nuevo «Votaciones»), sin publicar un «Aviso». **El acta impresa espera** a que la asamblea la pida.
+- **En las tarifas, la votación solo aprueba.** Quien propone el cambio pone la fecha de aplicación, y el administrador en turno decide cuándo se aplica. Esto resuelve la pregunta que había quedado abierta en «Tarifas por votación».
+
 Segunda mitad, «tipo Git»: una reforma es una propuesta de versión nueva que se aprueba con votos.
 
 - **Proponer:** el administrador en turno (pregunta 27, ADR-0031). El superadmin no propone.

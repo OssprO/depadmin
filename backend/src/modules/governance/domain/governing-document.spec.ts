@@ -19,6 +19,7 @@ const version = (number: number, effectiveFrom: string): DocumentVersion => ({
   reason: 'Asamblea',
   recordedAt: now,
   recordedBy: 'u-admin',
+  reformId: null,
 });
 
 describe('GoverningDocument', () => {
@@ -38,6 +39,7 @@ describe('GoverningDocument', () => {
       reason: 'Minuta de la reunión del 14 de enero de 2023',
       recordedAt: now,
       recordedBy: 'u-admin',
+      reformId: null,
     });
   });
 

@@ -26,6 +26,7 @@ const initial = (recordedBy: string, text: string): DocumentVersion => ({
   reason: 'Minuta de la reunión del 14 de enero de 2023',
   recordedAt: now,
   recordedBy,
+  reformId: null,
 });
 
 describe('PrismaDocumentRepository', () => {

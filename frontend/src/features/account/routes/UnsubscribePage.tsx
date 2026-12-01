@@ -20,6 +20,7 @@ const TOPIC_TEXT: Record<EmailTopic, string> = {
   NOTICES: 'los avisos del edificio',
   PAYMENT_REMINDERS: 'los recordatorios de pago',
   SHIFT_REMINDERS: 'los recordatorios del turno',
+  VOTES: 'los correos de las votaciones',
 };
 
 /** The topic a link names (`<account>.<topic>.<signature>`); the API checks the rest. */

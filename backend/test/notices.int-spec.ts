@@ -163,7 +163,7 @@ describe('the optional emails (ADR-0034)', () => {
     expect((await sent()).map(({ to }) => to)).toEqual(['admin@ejemplo.mx', 'cuatro@ejemplo.mx']);
     expectProblem(
       await http()
-        .put('/api/account/email/topics/VOTES')
+        .put('/api/account/email/topics/RECIPES')
         .auth(owner501, { type: 'bearer' })
         .send({ receive: false }),
       400,

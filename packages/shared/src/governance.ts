@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { centavosSchema } from './books.js';
 import type { RateNameValue } from './rates.js';
-import { localDateSchema } from './units.js';
+import { localDateSchema, unitNumberSchema } from './units.js';
 
 // The building's written rules (phase 26, ADR-0037): the house rules and the agreements on
 // how it is run, each a series of versions. The first is transcribed from paper by the
@@ -122,21 +122,24 @@ export function parseDocument(text: string): DocumentBlock[] {
 }
 
 /** `PUT /api/documents/:kind/initial`: the superadmin's transcription, or its correction. */
+/** A document's whole text: the small Markdown, with only parameters that exist. */
+const documentTextSchema = z
+  .string()
+  .trim()
+  .min(1, 'Escribe el texto')
+  .max(DOCUMENT_TEXT_MAX_LENGTH, `Máximo ${DOCUMENT_TEXT_MAX_LENGTH} caracteres`)
+  .superRefine((text, context) => {
+    const unknown = unknownParameters(text);
+    if (unknown.length > 0) {
+      context.addIssue({
+        code: 'custom',
+        message: `No existe ${unknown.map((name) => `{{${name}}}`).join(', ')}. Usa ${DOCUMENT_PARAMETER_NAMES.map((name) => `{{${name}}}`).join(', ')}.`,
+      });
+    }
+  });
+
 export const initialVersionRequestSchema = z.object({
-  text: z
-    .string()
-    .trim()
-    .min(1, 'Escribe el texto')
-    .max(DOCUMENT_TEXT_MAX_LENGTH, `Máximo ${DOCUMENT_TEXT_MAX_LENGTH} caracteres`)
-    .superRefine((text, context) => {
-      const unknown = unknownParameters(text);
-      if (unknown.length > 0) {
-        context.addIssue({
-          code: 'custom',
-          message: `No existe ${unknown.map((name) => `{{${name}}}`).join(', ')}. Usa ${DOCUMENT_PARAMETER_NAMES.map((name) => `{{${name}}}`).join(', ')}.`,
-        });
-      }
-    }),
+  text: documentTextSchema,
   /** The day it took effect: the meeting that agreed it, for a transcription. */
   effectiveFrom: localDateSchema,
   /** Where it comes from, e.g. «Minuta de la reunión del 14 de enero de 2023». */
@@ -148,8 +151,11 @@ export const initialVersionRequestSchema = z.object({
 });
 export type InitialVersionRequest = z.infer<typeof initialVersionRequestSchema>;
 
-/** - `INITIAL`: transcribed from paper by the superadmin. Reforms come with phase 27. */
-export const documentVersionOriginSchema = z.enum(['INITIAL']);
+/**
+ * - `INITIAL`: transcribed from paper by the superadmin.
+ * - `REFORM`: a reform the owners approved by vote (phase 27).
+ */
+export const documentVersionOriginSchema = z.enum(['INITIAL', 'REFORM']);
 
 export const documentVersionSummarySchema = z.object({
   number: z.number().int().positive(),
@@ -186,3 +192,119 @@ export const governingDocumentSchema = z.object({
   canSetInitial: z.boolean(),
 });
 export type GoverningDocument = z.infer<typeof governingDocumentSchema>;
+
+// Reforms (phase 27, ADR-0038): a proposed new version of a document, approved by vote.
+
+export const REFORM_TITLE_MAX_LENGTH = 100;
+
+/** `POST /api/documents/:kind/reforms` and `PUT /api/reforms/:id`: a draft's content. */
+export const reformDraftRequestSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Escribe un título')
+    .max(REFORM_TITLE_MAX_LENGTH, `Máximo ${REFORM_TITLE_MAX_LENGTH} caracteres`),
+  reason: z
+    .string()
+    .trim()
+    .min(1, 'Escribe por qué se propone')
+    .max(DOCUMENT_REASON_MAX_LENGTH, `Máximo ${DOCUMENT_REASON_MAX_LENGTH} caracteres`),
+  text: documentTextSchema,
+});
+export type ReformDraftRequest = z.infer<typeof reformDraftRequestSchema>;
+
+/**
+ * - `DRAFT`: its proposer is still writing it; nobody else sees it.
+ * - `VOTING`: published, open to the owners' votes until it closes.
+ * - `APPROVED`: reached the majority; it is the document's new version.
+ * - `REJECTED`: could no longer reach the majority, or closed without it.
+ * - `WITHDRAWN`: its proposer took it back.
+ * - `OUTDATED`: another reform of the document was approved first; its proposer updates it.
+ */
+export const reformStatusSchema = z.enum([
+  'DRAFT',
+  'VOTING',
+  'APPROVED',
+  'REJECTED',
+  'WITHDRAWN',
+  'OUTDATED',
+]);
+export type ReformStatus = z.infer<typeof reformStatusSchema>;
+
+/** `POST /api/reforms/:id/votes`: a depto's vote, by its owner. It cannot be changed. */
+export const voteRequestSchema = z.object({ inFavor: z.boolean() });
+export type VoteRequest = z.infer<typeof voteRequestSchema>;
+
+export const reformTallySchema = z.object({
+  inFavor: z.number().int().nonnegative(),
+  against: z.number().int().nonnegative(),
+  /** Active deptos that have not voted. */
+  pending: z.number().int().nonnegative(),
+  /** Deptos that cannot vote; they count among the ten, as not approving. */
+  inactive: z.number().int().nonnegative(),
+});
+export type ReformTally = z.infer<typeof reformTallySchema>;
+
+export const reformSummarySchema = z.object({
+  id: z.uuid(),
+  kind: documentKindSchema,
+  title: z.string(),
+  status: reformStatusSchema,
+  /** The version its text starts from. */
+  baseVersion: z.number().int().positive(),
+  proposerUnit: unitNumberSchema,
+  publishedAt: z.iso.datetime().nullable(),
+  /** The last day to vote. */
+  closesOn: localDateSchema.nullable(),
+  decidedAt: z.iso.datetime().nullable(),
+  tally: reformTallySchema,
+});
+export type ReformSummary = z.infer<typeof reformSummarySchema>;
+
+/** A depto in the vote: public, like a list of signatures (question 26). */
+export const reformVoteRowSchema = z.object({
+  unit: unitNumberSchema,
+  active: z.boolean(),
+  vote: z.object({ inFavor: z.boolean(), votedAt: z.iso.datetime() }).nullable(),
+});
+export type ReformVoteRow = z.infer<typeof reformVoteRowSchema>;
+
+/** `GET /api/reforms/:id`. */
+export const reformSchema = reformSummarySchema.extend({
+  reason: z.string(),
+  text: z.string(),
+  /** The text of the version it starts from, to compare. */
+  baseText: z.string(),
+  /** In favor needed, fixed when it was published. */
+  majority: z.number().int().positive().nullable(),
+  /** The version it became, once approved. */
+  resultingVersion: z.number().int().positive().nullable(),
+  votes: z.array(reformVoteRowSchema),
+  can: z.object({
+    edit: z.boolean(),
+    publish: z.boolean(),
+    withdraw: z.boolean(),
+    update: z.boolean(),
+    vote: z.boolean(),
+  }),
+});
+export type Reform = z.infer<typeof reformSchema>;
+
+/** `GET /api/documents/:kind/reforms`: newest first; drafts only to their proposer. */
+export const reformsResponseSchema = z.object({
+  /** The shift administrator, while the document has a version to reform. */
+  canPropose: z.boolean(),
+  reforms: z.array(reformSummarySchema),
+});
+export type ReformsResponse = z.infer<typeof reformsResponseSchema>;
+
+/** `GET /api/reforms/pending`: what the caller's depto has yet to vote on. */
+export const pendingVotesSchema = z.array(
+  z.object({
+    id: z.uuid(),
+    kind: documentKindSchema,
+    title: z.string(),
+    closesOn: localDateSchema,
+  }),
+);
+export type PendingVotes = z.infer<typeof pendingVotesSchema>;

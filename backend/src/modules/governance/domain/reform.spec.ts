@@ -1,0 +1,211 @@
+import { describe, expect, it } from 'vitest';
+import { withCode } from '../../../../test/support/domain-error.js';
+import { type Actor, Instant, LocalDate, UnitNumber } from '../../../shared-kernel/index.js';
+import { GoverningDocument } from './governing-document.js';
+import { DEFAULT_VOTING_RULES, outcomeOf, Reform, tallyOf } from './reform.js';
+
+const today = LocalDate.parse('2026-12-02');
+const now = Instant.ofEpochMillis(Date.parse('2026-12-02T18:00:00Z'));
+const owner = (unit: number): Actor => ({
+  role: 'OWNER',
+  userId: `u-${unit}`,
+  unit: UnitNumber.of(unit),
+});
+const admin: Actor = { role: 'SUPERADMIN', userId: 'u-admin' };
+const reader: Actor = { role: 'READER', userId: 'u-reader', unit: UnitNumber.of(401) };
+const all = UnitNumber.all();
+const content = {
+  title: 'Ruido el fin de semana',
+  reason: 'Los sábados se pidió terminar a la 1:00.',
+  text: '## Ruido\n- Sábado y domingo, hasta la 1:00.',
+};
+
+/** 401 proposes a reform of version 1 of the house rules, and publishes it. */
+function published(): Reform {
+  const reform = Reform.propose(
+    'r-1',
+    'HOUSE_RULES',
+    1,
+    content,
+    { userId: 'u-401', unit: UnitNumber.of(401) },
+    now,
+  );
+  reform.publish(owner(401), DEFAULT_VOTING_RULES, today, now);
+  return reform;
+}
+
+const votes = (reform: Reform, units: number[], inFavor: boolean, active = all) =>
+  units.map((unit) => reform.vote(owner(unit), inFavor, active, today, now).outcome);
+
+describe('the outcome of a vote', () => {
+  it('is approved at exactly the majority, and out of reach once too few can still vote', () => {
+    const tally = (inFavor: number, against: number, inactive = 0) => ({
+      inFavor,
+      against,
+      pending: 10 - inactive - inFavor - against,
+      inactive,
+    });
+    expect(outcomeOf(tally(5, 0), 6)).toBeNull();
+    expect(outcomeOf(tally(6, 4), 6)).toBe('APPROVED');
+    expect(outcomeOf(tally(5, 4), 6)).toBeNull();
+    // Five against: the five left can no longer make six.
+    expect(outcomeOf(tally(0, 5), 6)).toBe('REJECTED');
+    expect(outcomeOf(tally(1, 4), 6)).toBeNull();
+    // Two deptos inactive count as not approving: three against is enough.
+    expect(outcomeOf(tally(0, 3, 2), 6)).toBe('REJECTED');
+    expect(outcomeOf(tally(0, 2, 2), 6)).toBeNull();
+  });
+
+  it('counts the votes, the deptos still to vote and those that cannot', () => {
+    const reform = published();
+    const active = all.filter((unit) => unit.value !== 102);
+    votes(reform, [401, 402], true, active);
+    votes(reform, [501], false, active);
+
+    expect(tallyOf(reform.votes, active)).toEqual({
+      inFavor: 2,
+      against: 1,
+      pending: 6,
+      inactive: 1,
+    });
+  });
+});
+
+describe('Reform', () => {
+  it('is a draft of its proposer until published with the rules of that day', () => {
+    const reform = Reform.propose(
+      'r-1',
+      'HOUSE_RULES',
+      1,
+      content,
+      { userId: 'u-401', unit: UnitNumber.of(401) },
+      now,
+    );
+    expect(reform.visibleTo(owner(401))).toBe(true);
+    expect(reform.visibleTo(owner(501))).toBe(false);
+    expect(reform.visibleTo(admin)).toBe(false);
+    expect(() => reform.edit(owner(501), content)).toThrow(withCode('REFORM_NOT_YOURS'));
+    reform.edit(owner(401), { ...content, title: '  Ruido en sábado  ' });
+    expect(reform.title).toBe('Ruido en sábado');
+
+    reform.publish(owner(401), DEFAULT_VOTING_RULES, today, now);
+
+    expect(reform.visibleTo(reader)).toBe(true);
+    expect(reform).toMatchObject({ status: 'VOTING', majority: 6 });
+    expect(String(reform.closesOn)).toBe('2026-12-17');
+    expect(() => reform.edit(owner(401), content)).toThrow(withCode('REFORM_NOT_OPEN'));
+  });
+
+  it('is approved by the sixth vote in favor', () => {
+    const reform = published();
+
+    expect(votes(reform, [101, 102, 201, 202, 301], true)).toEqual([null, null, null, null, null]);
+    expect(votes(reform, [302], false)).toEqual([null]);
+    expect(votes(reform, [401], true)).toEqual(['APPROVED']);
+  });
+
+  it('is rejected once it can no longer reach the majority', () => {
+    const reform = published();
+    expect(votes(reform, [101, 102, 201, 202], false)).toEqual([null, null, null, null]);
+    expect(votes(reform, [301], false)).toEqual(['REJECTED']);
+  });
+
+  it('takes one vote per depto, from its owner, while open and while the depto is active', () => {
+    const reform = published();
+    reform.vote(owner(401), true, all, today, now);
+
+    expect(() => reform.vote(owner(401), false, all, today, now)).toThrow(
+      withCode('ALREADY_VOTED'),
+    );
+    expect(() => reform.vote(reader, true, all, today, now)).toThrow(withCode('READ_ONLY'));
+    expect(() => reform.vote(admin, true, all, today, now)).toThrow(withCode('OWNERS_VOTE'));
+    const without102 = all.filter((unit) => unit.value !== 102);
+    expect(() => reform.vote(owner(102), true, without102, today, now)).toThrow(
+      withCode('VOTE_UNIT_INACTIVE'),
+    );
+    // The last day still counts; the next one does not.
+    const lastDay = LocalDate.parse('2026-12-17');
+    reform.vote(owner(501), true, all, lastDay, now);
+    expect(reform.hasClosed(lastDay)).toBe(false);
+    expect(() => reform.vote(owner(502), true, all, lastDay.plusDays(1), now)).toThrow(
+      withCode('REFORM_NOT_OPEN'),
+    );
+    expect(reform.hasClosed(lastDay.plusDays(1))).toBe(true);
+  });
+
+  it('is outdated when another reform is approved, and starts its vote again once updated', () => {
+    const reform = published();
+    votes(reform, [101, 102], true);
+    reform.outdate();
+    expect(reform.status).toBe('OUTDATED');
+    expect(() => reform.update(owner(501), 2)).toThrow(withCode('REFORM_NOT_YOURS'));
+
+    reform.update(owner(401), 2);
+
+    expect(reform).toMatchObject({
+      status: 'DRAFT',
+      baseVersion: 2,
+      publishedAt: null,
+      closesOn: null,
+      votes: [],
+    });
+    expect(reform.visibleTo(owner(501))).toBe(false);
+  });
+
+  it('is withdrawn by its proposer alone, while not decided', () => {
+    const reform = published();
+    expect(() => reform.withdraw(owner(501), now)).toThrow(withCode('REFORM_NOT_YOURS'));
+    reform.withdraw(owner(401), now);
+    expect(reform.status).toBe('WITHDRAWN');
+    expect(() => reform.withdraw(owner(401), now)).toThrow(withCode('REFORM_NOT_OPEN'));
+  });
+
+  it('becomes the next version of its document, only from the version in force', () => {
+    const reform = published();
+    const first = GoverningDocument.of('HOUSE_RULES', [
+      {
+        kind: 'HOUSE_RULES',
+        number: 1,
+        origin: 'INITIAL',
+        text: '## Ruido\n- Sábado y domingo, hasta las 2:00.',
+        effectiveFrom: LocalDate.parse('2023-01-14'),
+        reason: 'Minuta',
+        recordedAt: now,
+        recordedBy: 'u-admin',
+        reformId: null,
+      },
+    ]);
+
+    const second = first.adopt(reform, today, now);
+
+    expect(second).toEqual({
+      kind: 'HOUSE_RULES',
+      number: 2,
+      origin: 'REFORM',
+      text: content.text,
+      effectiveFrom: today,
+      reason: 'Reforma «Ruido el fin de semana», aprobada por votación',
+      recordedAt: now,
+      recordedBy: 'u-401',
+      reformId: 'r-1',
+    });
+    const later = GoverningDocument.of('HOUSE_RULES', [...first.versions, second]);
+    expect(() => later.adopt(reform, today, now)).toThrow(withCode('REFORM_OUTDATED'));
+  });
+
+  it('refuses an empty or too long title, an empty reason and an unknown parameter', () => {
+    const propose = (change: Partial<typeof content>) =>
+      Reform.propose(
+        'r',
+        'AGREEMENTS',
+        1,
+        { ...content, ...change },
+        { userId: 'u', unit: UnitNumber.of(401) },
+        now,
+      );
+    expect(() => propose({ title: ' ' })).toThrow(withCode('REFORM_TITLE_INVALID'));
+    expect(() => propose({ title: 'x'.repeat(101) })).toThrow(withCode('REFORM_TITLE_INVALID'));
+    expect(() => propose({ reason: '' })).toThrow(withCode('DOCUMENT_REASON_INVALID'));
+    expect(() => propose({ text: '{{agua}}' })).toThrow(withCode('DOCUMENT_PARAMETER_UNKNOWN'));
+  });
+});
