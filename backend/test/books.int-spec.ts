@@ -1,4 +1,5 @@
 import {
+  summarySchema,
   accountListResponseSchema,
   accountStatementSchema,
   auditLogPageSchema,
@@ -423,6 +424,66 @@ describe('books API', () => {
       'REPORT_NOT_FOUND',
     );
     await http().get('/api/report.pdf?from=2026-08&to=2026-10').expect(401);
+  });
+
+  it('summarizes a year of the books, and prints the summary', async () => {
+    await startBooks();
+    await http().post('/api/months/2026-10/open').auth(admin, { type: 'bearer' }).expect(200);
+    await addRow(admin, {
+      date: '2026-09-05',
+      category: 'UNIT_PAYMENT',
+      amount: 140000,
+      unit: 401,
+    }).expect(201);
+    await addRow(admin, {
+      date: '2026-09-20',
+      category: 'OTHER_EXPENSE',
+      amount: 250000,
+      description: 'Bomba de agua',
+    }).expect(201);
+
+    const summary = summarySchema.parse(
+      (
+        await http()
+          .get('/api/summary?from=2026-01&to=2026-12')
+          .auth(owner502, { type: 'bearer' })
+          .expect(200)
+      ).body,
+    );
+
+    expect(summary.months.map((month) => month.month)).toEqual(['2026-08', '2026-09', '2026-10']);
+    expect(summary).toMatchObject({
+      openingBalance: 500000,
+      income: 140000,
+      expense: 250000,
+      closingBalance: 390000,
+    });
+    expect(summary.biggestExpenses).toEqual([
+      { date: '2026-09-20', description: 'Bomba de agua', amount: 250000 },
+    ]);
+    expect(summary.fees[1]).toMatchObject({ month: '2026-09', onTime: 70000 });
+    expect(summary.arrears).toHaveLength(10);
+
+    const pdf = await http()
+      .get('/api/summary.pdf?from=2026-08&to=2026-10')
+      .auth(owner502, { type: 'bearer' })
+      .buffer(true)
+      .parse((response, done) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(pdf.headers['content-disposition']).toBe(
+      'attachment; filename="resumen-2026-08-a-2026-10.pdf"',
+    );
+    expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+    expectProblem(
+      await http().get('/api/summary?from=2024-10&to=2026-10').auth(owner502, { type: 'bearer' }),
+      422,
+      'SUMMARY_RANGE_INVALID',
+    );
+    await http().get('/api/summary?from=2026-08&to=2026-10').expect(401);
   });
 
   it('names the owners and loads what each depto carried into the books', async () => {

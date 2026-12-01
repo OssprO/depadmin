@@ -124,6 +124,7 @@ const MESSAGES: Record<string, string> = {
   RATE_CHANGE_VOTED: 'Ese cambio se aprobó por votación: se deshace desde su votación.',
   VOTING_RULE_INVALID: 'La mayoría va de 1 a 10 deptos, y el plazo de 1 a 60 días.',
   REPORT_RANGE_INVALID: 'Elige de 1 a 12 meses, y que el último no sea anterior al primero.',
+  SUMMARY_RANGE_INVALID: 'Elige de 1 a 24 meses, y que el último no sea anterior al primero.',
   MOVEMENT_NOT_FOUND: 'Ese movimiento ya no existe.',
   ATTACHMENT_NOT_FOUND: 'Ese comprobante ya no está; quizá alguien lo quitó.',
   ATTACHMENTS_FULL: 'Ese movimiento ya tiene 5 comprobantes, el máximo.',

@@ -21,7 +21,9 @@ describe('HistoryPage', () => {
     });
     renderApp('/history');
 
-    const rows = await screen.findAllByRole('listitem');
+    const rows = within(await screen.findByRole('list', { name: 'Meses' })).getAllByRole(
+      'listitem',
+    );
     expect(rows.map((row) => row.textContent)).toEqual([
       'octubre 2026Por cerrar+ $1,400.00 · − $970.00$6,130.00saldo actual',
       'septiembre 2026Cerrado+ $1,400.00 · − $700.00$5,700.00saldo final',

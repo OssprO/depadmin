@@ -1,6 +1,7 @@
-import { CaretRightIcon } from '@phosphor-icons/react';
+import { CaretRightIcon, ChartBarIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { MenuEntry, MenuList } from '@/components/MenuList';
 import { MonthStatusBadge } from '@/components/MonthStatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,16 @@ export function HistoryPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="font-heading text-lg font-bold">Histórico</h1>
+      {history.isSuccess && history.data.months.length > 0 && (
+        <MenuList>
+          <MenuEntry
+            to="/history/summary"
+            icon={<ChartBarIcon />}
+            title="Resumen del año"
+            description="Gráficas de ingresos, egresos, cuotas y atrasos"
+          />
+        </MenuList>
+      )}
       {history.isPending && <p className="text-xs/relaxed text-muted-foreground">Cargando…</p>}
       {history.isError && (
         <div className="flex items-center justify-between gap-4">
@@ -44,7 +55,7 @@ export function HistoryPage() {
       {history.isSuccess && history.data.months.length > 0 && (
         <Card>
           <CardContent>
-            <ul className="divide-y">
+            <ul aria-label="Meses" className="divide-y">
               {history.data.months.map((entry) => (
                 <li key={entry.month}>
                   <Link
