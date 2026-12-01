@@ -34,6 +34,7 @@ El modo de trabajo no cambia: **una fase por PR**, con las decisiones registrada
 | 33   | Sesiones activas: ver y cerrar las propias                                      | Administrador | 🟠 Media  | M    | Ninguna                                                   |
 | 34   | Agenda de contactos por depto y servicios comunes                               | Administrador | 🟠 Media  | M    | Ninguna (incluye un cambio de lectura en la autorización) |
 | 38   | Contador de efectivo: cuenta del administrador, total de caja y estado guardado | Administrador | 🟠 Media  | M    | Ninguna (el contador empieza a usar la API)               |
+| 39   | Balance de varios meses en un solo PDF (se adelanta antes de la 26)             | Administrador | 🔴 Alta   | S    | Ninguna (reutiliza el PDF del mes)                        |
 | 29*  | Turnos: ciclo completo de 20 meses y calendario de actividades                  | Administrador | 🟠 Media  | M    | Se implementa dentro de la fase 29 de la Etapa 3          |
 
 \* La fase 29 ya está planeada en la Etapa 3. Estas dos ideas ya están escritas en ella (`PLAN-ETAPA-3.md`, fase 29) y no tienen número propio en esta etapa (ver la sección 3).
@@ -45,6 +46,7 @@ El orden va por color y, dentro de cada color, lo chico primero. Los números no
 - **La 32 necesita la 31.**
 - **La 35 necesita el correo (fase 24)** para avisarle al otro dueño, y usa los avisos (fase 25) si ya existen. Cambia una regla del dominio, así que lleva un ADR.
 - **Las fases 33, 34, 37 y 38 no dependen de nada** y pueden hacerse en cualquier orden.
+- **La 39 se adelanta antes de la fase 26 de la Etapa 3,** en su PR. Pedida el 1 de diciembre de 2026, para compartir el balance de una administración completa mientras los dueños reciben el acceso.
 
 ---
 
@@ -299,6 +301,27 @@ A veces el administrador en turno presta su propia cuenta bancaria para recibir 
 **Pruebas:** la suma con la cuenta, en centavos ($1,234.56 más billetes y monedas); «Cuadra», «Sobran» y «Faltan»; un dueño no lee lo que guardó otro; un lector y el superadmin reciben rechazo al guardar; guardar no escribe en la bitácora; sin conexión el contador suma; y `layouts.spec` con la sección nueva en los tres tamaños.
 
 **Conceptos:** conciliación de efectivo, datos privados por usuario, rutas «del usuario actual» frente al acceso por id ajeno (IDOR), excepciones a la auditoría.
+
+---
+
+### Fase 39: Balance de varios meses en un solo PDF
+
+🔴 **Alta · Peso S**
+
+En papel, el balance se compartía consolidado: «Balance Correspondencia 63 ABR - JUL 2023» trae las hojas de cuatro meses, una después de otra, sin portada ni resumen. Al entregar el turno, el administrador comparte así el balance de toda su administración.
+
+**Hoy:** el PDF del libro es de un mes (`GET /api/months/:month/report.pdf`). El CSV del Histórico acepta un rango, pero trae los movimientos, no los balances. La fase 28 también acepta un rango, pero es un resumen con gráficas.
+
+**Qué cambia:**
+
+- **Un PDF con los meses de un rango,** cada uno como su PDF de siempre, en orden: un mes del historial con dos hojas trae las dos. Un mes cerrado sale definitivo y uno abierto, como borrador.
+- **En el Histórico,** junto al CSV: desde, hasta, descargar, ver y compartir (el mismo botón del libro, que en el celular abre WhatsApp).
+- **Lo pueden descargar todos,** como el PDF de cada mes.
+- **El renderizador ya acepta varios documentos** (`ReportRenderer.render`), así que el caso de uso solo junta los de cada mes.
+
+**Pruebas:** el orden de los meses, un mes del historial con dos hojas, un rango al revés o demasiado largo, un mes sin abrir, y que el PDF de un rango de un mes sea el del mes.
+
+**Conceptos:** documentos compuestos, límites de trabajo por petición.
 
 ---
 

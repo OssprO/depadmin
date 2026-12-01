@@ -37,6 +37,8 @@ El modo de trabajo no cambia: una fase por PR, con el porqué de cada decisión,
 
 Las fases 22 y 23 no dependen entre sí, y tampoco 28, 29 y 30: se pueden reordenar. La 25 depende de la 24; la 16, de la 20; la 27, de la 21, la 25 y la 26.
 
+La fase 39 de `PLAN-ETAPA-4.md` (balance de varios meses en un solo PDF) se adelanta antes de la 26: el administrador la necesita para compartir el balance de su administración mientras los dueños reciben el acceso.
+
 ---
 
 ## 2. Fases
