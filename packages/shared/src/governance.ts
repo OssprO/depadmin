@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { centavosSchema } from './books.js';
-import type { RateNameValue } from './rates.js';
-import { localDateSchema, unitNumberSchema } from './units.js';
+import { type RateNameValue, rateNameSchema } from './rates.js';
+import { localDateSchema, unitNumberSchema, yearMonthSchema } from './units.js';
 
 // The building's written rules (phase 26, ADR-0037): the house rules and the agreements on
 // how it is run, each a series of versions. The first is transcribed from paper by the
@@ -214,6 +214,74 @@ export const reformDraftRequestSchema = z.object({
 export type ReformDraftRequest = z.infer<typeof reformDraftRequestSchema>;
 
 /**
+ * What a reform changes: a document's text (phase 27a), or a parameter of the building, a
+ * rate or a rule of the votes, from a month (phase 27b). An approved parameter change is
+ * applied by the shift administrator.
+ */
+export const reformTargetSchema = z.enum(['DOCUMENT', 'PARAMETER']);
+export type ReformTarget = z.infer<typeof reformTargetSchema>;
+
+/** The rules of a vote, voted like the rates (question 30). */
+export const VOTING_RULE_NAMES = ['votingMajority', 'votingDays'] as const;
+export const votingRuleNameSchema = z.enum(VOTING_RULE_NAMES);
+export type VotingRuleName = z.infer<typeof votingRuleNameSchema>;
+
+/** The parameters a vote can change: the rates (in centavos) and the rules of the votes. */
+export const parameterNameSchema = z.enum([...rateNameSchema.options, ...VOTING_RULE_NAMES]);
+export type ParameterName = z.infer<typeof parameterNameSchema>;
+
+export const isVotingRule = (name: ParameterName): name is VotingRuleName =>
+  (VOTING_RULE_NAMES as readonly string[]).includes(name);
+
+/** Deptos in favor needed (of ten) and days to vote: the range each rule may take. */
+export const VOTING_RULE_LIMITS: Record<VotingRuleName, { min: number; max: number }> = {
+  votingMajority: { min: 1, max: 10 },
+  votingDays: { min: 1, max: 60 },
+};
+
+/** The most a rate may be voted to, in centavos: $100,000. */
+export const MAX_RATE_CENTAVOS = 10_000_000;
+
+/** `POST /api/parameters/reforms`: a change of a parameter, from the month it applies. */
+export const parameterReformRequestSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Escribe un título')
+      .max(REFORM_TITLE_MAX_LENGTH, `Máximo ${REFORM_TITLE_MAX_LENGTH} caracteres`),
+    reason: z
+      .string()
+      .trim()
+      .min(1, 'Escribe por qué se propone')
+      .max(DOCUMENT_REASON_MAX_LENGTH, `Máximo ${DOCUMENT_REASON_MAX_LENGTH} caracteres`),
+    parameter: parameterNameSchema,
+    /** Centavos for a rate; deptos or days for a rule of the votes. */
+    value: z.number().int(),
+    /** The first month it applies to. */
+    appliesFrom: yearMonthSchema,
+  })
+  .superRefine(({ parameter, value }, context) => {
+    const { min, max } = isVotingRule(parameter)
+      ? VOTING_RULE_LIMITS[parameter]
+      : { min: 1, max: MAX_RATE_CENTAVOS };
+    if (value < min || value > max) {
+      context.addIssue({
+        code: 'custom',
+        path: ['value'],
+        message: isVotingRule(parameter)
+          ? `Entre ${min} y ${max}`
+          : 'El importe debe ser mayor que cero',
+      });
+    }
+  });
+export type ParameterReformRequest = z.infer<typeof parameterReformRequestSchema>;
+
+/** `POST /api/reforms/:id/apply`: from the month voted, or a later one not opened yet. */
+export const applyReformRequestSchema = z.object({ from: yearMonthSchema });
+export type ApplyReformRequest = z.infer<typeof applyReformRequestSchema>;
+
+/**
  * - `DRAFT`: its proposer is still writing it; nobody else sees it.
  * - `VOTING`: published, open to the owners' votes until it closes.
  * - `APPROVED`: reached the majority; it is the document's new version.
@@ -247,11 +315,19 @@ export type ReformTally = z.infer<typeof reformTallySchema>;
 
 export const reformSummarySchema = z.object({
   id: z.uuid(),
-  kind: documentKindSchema,
+  target: reformTargetSchema,
+  /** The document it changes; null for a parameter. */
+  kind: documentKindSchema.nullable(),
   title: z.string(),
   status: reformStatusSchema,
-  /** The version its text starts from. */
-  baseVersion: z.number().int().positive(),
+  /** The version its text starts from; null for a parameter. */
+  baseVersion: z.number().int().positive().nullable(),
+  /** The parameter it changes, its new value and the first month it applies to. */
+  parameter: parameterNameSchema.nullable(),
+  value: z.number().int().nullable(),
+  appliesFrom: yearMonthSchema.nullable(),
+  /** Once the shift administrator applied it: from which month. */
+  appliedFrom: yearMonthSchema.nullable(),
   proposerUnit: unitNumberSchema,
   publishedAt: z.iso.datetime().nullable(),
   /** The last day to vote. */
@@ -272,9 +348,12 @@ export type ReformVoteRow = z.infer<typeof reformVoteRowSchema>;
 /** `GET /api/reforms/:id`. */
 export const reformSchema = reformSummarySchema.extend({
   reason: z.string(),
-  text: z.string(),
-  /** The text of the version it starts from, to compare. */
-  baseText: z.string(),
+  /** The new text of a document; null for a parameter. */
+  text: z.string().nullable(),
+  /** The text of the version it starts from, to compare; null for a parameter. */
+  baseText: z.string().nullable(),
+  /** The parameter's value in force today, to compare; null for a document. */
+  currentValue: z.number().int().nullable(),
   /** In favor needed, fixed when it was published. */
   majority: z.number().int().positive().nullable(),
   /** The version it became, once approved. */
@@ -286,6 +365,9 @@ export const reformSchema = reformSummarySchema.extend({
     withdraw: z.boolean(),
     update: z.boolean(),
     vote: z.boolean(),
+    /** Apply an approved parameter change, or take it back while its month has not opened. */
+    apply: z.boolean(),
+    unapply: z.boolean(),
   }),
 });
 export type Reform = z.infer<typeof reformSchema>;
@@ -302,9 +384,34 @@ export type ReformsResponse = z.infer<typeof reformsResponseSchema>;
 export const pendingVotesSchema = z.array(
   z.object({
     id: z.uuid(),
-    kind: documentKindSchema,
+    kind: documentKindSchema.nullable(),
     title: z.string(),
     closesOn: localDateSchema,
   }),
 );
 export type PendingVotes = z.infer<typeof pendingVotesSchema>;
+
+/** `GET /api/reforms/to-apply`: approved parameter changes, for the shift administrator. */
+export const reformsToApplySchema = z.array(
+  z.object({ id: z.uuid(), title: z.string(), appliesFrom: yearMonthSchema }),
+);
+export type ReformsToApply = z.infer<typeof reformsToApplySchema>;
+
+/** `GET /api/voting-rules`: the majority and the days to vote, with their history. */
+export const votingRulesResponseSchema = z.array(
+  z.object({
+    rule: votingRuleNameSchema,
+    current: z.number().int(),
+    /** Oldest first; empty while the rule keeps its first value. */
+    history: z.array(
+      z.object({
+        effectiveFrom: localDateSchema,
+        value: z.number().int(),
+        agreement: z.object({ on: localDateSchema, summary: z.string() }),
+        reformId: z.uuid(),
+        upcoming: z.boolean(),
+      }),
+    ),
+  }),
+);
+export type VotingRulesResponse = z.infer<typeof votingRulesResponseSchema>;

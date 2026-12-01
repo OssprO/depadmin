@@ -4,6 +4,7 @@ import type {
   AuditValue,
   DelegationReason,
   FieldChange,
+  ParameterName,
   RateNameValue,
   ReformStatus,
   Role,
@@ -19,7 +20,7 @@ import {
 import { ROLES } from '@/lib/user-label';
 import { CATEGORIES } from '../book/labels';
 import { DOCUMENT_TITLES, REFORM_STATUS } from '../governance/labels';
-import { RATES } from '../parameters/labels';
+import { PARAMETERS, RATES } from '../parameters/labels';
 import { REASONS } from '../shifts/labels';
 
 // Spanish text for the audit log. Codes come from the backend's use cases; an unknown one
@@ -69,6 +70,10 @@ const ACTIONS: Record<string, string> = {
   REFORM_WITHDRAWN: 'Reforma retirada',
   REFORM_OUTDATED: 'Reforma desactualizada',
   REFORM_UPDATED: 'Reforma actualizada',
+  REFORM_APPLIED: 'Cambio aplicado',
+  REFORM_UNAPPLIED: 'Aplicación deshecha',
+  VOTING_RULE_SCHEDULED: 'Regla de votación programada',
+  VOTING_RULE_WITHDRAWN: 'Regla de votación quitada',
 };
 
 /** The kinds of entity, in the order the filter offers them. */
@@ -86,6 +91,7 @@ export const ENTITIES: Record<string, string> = {
   notice: 'Aviso',
   governing_document: 'Documento',
   reform: 'Reforma',
+  voting_rule_change: 'Regla de votación',
 };
 
 const FIELDS: Record<string, Record<string, string>> = {
@@ -162,6 +168,17 @@ const FIELDS: Record<string, Record<string, string>> = {
     majority: 'Deptos a favor necesarios',
     unit: 'Depto',
     inFavor: 'A favor',
+    parameter: 'Parámetro',
+    value: 'Valor nuevo',
+    appliesFrom: 'Desde (votado)',
+    appliedFrom: 'Aplicado desde',
+  },
+  voting_rule_change: {
+    rule: 'Regla',
+    effectiveFrom: 'Desde',
+    value: 'Valor',
+    agreedOn: 'Aprobada el',
+    agreement: 'Votación',
   },
 };
 
@@ -252,6 +269,14 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     status: (v) => REFORM_STATUS[v as ReformStatus] ?? String(v),
     closesOn: (v) => formatFullDate(String(v)),
     text: longText,
+    parameter: (v) => PARAMETERS[v as ParameterName]?.title ?? String(v),
+    appliesFrom: (v) => formatMonth(String(v).slice(0, 7)),
+    appliedFrom: (v) => formatMonth(String(v).slice(0, 7)),
+  },
+  voting_rule_change: {
+    rule: (v) => PARAMETERS[v as ParameterName]?.title ?? String(v),
+    effectiveFrom: (v) => formatMonth(String(v).slice(0, 7)),
+    agreedOn: (v) => formatFullDate(String(v)),
   },
   attachment: {
     mediaType: (v) => (v === 'application/pdf' ? 'PDF' : 'Foto'),
@@ -266,6 +291,7 @@ const SUBJECTS: Record<string, (label: string) => string> = {
   notice: (label) => `«${label}»`,
   governing_document: (label) => `«${DOCUMENT_TITLES[label as DocumentKind] ?? label}»`,
   reform: (label) => `«${label}»`,
+  voting_rule_change: (label) => `desde ${formatMonth(label)}`,
   attachment: (label) => `«${label}»`,
 };
 

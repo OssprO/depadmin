@@ -117,6 +117,12 @@ const MESSAGES: Record<string, string> = {
   ALREADY_VOTED: 'Tu depto ya votó esta reforma. Un voto no se cambia.',
   OWNERS_VOTE: 'Solo votan los dueños, con la cuenta de su depto.',
   VOTE_UNIT_INACTIVE: 'Un depto inactivo no vota.',
+  PARAMETER_VALUE_INVALID: 'Ese valor no se puede: revisa el importe, o el rango de la regla.',
+  PARAMETER_MONTH_PAST: 'El cambio no puede aplicar desde un mes que ya pasó.',
+  REFORM_APPLY_TOO_EARLY:
+    'Se votó desde un mes más adelante: aplícalo desde ese mes o uno posterior.',
+  RATE_CHANGE_VOTED: 'Ese cambio se aprobó por votación: se deshace desde su votación.',
+  VOTING_RULE_INVALID: 'La mayoría va de 1 a 10 deptos, y el plazo de 1 a 60 días.',
   REPORT_RANGE_INVALID: 'Elige de 1 a 12 meses, y que el último no sea anterior al primero.',
   MOVEMENT_NOT_FOUND: 'Ese movimiento ya no existe.',
   ATTACHMENT_NOT_FOUND: 'Ese comprobante ya no está; quizá alguien lo quitó.',

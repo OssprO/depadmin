@@ -297,7 +297,7 @@ export const GUIDE: readonly GuideTopic[] = [
   {
     slug: 'vote',
     title: 'Votar una reforma',
-    summary: 'Cómo cambian el reglamento y la ley de acuerdos',
+    summary: 'Cómo cambian el reglamento, la ley de acuerdos y los parámetros',
     intro:
       'El reglamento y la ley de acuerdos cambian por votación. Quien lleva la administración del mes propone el cambio, y cada depto vota una vez, con la cuenta de su dueño.',
     sections: [
@@ -314,6 +314,9 @@ export const GUIDE: readonly GuideTopic[] = [
           },
           {
             text: 'Si llevas la administración del mes, en el documento toca «Proponer reforma», escribe el texto como quedaría y guárdalo. Es un borrador: solo tú lo ves. Cuando esté listo, toca «Publicar».',
+          },
+          {
+            text: 'La cuota, las tarifas, la mayoría y el plazo también se votan: en «Más» → «Parámetros», quien lleva la administración toca «Proponer cambio» y elige desde qué mes aplicaría. Si se aprueba, aparece en sus «Pendientes»: toca «Aplicar» y elige ese mes o uno posterior.',
           },
         ],
       },

@@ -368,6 +368,16 @@ const reformRoute = createRoute({
   },
 });
 
+/** A parameter's reform: a rate or a rule of the votes, voted and then applied (ADR-0038). */
+const parameterReformRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/parameters/reforms/$id',
+  component: function ParameterReformRoute() {
+    const { id } = parameterReformRoute.useParams();
+    return <ReformPage key={id} id={id} />;
+  },
+});
+
 const moreRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/more',
@@ -489,6 +499,7 @@ const routeTree = rootRoute.addChildren([
     rulesRoute,
     documentRoute,
     reformRoute,
+    parameterReformRoute,
     moreRoute,
     shiftsRoute,
     auditRoute,

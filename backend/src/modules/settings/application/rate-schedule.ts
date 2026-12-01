@@ -72,11 +72,16 @@ export class GetRateSchedule {
         return {
           rate,
           current: current?.amount ?? null,
-          // Mirrors WithdrawRateChange: never the first value, nor one whose month opened.
+          // Mirrors WithdrawRateChange: never the first value, one whose month opened, nor one
+          // approved by vote (that is taken back from its reform).
           history: history.map((change, i) => ({
             ...change,
             upcoming: change.effectiveFrom.isAfter(today),
-            withdrawable: canChange && i > 0 && !change.effectiveFrom.yearMonth.isBefore(first),
+            withdrawable:
+              canChange &&
+              i > 0 &&
+              !change.reformId &&
+              !change.effectiveFrom.yearMonth.isBefore(first),
           })),
           earliestMonth: latest.isBefore(first) ? first : latest.next(),
         };

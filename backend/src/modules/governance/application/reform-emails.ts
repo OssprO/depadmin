@@ -8,12 +8,19 @@ const SLUGS: Record<DocumentKind, string> = {
   AGREEMENTS: 'agreements',
 };
 
-export const reformPath = (reform: Reform) => `/rules/${SLUGS[reform.kind]}/reforms/${reform.id}`;
+export const reformPath = (reform: Reform) =>
+  reform.kind
+    ? `/rules/${SLUGS[reform.kind]}/reforms/${reform.id}`
+    : `/parameters/reforms/${reform.id}`;
 
 const OF_DOCUMENT: Record<DocumentKind, string> = {
   HOUSE_RULES: 'del reglamento interno',
   AGREEMENTS: 'de la ley de acuerdos',
 };
+
+/** «del reglamento interno», or «de los parámetros del edificio» for a rate or a rule. */
+const ofTarget = (reform: Reform) =>
+  reform.kind ? OF_DOCUMENT[reform.kind] : 'de los parámetros del edificio';
 
 /** A vote takes days; an email that waits longer than this would come late to it. */
 const SEND_WITHIN_DAYS = 3;
@@ -32,7 +39,7 @@ export function reformPublishedEmail(
     to: recipient.address,
     subject: `Votación: ${reform.title}`,
     paragraphs: [
-      `El administrador en turno (depto ${reform.proposerUnit.value}) propone una reforma ${OF_DOCUMENT[reform.kind]} en DepAdmin, la app de tu edificio:`,
+      `El administrador en turno (depto ${reform.proposerUnit.value}) propone una reforma ${ofTarget(reform)} en DepAdmin, la app de tu edificio:`,
       `«${reform.title}»`,
       reform.reason,
       `Cada depto vota una vez, a favor o en contra, hasta el ${reform.closesOn ? longDate(reform.closesOn) : ''}. Se aprueba con ${reform.majority} de los ${UNIT_COUNT} deptos a favor.`,
@@ -60,11 +67,13 @@ export function reformDecidedEmail(
     subject: `${approved ? 'Reforma aprobada' : 'Reforma rechazada'}: ${reform.title}`,
     paragraphs: [
       approved
-        ? `La reforma «${reform.title}» ${OF_DOCUMENT[reform.kind]} se aprobó, con ${tally.inFavor} de los ${UNIT_COUNT} deptos a favor.`
-        : `La reforma «${reform.title}» ${OF_DOCUMENT[reform.kind]} no alcanzó la mayoría: ${tally.inFavor} a favor y ${tally.against} en contra.`,
+        ? `La reforma «${reform.title}» ${ofTarget(reform)} se aprobó, con ${tally.inFavor} de los ${UNIT_COUNT} deptos a favor.`
+        : `La reforma «${reform.title}» ${ofTarget(reform)} no alcanzó la mayoría: ${tally.inFavor} a favor y ${tally.against} en contra.`,
       approved && version !== null
         ? `Desde hoy es la versión ${version}, la vigente.`
-        : 'El texto vigente no cambia.',
+        : approved
+          ? 'El administrador en turno la aplica desde el mes que se votó, o uno posterior.'
+          : 'No cambia nada.',
       footer(recipient),
     ],
     action: { label: 'Ver la reforma', path: reformPath(reform) },

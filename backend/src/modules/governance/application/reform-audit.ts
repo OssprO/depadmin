@@ -9,6 +9,8 @@ export const ReformAuditAction = {
   WITHDRAWN: 'REFORM_WITHDRAWN',
   OUTDATED: 'REFORM_OUTDATED',
   UPDATED: 'REFORM_UPDATED',
+  APPLIED: 'REFORM_APPLIED',
+  UNAPPLIED: 'REFORM_UNAPPLIED',
 } as const;
 
 /**
@@ -22,12 +24,16 @@ export const REFORM_AUDIT: AuditSubject<Reform> = {
   snapshot: (reform) => ({
     document: reform.kind,
     baseVersion: reform.baseVersion,
+    parameter: reform.change?.parameter ?? null,
+    value: reform.change?.value ?? null,
+    appliesFrom: reform.change ? String(reform.change.appliesFrom) : null,
     title: reform.title,
     reason: reform.reason,
     text: reform.text,
     status: reform.status,
     closesOn: reform.closesOn && String(reform.closesOn),
     majority: reform.majority,
+    appliedFrom: reform.appliedFrom && String(reform.appliedFrom),
   }),
 };
 

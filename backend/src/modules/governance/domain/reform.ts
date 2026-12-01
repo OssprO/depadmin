@@ -6,10 +6,38 @@ import {
   type LocalDate,
   UnitNumber,
   ValidationError,
+  type YearMonth,
 } from '../../../shared-kernel/index.js';
 import { checkedReason, checkedText, type DocumentKind } from './governing-document.js';
 
 export const REFORM_TITLE_MAX_LENGTH = 100;
+
+/** What a reform changes: a document's text, or a parameter of the building from a month. */
+export type ReformTarget = 'DOCUMENT' | 'PARAMETER';
+
+/**
+ * The parameters a vote changes (phase 27b): the rates, in centavos, and the rules of the
+ * votes (question 30). Settings records them; it sits below, so the names are repeated here.
+ */
+export const PARAMETER_LIMITS = {
+  maintenanceFee: { min: 1, max: 10_000_000 },
+  cleaningPerVisit: { min: 1, max: 10_000_000 },
+  garbageWeekly: { min: 1, max: 10_000_000 },
+  shiftSkipPenalty: { min: 1, max: 10_000_000 },
+  votingMajority: { min: 1, max: 10 },
+  votingDays: { min: 1, max: 60 },
+} as const;
+export type ParameterName = keyof typeof PARAMETER_LIMITS;
+
+export const isParameterName = (name: string): name is ParameterName =>
+  Object.hasOwn(PARAMETER_LIMITS, name);
+
+/** A parameter's new value, from the first month it applies to. */
+export interface ParameterChange {
+  readonly parameter: ParameterName;
+  readonly value: number;
+  readonly appliesFrom: YearMonth;
+}
 
 /** The rules until the building votes others (question 22): 6 of the 10 deptos, 15 days. */
 export const DEFAULT_VOTING_RULES = { majority: 6, days: 15 } as const;
@@ -51,10 +79,19 @@ export interface VotingRules {
   readonly days: number;
 }
 
-export interface ReformProps extends ReformContent {
+export interface ReformProps {
   readonly id: string;
-  readonly kind: DocumentKind;
-  readonly baseVersion: number;
+  readonly target: ReformTarget;
+  readonly title: string;
+  readonly reason: string;
+  /** A document's reform: its document, the version it starts from and its new text. */
+  readonly kind: DocumentKind | null;
+  readonly baseVersion: number | null;
+  readonly text: string | null;
+  /** A parameter's reform: what changes, and once applied, when and from which month. */
+  readonly change: ParameterChange | null;
+  readonly appliedAt: Instant | null;
+  readonly appliedFrom: YearMonth | null;
   readonly status: ReformStatus;
   readonly proposedBy: string;
   readonly proposerUnit: UnitNumber;
@@ -64,6 +101,8 @@ export interface ReformProps extends ReformContent {
   readonly closesOn: LocalDate | null;
   readonly majority: number | null;
   readonly decidedAt: Instant | null;
+  /** The building's day it was decided. */
+  readonly decidedOn: LocalDate | null;
   readonly votes: readonly ReformVote[];
 }
 
@@ -111,15 +150,40 @@ export function voterOf(actor: Actor): UnitNumber {
   return actor.unit;
 }
 
-function checked(content: ReformContent): ReformContent {
-  const title = content.title.trim();
+function checkedTitle(raw: string): string {
+  const title = raw.trim();
   if (title === '' || title.length > REFORM_TITLE_MAX_LENGTH) {
     throw new ValidationError(
       'REFORM_TITLE_INVALID',
       `The title must have 1 to ${REFORM_TITLE_MAX_LENGTH} characters`,
     );
   }
-  return { title, reason: checkedReason(content.reason), text: checkedText(content.text) };
+  return title;
+}
+
+function checked(content: ReformContent): ReformContent {
+  return {
+    title: checkedTitle(content.title),
+    reason: checkedReason(content.reason),
+    text: checkedText(content.text),
+  };
+}
+
+function checkedChange(change: ParameterChange, today: LocalDate): ParameterChange {
+  const { min, max } = PARAMETER_LIMITS[change.parameter];
+  if (!Number.isInteger(change.value) || change.value < min || change.value > max) {
+    throw new ValidationError(
+      'PARAMETER_VALUE_INVALID',
+      `${change.parameter} must be between ${min} and ${max}`,
+    );
+  }
+  if (change.appliesFrom.isBefore(today.yearMonth)) {
+    throw new ValidationError(
+      'PARAMETER_MONTH_PAST',
+      `A change from ${change.appliesFrom} would rewrite the past`,
+    );
+  }
+  return change;
 }
 
 const notFound = (id: string) =>
@@ -149,9 +213,13 @@ export class Reform {
   ): Reform {
     return new Reform({
       id,
+      target: 'DOCUMENT',
       kind,
       baseVersion,
       ...checked(content),
+      change: null,
+      appliedAt: null,
+      appliedFrom: null,
       status: 'DRAFT',
       proposedBy: proposer.userId,
       proposerUnit: proposer.unit,
@@ -160,6 +228,43 @@ export class Reform {
       closesOn: null,
       majority: null,
       decidedAt: null,
+      decidedOn: null,
+      votes: [],
+    });
+  }
+
+  /**
+   * The shift administrator proposes a parameter's new value from a month (phase 27b), with
+   * why. Approved, it waits for the shift administrator to apply it.
+   */
+  static proposeChange(
+    id: string,
+    content: { readonly title: string; readonly reason: string },
+    change: ParameterChange,
+    proposer: { readonly userId: string; readonly unit: UnitNumber },
+    today: LocalDate,
+    now: Instant,
+  ): Reform {
+    return new Reform({
+      id,
+      target: 'PARAMETER',
+      title: checkedTitle(content.title),
+      reason: checkedReason(content.reason),
+      kind: null,
+      baseVersion: null,
+      text: null,
+      change: checkedChange(change, today),
+      appliedAt: null,
+      appliedFrom: null,
+      status: 'DRAFT',
+      proposedBy: proposer.userId,
+      proposerUnit: proposer.unit,
+      createdAt: now,
+      publishedAt: null,
+      closesOn: null,
+      majority: null,
+      decidedAt: null,
+      decidedOn: null,
       votes: [],
     });
   }
@@ -167,11 +272,35 @@ export class Reform {
   get id(): string {
     return this.props.id;
   }
-  get kind(): DocumentKind {
+  get target(): ReformTarget {
+    return this.props.target;
+  }
+  /** The document it changes; null for a parameter. */
+  get kind(): DocumentKind | null {
     return this.props.kind;
   }
-  get baseVersion(): number {
+  get baseVersion(): number | null {
     return this.props.baseVersion;
+  }
+  get change(): ParameterChange | null {
+    return this.props.change;
+  }
+  get appliedAt(): Instant | null {
+    return this.props.appliedAt;
+  }
+  get appliedFrom(): YearMonth | null {
+    return this.props.appliedFrom;
+  }
+
+  /** A document's reform, as its document needs it to adopt it. */
+  documentPart(): {
+    readonly kind: DocumentKind;
+    readonly baseVersion: number;
+    readonly text: string;
+  } {
+    const { kind, baseVersion, text } = this.props;
+    if (kind === null || baseVersion === null || text === null) throw notFound(this.props.id);
+    return { kind, baseVersion, text };
   }
   get title(): string {
     return this.props.title;
@@ -179,7 +308,7 @@ export class Reform {
   get reason(): string {
     return this.props.reason;
   }
-  get text(): string {
+  get text(): string | null {
     return this.props.text;
   }
   get status(): ReformStatus {
@@ -205,6 +334,9 @@ export class Reform {
   }
   get decidedAt(): Instant | null {
     return this.props.decidedAt;
+  }
+  get decidedOn(): LocalDate | null {
+    return this.props.decidedOn;
   }
   get votes(): readonly ReformVote[] {
     return this.props.votes;
@@ -238,10 +370,11 @@ export class Reform {
     if (!statuses.includes(this.props.status)) throw notFound(this.props.id);
   }
 
-  /** Its proposer rewrites the draft. */
+  /** Its proposer rewrites the draft of a document's reform. */
   edit(actor: Actor, content: ReformContent): void {
     this.assertProposer(actor);
     this.assertStatus('DRAFT');
+    if (this.props.target !== 'DOCUMENT') throw notFound(this.props.id);
     this.props = { ...this.props, ...checked(content) };
   }
 
@@ -303,26 +436,27 @@ export class Reform {
     );
   }
 
-  approve(now: Instant): void {
+  approve(today: LocalDate, now: Instant): void {
     this.assertStatus('VOTING');
-    this.props = { ...this.props, status: 'APPROVED', decidedAt: now };
+    this.props = { ...this.props, status: 'APPROVED', decidedAt: now, decidedOn: today };
   }
 
-  reject(now: Instant): void {
+  reject(today: LocalDate, now: Instant): void {
     this.assertStatus('VOTING');
-    this.props = { ...this.props, status: 'REJECTED', decidedAt: now };
+    this.props = { ...this.props, status: 'REJECTED', decidedAt: now, decidedOn: today };
   }
 
   /** Its proposer takes it back, while it is not decided. */
-  withdraw(actor: Actor, now: Instant): void {
+  withdraw(actor: Actor, today: LocalDate, now: Instant): void {
     this.assertProposer(actor);
     this.assertStatus('DRAFT', 'VOTING', 'OUTDATED');
-    this.props = { ...this.props, status: 'WITHDRAWN', decidedAt: now };
+    this.props = { ...this.props, status: 'WITHDRAWN', decidedAt: now, decidedOn: today };
   }
 
   /** Another reform of its document was approved: it starts from a text no longer in force. */
   outdate(): void {
     this.assertStatus('DRAFT', 'VOTING');
+    if (this.props.target !== 'DOCUMENT') throw notFound(this.props.id);
     this.props = { ...this.props, status: 'OUTDATED' };
   }
 
@@ -342,5 +476,36 @@ export class Reform {
       majority: null,
       votes: [],
     };
+  }
+
+  /** Approved and waiting for the shift administrator to apply it. */
+  get awaitsApplying(): boolean {
+    return (
+      this.props.target === 'PARAMETER' &&
+      this.props.status === 'APPROVED' &&
+      this.props.appliedAt === null
+    );
+  }
+
+  /**
+   * The shift administrator applies an approved parameter change, from the month voted or a
+   * later one: never an earlier one, which the vote did not approve.
+   */
+  apply(from: YearMonth, now: Instant): void {
+    const change = this.props.change;
+    if (!this.awaitsApplying || !change) throw notFound(this.props.id);
+    if (from.isBefore(change.appliesFrom)) {
+      throw new ValidationError(
+        'REFORM_APPLY_TOO_EARLY',
+        `Reform ${this.props.id} was approved from ${change.appliesFrom}, not ${from}`,
+      );
+    }
+    this.props = { ...this.props, appliedAt: now, appliedFrom: from };
+  }
+
+  /** Takes the application back: approved again, to apply from another month. */
+  unapply(): void {
+    if (this.props.appliedAt === null) throw notFound(this.props.id);
+    this.props = { ...this.props, appliedAt: null, appliedFrom: null };
   }
 }

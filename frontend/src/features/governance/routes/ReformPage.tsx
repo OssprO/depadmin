@@ -3,8 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { dayKey, formatFullDate } from '@/lib/format';
+import { formatParameter, PARAMETERS } from '@/features/parameters/labels';
+import { dayKey, formatFullDate, formatMonth } from '@/lib/format';
 import { reformQueryOptions, useReformStep, useVote } from '../api';
+import { ApplyReformSheet } from '../components/ApplyReformSheet';
 import { ConfirmStep } from '../components/ConfirmStep';
 import { DocumentText } from '../components/DocumentText';
 import { ReformSheet } from '../components/ReformSheet';
@@ -22,9 +24,16 @@ function standing(reform: Reform): string {
     case 'VOTING':
       return `Se vota hasta el ${reform.closesOn ? formatFullDate(reform.closesOn) : ''}. Se aprueba con ${reform.majority} de los ${UNIT_COUNT} deptos a favor.`;
     case 'APPROVED':
+      if (reform.target === 'PARAMETER') {
+        return reform.appliedFrom
+          ? `Se aprobó y aplica desde ${formatMonth(reform.appliedFrom)}.`
+          : `Se aprobó. Lo aplica quien lleva la administración, desde ${formatMonth(reform.appliesFrom ?? '')} o un mes posterior.`;
+      }
       return `Se aprobó: ahora es la versión ${reform.resultingVersion}, la vigente.`;
     case 'REJECTED':
-      return 'No alcanzó la mayoría. El texto vigente no cambió.';
+      return reform.target === 'PARAMETER'
+        ? 'No alcanzó la mayoría. No cambia nada.'
+        : 'No alcanzó la mayoría. El texto vigente no cambió.';
     case 'WITHDRAWN':
       return 'Quien la propuso la retiró.';
     case 'OUTDATED':
@@ -119,11 +128,27 @@ function ProposerActions({ reform }: { reform: Reform }) {
   const publish = useReformStep(reform.id, 'publish');
   const withdraw = useReformStep(reform.id, 'withdraw');
   const update = useReformStep(reform.id, 'update');
+  const unapply = useReformStep(reform.id, 'unapply');
   const { can } = reform;
-  if (!can.edit && !can.publish && !can.withdraw && !can.update) return null;
+  if (!can.edit && !can.publish && !can.withdraw && !can.update && !can.apply && !can.unapply) {
+    return null;
+  }
   return (
     <div className="flex flex-wrap gap-2">
-      {can.edit && <ReformSheet kind={reform.kind} baseText={reform.baseText} reform={reform} />}
+      {can.edit && reform.kind && reform.baseText !== null && (
+        <ReformSheet kind={reform.kind} baseText={reform.baseText} reform={reform} />
+      )}
+      {can.apply && <ApplyReformSheet reform={reform} />}
+      {can.unapply && (
+        <ConfirmStep
+          trigger="Deshacer la aplicación"
+          title="¿Deshacer la aplicación?"
+          description="El cambio deja de aplicar y la reforma queda aprobada, para aplicarla desde otro mes. Solo mientras ese mes no se abra."
+          confirm="Sí, deshacer"
+          mutation={unapply}
+          value={undefined}
+        />
+      )}
       {can.publish && (
         <ConfirmStep
           trigger="Publicar"
@@ -164,7 +189,7 @@ function ProposerActions({ reform }: { reform: Reform }) {
  * A reform (ADR-0038): what it changes against the version it starts from, how each depto
  * voted, and the vote itself for an owner who has not.
  */
-export function ReformPage({ id }: { slug: DocumentSlug; id: string }) {
+export function ReformPage({ id }: { slug?: DocumentSlug; id: string }) {
   const query = useQuery(reformQueryOptions(id));
   const [whole, setWhole] = useState(false);
   const reform = query.data;
@@ -183,7 +208,9 @@ export function ReformPage({ id }: { slug: DocumentSlug; id: string }) {
       {reform && (
         <>
           <div className="flex flex-col gap-2">
-            <p className="text-muted-foreground">Reforma {OF_DOCUMENT[reform.kind]}</p>
+            <p className="text-muted-foreground">
+              {reform.kind ? `Reforma ${OF_DOCUMENT[reform.kind]}` : 'Cambio de un parámetro'}
+            </p>
             <h1 className="flex flex-wrap items-center gap-2 font-heading text-lg font-bold">
               {reform.title}
               <ReformStatusBadge status={reform.status} />
@@ -196,31 +223,57 @@ export function ReformPage({ id }: { slug: DocumentSlug; id: string }) {
           </div>
           <ProposerActions reform={reform} />
           {reform.can.vote && <VotePanel reform={reform} />}
-          <Card size="sm" role="region" aria-labelledby="reform-changes">
-            <CardHeader>
-              <CardTitle>
-                <h2 id="reform-changes">
-                  {whole ? 'Texto propuesto' : `Cambios contra la versión ${reform.baseVersion}`}
-                </h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="self-start"
-                aria-pressed={whole}
-                onClick={() => setWhole((shown) => !shown)}
-              >
-                Ver el texto completo
-              </Button>
-              {whole ? (
-                <DocumentText text={reform.text} />
-              ) : (
-                <TextDiff before={reform.baseText} after={reform.text} />
-              )}
-            </CardContent>
-          </Card>
+          {reform.parameter && reform.value !== null ? (
+            <Card size="sm" role="region" aria-labelledby="reform-changes">
+              <CardHeader>
+                <CardTitle>
+                  <h2 id="reform-changes">Qué cambia</h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-1">
+                <p className="font-medium">{PARAMETERS[reform.parameter].title}</p>
+                <p>
+                  {reform.currentValue === null
+                    ? '—'
+                    : formatParameter(reform.parameter, reform.currentValue)}{' '}
+                  → <strong>{formatParameter(reform.parameter, reform.value)}</strong>, desde{' '}
+                  {formatMonth(reform.appliesFrom ?? '')}
+                </p>
+                <p className="text-muted-foreground">{PARAMETERS[reform.parameter].unit}</p>
+              </CardContent>
+            </Card>
+          ) : (
+            reform.text !== null &&
+            reform.baseText !== null && (
+              <Card size="sm" role="region" aria-labelledby="reform-changes">
+                <CardHeader>
+                  <CardTitle>
+                    <h2 id="reform-changes">
+                      {whole
+                        ? 'Texto propuesto'
+                        : `Cambios contra la versión ${reform.baseVersion}`}
+                    </h2>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="self-start"
+                    aria-pressed={whole}
+                    onClick={() => setWhole((shown) => !shown)}
+                  >
+                    Ver el texto completo
+                  </Button>
+                  {whole ? (
+                    <DocumentText text={reform.text} />
+                  ) : (
+                    <TextDiff before={reform.baseText} after={reform.text} />
+                  )}
+                </CardContent>
+              </Card>
+            )
+          )}
           {reform.publishedAt && <Votes reform={reform} />}
         </>
       )}

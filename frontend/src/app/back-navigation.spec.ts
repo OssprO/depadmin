@@ -21,6 +21,7 @@ describe('parentOf', () => {
     expect(parentOf('/notices', '2026-10')).toBe('/more');
     expect(parentOf('/tools/cash', '2026-10')).toBe('/tools');
     expect(parentOf('/rules', '2026-10')).toBe('/more');
+    expect(parentOf('/parameters/reforms/7d0c3b1e', '2026-10')).toBe('/parameters');
     expect(parentOf('/rules/agreements', '2026-10')).toBe('/rules');
     expect(parentOf('/rules/agreements/reforms/7d0c3b1e', '2026-10')).toBe('/rules/agreements');
     expect(parentOf('/elsewhere', '2026-10')).toBe('/');
