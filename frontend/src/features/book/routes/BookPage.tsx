@@ -22,6 +22,7 @@ import {
 } from '../movement-filters';
 import { CleaningCard } from '../components/CleaningCard';
 import { CleaningVisitsSheet } from '../components/CleaningVisitsSheet';
+import { AttachmentsSheet } from '../attachments/AttachmentsSheet';
 import { MovementSheet, type MovementPreset } from '../components/MovementSheet';
 import { OpenMonthCard } from '../components/OpenMonthCard';
 import { PendingGarbage } from '../components/PendingGarbage';
@@ -31,7 +32,12 @@ import { ReportPdfActions } from '../components/ReportPdfActions';
 type Editing =
   | { kind: 'movement'; movement: Movement }
   | { kind: 'new'; preset: MovementPreset }
-  | { kind: 'visits' };
+  | { kind: 'visits' }
+  | { kind: 'attachments'; movement: Movement };
+
+/** The row as the month now reads, after its files changed while it was open. */
+const latest = (movements: readonly Movement[], opened: Movement) =>
+  movements.find(({ id }) => id === opened.id) ?? opened;
 
 /**
  * The month's book: the summary on top and every row below. It is the turn admin's main
@@ -176,6 +182,7 @@ export function BookPage({
               onSelect={
                 data.canWrite ? (movement) => setEditing({ kind: 'movement', movement }) : undefined
               }
+              onShowAttachments={(movement) => setEditing({ kind: 'attachments', movement })}
             />
           </section>
           <section
@@ -216,11 +223,17 @@ export function BookPage({
       {data && editing?.kind === 'visits' && (
         <CleaningVisitsSheet report={data} onClose={() => setEditing(null)} />
       )}
-      {data && editing && editing.kind !== 'visits' && (
+      {data && editing?.kind === 'attachments' && (
+        <AttachmentsSheet
+          movement={latest(data.movements, editing.movement)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {data && (editing?.kind === 'new' || editing?.kind === 'movement') && (
         <MovementSheet
           key={editing.kind === 'new' ? 'new' : editing.movement.id}
           report={data}
-          movement={editing.kind === 'new' ? null : editing.movement}
+          movement={editing.kind === 'new' ? null : latest(data.movements, editing.movement)}
           preset={editing.kind === 'new' ? editing.preset : undefined}
           onClose={() => setEditing(null)}
         />

@@ -18,7 +18,7 @@ El modo de trabajo no cambia: una fase por PR, con el porqué de cada decisión,
 | 15   | Herramientas: contador de efectivo                       | Pequeña e independiente; estrena la sección _Herramientas_ ya con el diseño nuevo                                                                                          |
 | 5    | Despliegue (de la Etapa 1)                               | Requisito para WhatsApp y para que los dueños usen la app; necesita el dominio                                                                                             |
 | 18   | Guía de usuario para los dueños                          | Antes del 1 de diciembre de 2026, cuando el turno pasa a 401; las capturas se regeneran con Playwright, así que no hace falta esperar a que las pantallas dejen de cambiar |
-| 16   | Archivo de documentos                                    | Pasa a la Etapa 3 (`docs/PLAN-ETAPA-3.md`), junto con los comprobantes adjuntos del libro                                                                                  |
+| 16   | Archivo de documentos                                    | Pasa a la Etapa 3 (`docs/PLAN-ETAPA-3.md`); allí quedan los comprobantes y el archivo se descarta                                                                          |
 | 17   | WhatsApp: recuperación de contraseña y libros            | Descartada (noviembre 2026) por costo y mantenimiento; la Etapa 3 usa correo (fase 24)                                                                                     |
 
 Las fases 14 y 15 no dependen entre sí y se pueden reordenar. La 17 depende de la 5. En noviembre 2026 la 18 pasó antes de la 16 y la 17. Al cerrar la etapa, la 16 pasó a la Etapa 3 y la 17 se descartó: el correo la reemplaza.
@@ -121,7 +121,13 @@ Nueva sección _Herramientas_ (en «Más» en el celular y en el menú lateral d
 
 ### Fase 16: Archivo de documentos
 
-**Pasa a la Etapa 3,** junto con los comprobantes adjuntos del libro (`docs/PLAN-ETAPA-3.md`).
+**Pasa a la Etapa 3,** junto con los comprobantes adjuntos del libro (`docs/PLAN-ETAPA-3.md`). **Allí se hicieron solo los comprobantes (ADR-0036), y la sección _Documentos_ se descartó** el 1 de diciembre de 2026. Lo que iba a guardar ya está en la app por otro camino:
+
+- **Los balances:** desde la fase 12 (ADR-0023), el PDF de cada mes del historial reproduce su hoja de papel, con el renglón de cada depto como está escrito.
+- **El reglamento:** la fase 26 lo publica como texto, con sus versiones.
+- **El rol de administración:** _Turnos_ lo calcula, y la fase 29 lo amplía.
+
+Lo que sigue es el plan original:
 
 - Sección _Documentos_: los PDF y fotos originales de los balances, el reglamento interno y el rol de administración, para verlos y descargarlos.
 - El superadmin sube, renombra y borra; todos los demás ven y descargan.

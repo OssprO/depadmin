@@ -64,6 +64,11 @@ services:
       # Both proxies (the VPS's nginx and the web container) reach the API from private
       # addresses; the client's IP is the last public one they forward.
       TRUST_PROXY: loopback, uniquelocal
+      # Uploaded files (ADR-0036), in the volume below; the most they may add up to, in MB.
+      FILES_DIR: /data/files
+      FILES_MAX_TOTAL_MB: ${FILES_MAX_TOTAL_MB:-2048}
+    volumes:
+      - files-data:/data/files
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -96,7 +101,10 @@ services:
       AWS_SECRET_ACCESS_KEY: ${B2_APPLICATION_KEY:-}
     volumes:
       - ${BACKUP_DIR:-/var/backups/depadmin}:/backups
+      # The uploaded files, read only: backed up with the database (ADR-0036).
+      - files-data:/files:ro
     logging: *logging
 
 volumes:
   db-data:
+  files-data:

@@ -17,6 +17,7 @@ import {
   OpenMonth,
   RenderAccountDocuments,
   RenderMonthlyReport,
+  RenderReportRange,
   ReopenMonth,
   REPORT_RENDERER,
   ReportMonthLedger,
@@ -56,6 +57,7 @@ import { OpenCurrentMonthJob } from './jobs/open-current-month.job.js';
     GetMonthlyReport,
     GetMonthHistory,
     RenderMonthlyReport,
+    RenderReportRange,
     GetAccounts,
     GetOpeningBalances,
     SetOpeningBalance,
@@ -63,6 +65,6 @@ import { OpenCurrentMonthJob } from './jobs/open-current-month.job.js';
     ExportMovements,
     OpenCurrentMonthJob,
   ],
-  exports: [MONTH_LEDGER, GetReportingStart, StartBooksWithHistory, GetMonthHistory],
+  exports: [MONTH_LEDGER, GetReportingStart, StartBooksWithHistory, GetMonthHistory, GetAccounts],
 })
 export class ReportsModule {}

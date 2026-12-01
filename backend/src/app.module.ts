@@ -3,10 +3,12 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { BillingModule } from './modules/billing/billing.module.js';
 import { CashbookModule } from './modules/cashbook/cashbook.module.js';
+import { FilesModule } from './modules/files/files.module.js';
 import { HistoryModule } from './modules/history/history.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { NoticesModule } from './modules/notices/notices.module.js';
+import { RemindersModule } from './modules/reminders/reminders.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { ShiftsModule } from './modules/shifts/shifts.module.js';
@@ -34,6 +36,7 @@ import { PrismaModule } from './platform/prisma/prisma.module.js';
     ClientErrorsModule,
     AuditModule,
     MailModule,
+    FilesModule,
     IdentityModule,
     UnitsModule,
     ShiftsModule,
@@ -43,6 +46,7 @@ import { PrismaModule } from './platform/prisma/prisma.module.js';
     ReportsModule,
     HistoryModule,
     NoticesModule,
+    RemindersModule,
   ],
 })
 export class AppModule {}

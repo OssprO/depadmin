@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FakeUnitOfWork, RecordingAuditTrail } from '../../../../test/support/audit-trail.js';
 import { FixedClock } from '../../../../test/support/clock.js';
+import { FakeFileStore } from '../../../../test/support/file-store.js';
 import { withCode } from '../../../../test/support/domain-error.js';
 import { FakeMonthLedger } from '../../../../test/support/month-ledger.js';
 import { UnitNumber, YearMonth } from '../../../shared-kernel/index.js';
@@ -22,7 +23,7 @@ import {
   RemoveMovement,
   ReviseMovement,
 } from './record-movements.js';
-import { InMemoryCashMovementRepository } from './testing.js';
+import { InMemoryAttachmentRepository, InMemoryCashMovementRepository } from './testing.js';
 
 // 501 holds Aug–Sep 2026 and 502 Oct–Nov. September is open (501's grace days) and so is
 // October; August is closed.
@@ -45,7 +46,12 @@ function setup(today = '2026-10-03') {
   return {
     movements,
     audit,
-    read: new ReadCashbook(movements, ledger),
+    read: new ReadCashbook(
+      movements,
+      ledger,
+      new InMemoryAttachmentRepository(movements),
+      new FakeFileStore(unitOfWork),
+    ),
     add: new AddMovement(movements, unitOfWork, audit, access),
     revise: new ReviseMovement(movements, unitOfWork, audit, access),
     remove: new RemoveMovement(movements, unitOfWork, audit, access),

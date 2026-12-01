@@ -1,3 +1,5 @@
+export * from './attachment-audit.js';
+export * from './attachments.js';
 export * from './cashbook-access.js';
 export * from './read-cashbook.js';
 export * from './record-movements.js';

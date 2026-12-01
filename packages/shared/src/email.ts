@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { loginRequestSchema, newPasswordSchema } from './auth.js';
+import { loginRequestSchema, newPasswordSchema, type Role } from './auth.js';
 
 /** Email and password recovery (ADR-0033). */
 
@@ -14,9 +14,30 @@ export const emailAddressSchema = z
   .max(EMAIL_MAX_LENGTH, 'Ese correo es demasiado largo')
   .pipe(z.email('Escribe un correo válido, como nombre@ejemplo.com'));
 
-/** The emails a user may turn off (ADR-0034). Security notices always go out. */
-export const emailTopicSchema = z.enum(['NOTICES']);
+/**
+ * The emails a user may turn off (ADR-0034, ADR-0035). Security notices always go out.
+ * - `NOTICES`: the building's notices.
+ * - `PAYMENT_REMINDERS`: what a depto has to pay, on the 1st.
+ * - `SHIFT_REMINDERS`: closing months and handing the shift over, for whoever must.
+ */
+export const emailTopicSchema = z.enum(['NOTICES', 'PAYMENT_REMINDERS', 'SHIFT_REMINDERS']);
 export type EmailTopic = z.infer<typeof emailTopicSchema>;
+
+/**
+ * The topics that can reach an account, so _Mi cuenta_ offers only those: the payment
+ * reminders go to the accounts of a depto (its owner and its read-only users), the shift's
+ * to the owners and to the superadmin (a month left open), and notices to everyone.
+ */
+export function emailTopicsFor(account: { role: Role; unit: number | null }): EmailTopic[] {
+  switch (account.role) {
+    case 'OWNER':
+      return ['NOTICES', 'PAYMENT_REMINDERS', 'SHIFT_REMINDERS'];
+    case 'SUPERADMIN':
+      return ['NOTICES', 'SHIFT_REMINDERS'];
+    case 'READER':
+      return account.unit === null ? ['NOTICES'] : ['NOTICES', 'PAYMENT_REMINDERS'];
+  }
+}
 
 /**
  * `GET /api/account/email`: the confirmed address, the one waiting, if any, and the optional

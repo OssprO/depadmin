@@ -24,6 +24,8 @@ describe('validateEnv', () => {
       EMAIL_FROM: 'DepAdmin <avisos@depadmin.localhost>',
       APP_URL: 'http://localhost:5173',
       EMAIL_DAILY_LIMIT: 90,
+      FILES_DIR: 'var/files',
+      FILES_MAX_TOTAL_MB: 2048,
       TRUST_PROXY: [],
     });
   });

@@ -3,12 +3,13 @@ import { CurrentShiftCard } from '@/features/shifts/components/CurrentShiftCard'
 import { useCurrentUser } from '@/lib/use-session';
 import { userLabel } from '@/lib/user-label';
 import { CashCard } from '../components/CashCard';
+import { MyUnitCard } from '../components/MyUnitCard';
 import { OwingCard } from '../components/OwingCard';
 import { PendingTasksCard } from '../components/PendingTasksCard';
 
 /**
- * The dashboard: what is new, what to do now, the cash, who administers the building and who
- * owes.
+ * The dashboard: what is new, what to do now, what the caller's depto owes, the cash, who
+ * administers the building and who owes.
  */
 export function HomePage() {
   const user = useCurrentUser();
@@ -21,6 +22,9 @@ export function HomePage() {
       </div>
       <div className="empty:hidden">
         <PendingTasksCard />
+      </div>
+      <div className="empty:hidden">
+        <MyUnitCard />
       </div>
       {/* One column on the phone. From a tablet up, the shift on the left and the money on the
           right, each column stacked on its own: the shift spans every row and the last one

@@ -14,14 +14,16 @@ export async function send(
   { method = 'GET', body, accessToken }: TransportOptions = {},
 ): Promise<Response> {
   try {
+    // A file goes as multipart, whose boundary the browser writes in Content-Type itself.
+    const multipart = body instanceof FormData;
     return await fetch(url, {
       method,
       headers: {
         Accept: 'application/json',
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined && !multipart && { 'Content-Type': 'application/json' }),
         ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
       },
-      body: body === undefined ? null : JSON.stringify(body),
+      body: body === undefined ? null : multipart ? body : JSON.stringify(body),
     });
   } catch {
     throw networkError();

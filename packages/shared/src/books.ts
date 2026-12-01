@@ -94,6 +94,26 @@ export const paymentCoverageSchema = z.object({
 });
 export type PaymentCoverage = z.infer<typeof paymentCoverageSchema>;
 
+/** The files a row can carry (ADR-0036): photos and PDFs, told apart by their bytes. */
+export const ATTACHMENT_MEDIA_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+] as const;
+/** The largest file accepted, and the most a row can have. */
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENTS_PER_MOVEMENT = 5;
+
+/** A file backing a row: a ticket, an invoice. `GET …/attachments/:id` gives its bytes. */
+export const attachmentSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1),
+  mediaType: z.enum(ATTACHMENT_MEDIA_TYPES),
+  size: z.number().int().positive(),
+});
+export type Attachment = z.infer<typeof attachmentSchema>;
+
 export const movementSchema = z.object({
   id: z.uuid(),
   date: localDateSchema,
@@ -107,6 +127,8 @@ export const movementSchema = z.object({
   coverage: z.array(paymentCoverageSchema),
   /** A live depto payment's folio, for its receipt; null for any other row. */
   receiptNumber: z.number().int().positive().nullable(),
+  /** Its files, oldest first. */
+  attachments: z.array(attachmentSchema),
 });
 export type Movement = z.infer<typeof movementSchema>;
 
@@ -324,3 +346,13 @@ export const movementsExportQuerySchema = z
     path: ['to'],
   });
 export type MovementsExportQuery = z.infer<typeof movementsExportQuerySchema>;
+
+/** The most months one balance PDF holds: a whole administration, or a year. */
+export const MAX_REPORT_RANGE_MONTHS = 12;
+
+/**
+ * `GET /api/report.pdf?from=2026-08&to=2026-11`: those months' reports in one PDF, one after
+ * the other, as the consolidated balances shared on paper.
+ */
+export const reportRangeQuerySchema = movementsExportQuerySchema;
+export type ReportRangeQuery = MovementsExportQuery;

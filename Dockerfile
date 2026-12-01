@@ -36,6 +36,10 @@ COPY --from=build /repo/backend/prisma ./prisma
 COPY --from=build /repo/backend/prisma.config.ts ./
 ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
+# The uploaded files (ADR-0036): a volume mounted here. Docker gives a new volume this
+# folder's owner, so the API (node) can write in it.
+RUN mkdir -p /data/files && chown node:node /data/files
+ENV FILES_DIR=/data/files
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \

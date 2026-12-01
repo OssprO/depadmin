@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs on the VPS (docs/DESPLIEGUE.md §9, ADR-0030):
-#   ./backup.sh          every night, from cron: dumps the database into the encrypted
-#                        repository on the VPS, copies it to Backblaze B2, keeps 14 daily,
-#                        8 weekly and 12 monthly copies in both and tells healthchecks.io
+#   ./backup.sh          every night, from cron: dumps the database, and copies the uploaded
+#                        files, into the encrypted repository on the VPS, copies it to
+#                        Backblaze B2, keeps 14 daily, 8 weekly and 12 monthly copies in
+#                        both and tells healthchecks.io
 #   ./backup.sh local    from deploy.sh, before the migrations: only the repository on the VPS
 #   ./backup.sh init     once: creates both repositories (again: only the missing one)
 #   ./backup.sh list     the copies in both repositories
@@ -105,6 +106,10 @@ dump > "$staging"
 step="saving it on the VPS"
 restic backup --host depadmin --tag "$mode" --stdin --stdin-filename depadmin.dump --quiet < "$staging"
 rm -f "$staging"
+# The uploaded files (ADR-0036), a snapshot of their own. After the database: the files'
+# copy then holds every file the dump names, as a removed file stays on disk for 30 days.
+step="saving the files on the VPS"
+restic backup --host depadmin --tag "$mode" --quiet /files
 
 if [[ "$mode" == nightly ]]; then
   step="forgetting old copies on the VPS"
@@ -120,6 +125,6 @@ if [[ "$mode" == nightly ]]; then
 fi
 
 step=summary
-summary="$(restic snapshots --host depadmin --latest 1 --compact | grep -E '^[0-9a-f]{8} ' | tail -n 1)"
+summary="$(restic snapshots --host depadmin --path /depadmin.dump --latest 1 --compact | grep -E '^[0-9a-f]{8} ' | tail -n 1)"
 echo "$(date -Is) backup (${mode}): ${summary}"
 ping "" "$summary"

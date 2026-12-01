@@ -46,6 +46,8 @@ const ACTIONS: Record<string, string> = {
   CASH_MOVEMENT_ADDED: 'Movimiento agregado',
   CASH_MOVEMENT_REVISED: 'Movimiento corregido',
   CASH_MOVEMENT_REMOVED: 'Movimiento borrado',
+  ATTACHMENT_ADDED: 'Comprobante agregado',
+  ATTACHMENT_REMOVED: 'Comprobante quitado',
   MONTH_OPENED: 'Mes abierto',
   MONTH_CLOSED: 'Mes cerrado',
   MONTH_RESTATED: 'Saldos del mes recalculados',
@@ -60,6 +62,7 @@ const ACTIONS: Record<string, string> = {
 /** The kinds of entity, in the order the filter offers them. */
 export const ENTITIES: Record<string, string> = {
   cash_movement: 'Movimiento',
+  attachment: 'Comprobante',
   monthly_report: 'Mes',
   shift_delegation: 'Delegación',
   charge: 'Cargo',
@@ -83,6 +86,8 @@ const FIELDS: Record<string, Record<string, string>> = {
     email: 'Correo',
     pendingEmail: 'Correo por confirmar',
     noticesByEmail: 'Avisos por correo',
+    paymentRemindersByEmail: 'Recordatorios de pago por correo',
+    shiftRemindersByEmail: 'Recordatorios del turno por correo',
   },
   unit: { ownerName: 'Propietario', inactivePeriods: 'Inactivo' },
   opening_balance: { debts: 'Adeudos', credit: 'Adelanto' },
@@ -94,6 +99,13 @@ const FIELDS: Record<string, Record<string, string>> = {
     active: 'Vigente',
   },
   charge: { unit: 'Depto', month: 'Mes', type: 'Tipo', amount: 'Importe' },
+  attachment: {
+    movement: 'Movimiento',
+    name: 'Nombre',
+    mediaType: 'Tipo',
+    size: 'Tamaño',
+    sha256: 'Huella SHA-256',
+  },
   cash_movement: {
     date: 'Fecha',
     category: 'Tipo',
@@ -191,6 +203,10 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     agreedOn: (v) => formatFullDate(String(v)),
   },
   notice: { expiresOn: (v) => formatFullDate(String(v)) },
+  attachment: {
+    mediaType: (v) => (v === 'application/pdf' ? 'PDF' : 'Foto'),
+    size: (v) => `${(Number(v) / 1024).toLocaleString('es-MX', { maximumFractionDigits: 0 })} KB`,
+  },
 };
 
 /** Entity labels that read better than their stored form. */
@@ -198,6 +214,7 @@ const SUBJECTS: Record<string, (label: string) => string> = {
   // A rate change is labelled by the month it applies from.
   rate_change: (label) => `desde ${formatMonth(label)}`,
   notice: (label) => `«${label}»`,
+  attachment: (label) => `«${label}»`,
 };
 
 export interface ChangeLine {

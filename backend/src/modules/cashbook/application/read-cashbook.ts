@@ -1,12 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  FILE_STORE,
+  type FileStore,
   LocalDate,
   MONTH_LEDGER,
   type MonthLedger,
+  type StoredFile,
   type UnitNumber,
   type YearMonth,
 } from '../../../shared-kernel/index.js';
 import {
+  ATTACHMENT_REPOSITORY,
+  type AttachmentRepository,
   CASH_MOVEMENT_REPOSITORY,
   type CashbookTotals,
   type CashMovement,
@@ -26,7 +31,21 @@ export class ReadCashbook {
   constructor(
     @Inject(CASH_MOVEMENT_REPOSITORY) private readonly movements: CashMovementRepository,
     @Inject(MONTH_LEDGER) private readonly ledger: MonthLedger,
+    @Inject(ATTACHMENT_REPOSITORY) private readonly attachments: AttachmentRepository,
+    @Inject(FILE_STORE) private readonly files: FileStore,
   ) {}
+
+  /** The files of each row of the month, by row id, oldest first (ADR-0036). */
+  async attachmentsOf(month: YearMonth): Promise<Map<string, StoredFile[]>> {
+    const links = await this.attachments.inMonth(month);
+    const rowOf = new Map(links.map(({ movementId, fileId }) => [fileId, movementId]));
+    const byRow = new Map<string, StoredFile[]>();
+    for (const file of await this.files.describe([...rowOf.keys()])) {
+      const row = rowOf.get(file.id)!;
+      byRow.set(row, [...(byRow.get(row) ?? []), file]);
+    }
+    return byRow;
+  }
 
   /** A month's live rows and totals. */
   async month(month: YearMonth): Promise<MonthlyCashbook> {

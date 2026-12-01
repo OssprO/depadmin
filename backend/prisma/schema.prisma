@@ -123,6 +123,8 @@ model User {
 /// The optional emails a user may turn off (ADR-0034).
 enum EmailTopic {
   NOTICES
+  PAYMENT_REMINDERS
+  SHIFT_REMINDERS
 
   @@map("email_topic")
 }
@@ -242,7 +244,8 @@ model CashMovement {
   createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz
 
-  unit Unit? @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
+  unit        Unit?                @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
+  attachments MovementAttachment[]
 
   @@index([date])
   @@index([unitNumber, date])
@@ -429,4 +432,60 @@ model NoticeRead {
   @@id([noticeId, userId])
   @@index([userId])
   @@map("notice_read")
+}
+
+/// The reminders the daily job sends (ADR-0035).
+enum ReminderKind {
+  PAYMENT
+  SHIFT_STARTS
+  HANDOVER
+  HANDOVER_UNCOVERED
+  CLOSE_MONTHS
+  CLOSE_LAST_DAY
+  MONTH_LEFT_OPEN
+
+  @@map("reminder_kind")
+}
+
+/// Each reminder sent, so it goes out once: its kind, the month it is about and whom
+/// (a depto's number, or "superadmin"). Written with its emails, in one transaction.
+model ReminderSent {
+  kind      ReminderKind
+  month     DateTime     @db.Date
+  recipient String
+  sentAt    DateTime     @map("sent_at") @db.Timestamptz
+
+  @@id([kind, month, recipient])
+  @@map("reminder_sent")
+}
+
+/// A file the app keeps (ADR-0036): photos re-encoded, and PDFs. Its bytes are on disk
+/// (FILES_DIR) under its id; removing one marks it, and the job deletes the bytes a month
+/// later (purged).
+model StoredFile {
+  id        String    @id @db.Uuid
+  name      String
+  mediaType String    @map("media_type")
+  size      Int
+  sha256    String    @db.Char(64)
+  storedAt  DateTime  @map("stored_at") @db.Timestamptz
+  removedAt DateTime? @map("removed_at") @db.Timestamptz
+  purgedAt  DateTime? @map("purged_at") @db.Timestamptz
+
+  attachment MovementAttachment?
+
+  @@index([removedAt])
+  @@map("stored_file")
+}
+
+/// A file backing a row of the book: a ticket, an invoice (ADR-0036).
+model MovementAttachment {
+  fileId     String @id @map("file_id") @db.Uuid
+  movementId String @map("movement_id") @db.Uuid
+
+  file     StoredFile   @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  movement CashMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
+
+  @@index([movementId])
+  @@map("movement_attachment")
 }

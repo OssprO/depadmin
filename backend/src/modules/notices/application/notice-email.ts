@@ -1,5 +1,10 @@
-import type { Instant, LocalDate, OutgoingEmail } from '../../../shared-kernel/index.js';
-import type { EmailRecipient } from '../../identity/application/index.js';
+import {
+  type Instant,
+  type LocalDate,
+  longDate,
+  type OutgoingEmail,
+} from '../../../shared-kernel/index.js';
+import { accountsText, type EmailRecipient } from '../../identity/application/index.js';
 import type { Notice, NoticeAuthor } from '../domain/index.js';
 
 /** Where the email's button leads. */
@@ -8,39 +13,10 @@ export const NOTICES_PATH = '/notices';
 /** An email that waits longer would arrive as old news. */
 const SEND_WITHIN_DAYS = 3;
 
-const MONTHS = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-/** «30 de noviembre de 2026». */
-const longDate = (date: LocalDate) => {
-  const [year, month, day] = String(date).split('-').map(Number);
-  return `${day} de ${MONTHS[month! - 1]} de ${year}`;
-};
-
 const byWhom = (author: NoticeAuthor) =>
   author.role === 'OWNER'
     ? `El administrador en turno (depto ${author.unit.value})`
     : 'El superadmin';
-
-/** «la cuenta «502»», «las cuentas «admin» y «501»». */
-const accounts = (usernames: readonly string[]) => {
-  const quoted = usernames.map((username) => `«${username}»`);
-  return quoted.length === 1
-    ? `la cuenta ${quoted[0]}`
-    : `las cuentas ${quoted.slice(0, -1).join(', ')} y ${quoted.at(-1)}`;
-};
 
 /**
  * A notice by email (ADR-0034), to an address that confirmed it and did not turn notices
@@ -67,7 +43,7 @@ export function noticeEmail(
       `«${notice.title}»`,
       ...notice.lines,
       ...(expiresOn ? [`Vigente hasta el ${longDate(expiresOn)}.`] : []),
-      `Te llega por ${accounts(recipient.accounts)}. Puedes dejar de recibir los avisos por correo en «Mi cuenta», o con el enlace del final.`,
+      `Te llega por ${accountsText(recipient)}. Puedes dejar de recibir los avisos por correo en «Mi cuenta», o con el enlace del final.`,
     ],
     action: { label: 'Ver los avisos', path: NOTICES_PATH },
     urgent: false,

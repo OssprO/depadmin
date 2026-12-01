@@ -152,3 +152,6 @@ backend/src/platform/prisma/generated/
 # Playwright output (browser tests in e2e/)
 e2e/test-results/
 e2e/playwright-report/
+
+# Files uploaded to the API in development (FILES_DIR)
+backend/var/

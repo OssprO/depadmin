@@ -2,6 +2,7 @@
 // Excluded from the build.
 import { FakeUnitOfWork, RecordingAuditTrail } from '../../../../test/support/audit-trail.js';
 import { FixedClock } from '../../../../test/support/clock.js';
+import { FakeFileStore } from '../../../../test/support/file-store.js';
 import { FakePaperRecord } from '../../../../test/support/paper-record.js';
 import { Instant, type YearMonthRange } from '../../../shared-kernel/index.js';
 import {
@@ -21,7 +22,10 @@ import {
   ReadCashbook,
 } from '../../cashbook/application/index.js';
 import { ListAuditLog } from '../../audit/application/index.js';
-import { InMemoryCashMovementRepository } from '../../cashbook/application/testing.js';
+import {
+  InMemoryAttachmentRepository,
+  InMemoryCashMovementRepository,
+} from '../../cashbook/application/testing.js';
 import { GetRates, RecordEarlierRates } from '../../settings/application/index.js';
 import { initialRateSettings } from '../../settings/application/testing.js';
 import { LoadShiftCalendar } from '../../shifts/application/index.js';
@@ -52,6 +56,7 @@ import {
   type ReportRenderer,
 } from './report-document.js';
 import { ReportMonthLedger } from './report-month-ledger.js';
+import { RenderReportRange } from './report-range.js';
 import { GetReportingStart, SetReportingStart, StartBooksWithHistory } from './reporting-start.js';
 
 export class InMemoryReportRepository implements ReportRepository {
@@ -126,7 +131,9 @@ export function booksFixture(
   const rates = new GetRates(rateSettings);
   const delegations = new InMemoryShiftDelegationRepository();
   const calendars = new LoadShiftCalendar(delegations, units);
-  const cashbook = new ReadCashbook(movements, ledger);
+  const files = new FakeFileStore(unitOfWork);
+  const attachments = new InMemoryAttachmentRepository(movements);
+  const cashbook = new ReadCashbook(movements, ledger, attachments, files);
   const accounts = new GetAccounts(new GetAccountStatements(charges, credits), cashbook, reports);
   const openingBalances = new ListOpeningBalances(charges, credits);
   const opening = new MonthOpening(
@@ -138,6 +145,16 @@ export function booksFixture(
   const renderer = new RecordingReportRenderer();
   const paper = new FakePaperRecord();
   const access = new CashbookAccess(movements, ledger, clock, calendars);
+  const pdf = new RenderMonthlyReport(
+    reports,
+    renderer,
+    clock,
+    cashbook,
+    accounts,
+    calendars,
+    rates,
+    paper,
+  );
   return {
     clock,
     unitOfWork,
@@ -153,6 +170,8 @@ export function booksFixture(
     paper,
     movements,
     delegations,
+    files,
+    attachments,
     setStart: new SetReportingStart(reports, unitOfWork, audit, openingBalances),
     startWithHistory: new StartBooksWithHistory(reports, unitOfWork, clock),
     earlierRates: new RecordEarlierRates(rateSettings, unitOfWork),
@@ -168,16 +187,8 @@ export function booksFixture(
     close: new CloseMonth(reports, unitOfWork, audit, clock, calendars, cashbook),
     reopen: new ReopenMonth(reports, unitOfWork, audit),
     history: new GetMonthHistory(reports, clock, cashbook, calendars),
-    pdf: new RenderMonthlyReport(
-      reports,
-      renderer,
-      clock,
-      cashbook,
-      accounts,
-      calendars,
-      rates,
-      paper,
-    ),
+    pdf,
+    range: new RenderReportRange(pdf, renderer),
     add: new AddMovement(movements, unitOfWork, audit, access),
     view: new GetMonthlyReport(reports, clock, cashbook, accounts, calendars, rates),
     accountDocuments: new RenderAccountDocuments(
