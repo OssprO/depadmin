@@ -40,5 +40,6 @@ Cada ADR documenta una decisión: el contexto, lo que se decidió y sus consecue
 | [0034](0034-avisos.md)                              | Avisos del edificio en la app y por correo, con preferencias y salida firmada                         | Aceptado             |
 | [0035](0035-recordatorios.md)                       | Recordatorios automáticos de pago y del turno, en la app y por correo                                 | Aceptado             |
 | [0036](0036-comprobantes.md)                        | Archivos de la app: revisados por sus bytes, fotos sin metadatos, respaldados; comprobantes del libro | Aceptado             |
+| [0037](0037-reglamento-y-ley-de-acuerdos.md)        | Reglamento interno y ley de acuerdos, con versiones; la inicial la transcribe el superadmin           | Aceptado             |
 
 Plantilla: copia cualquier ADR y conserva las secciones _Contexto_, _Decisión_ y _Consecuencias_.

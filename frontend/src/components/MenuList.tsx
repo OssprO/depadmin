@@ -5,6 +5,8 @@ import { Card, CardContent } from '@/components/ui/card';
 
 interface MenuEntryProps {
   readonly to: NonNullable<LinkProps['to']>;
+  /** For a screen with parameters, such as `/rules/$slug`. */
+  readonly params?: LinkProps['params'];
   readonly icon: ReactNode;
   readonly title: string;
   readonly description: string;
@@ -12,10 +14,14 @@ interface MenuEntryProps {
   readonly badge?: ReactNode;
 }
 
-export function MenuEntry({ to, icon, title, description, badge }: MenuEntryProps) {
+export function MenuEntry({ to, params, icon, title, description, badge }: MenuEntryProps) {
   return (
     <li>
-      <Link to={to} className="flex items-center gap-3 py-3 [&>svg]:size-6">
+      <Link
+        to={to}
+        {...(params !== undefined && { params })}
+        className="flex items-center gap-3 py-3 [&>svg]:size-6"
+      >
         {icon}
         <span className="flex flex-1 flex-col">
           <span className="flex items-center gap-2 font-medium">

@@ -6,6 +6,7 @@ export * from './books.js';
 export * from './client-errors.js';
 export * from './email.js';
 export * from './health.js';
+export * from './governance.js';
 export * from './history.js';
 export * from './notices.js';
 export * from './problem.js';

@@ -9,6 +9,7 @@ import {
   MegaphoneIcon,
   QuestionIcon,
   ReceiptIcon,
+  ScrollIcon,
   SlidersHorizontalIcon,
   ToolboxIcon,
   UserCircleIcon,
@@ -67,7 +68,15 @@ function NavItem({ to, icon, label, sections = [] }: NavItemProps) {
 }
 
 /** On a wide screen these are in the side menu, so they need no "Atrás" there. */
-const SIDE_MENU_ROOTS = ['/notices', '/history', '/accounts', '/tools', '/admin', '/account'];
+const SIDE_MENU_ROOTS = [
+  '/notices',
+  '/history',
+  '/accounts',
+  '/rules',
+  '/tools',
+  '/admin',
+  '/account',
+];
 
 /**
  * "Atrás" on every screen the menu does not open: back to the previous screen of the app,
@@ -186,6 +195,7 @@ function Shell({ user }: { user: CurrentUser }) {
             <SideItem to="/audit" icon={<ClockCounterClockwiseIcon />} label="Bitácora" />
             <SideItem to="/accounts" icon={<ReceiptIcon />} label="Estados de cuenta" />
             <SideItem to="/parameters" icon={<SlidersHorizontalIcon />} label="Parámetros" />
+            <SideItem to="/rules" icon={<ScrollIcon />} label="Reglamento" />
             <SideItem to="/tools" icon={<ToolboxIcon />} label="Herramientas" />
             {user.role === 'SUPERADMIN' && (
               <SideItem to="/admin" icon={<WrenchIcon />} label="Administración" />
@@ -237,7 +247,7 @@ function Shell({ user }: { user: CurrentUser }) {
               to="/more"
               icon={<DotsThreeOutlineIcon />}
               label="Más"
-              sections={['/accounts', '/tools', '/admin', '/account']}
+              sections={['/accounts', '/rules', '/tools', '/admin', '/account']}
             />
           </div>
         </nav>

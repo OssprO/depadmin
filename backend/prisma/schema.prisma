@@ -111,11 +111,12 @@ model User {
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
-  unit          Unit?          @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
-  refreshTokens RefreshToken[]
-  tokens        UserToken[]
-  notices       Notice[]
-  noticeReads   NoticeRead[]
+  unit             Unit?             @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
+  refreshTokens    RefreshToken[]
+  tokens           UserToken[]
+  notices          Notice[]
+  noticeReads      NoticeRead[]
+  documentVersions DocumentVersion[]
 
   @@map("app_user")
 }
@@ -488,4 +489,38 @@ model MovementAttachment {
 
   @@index([movementId])
   @@map("movement_attachment")
+}
+
+/// The building's written rules (ADR-0037): the house rules and the agreements on how it is run.
+enum DocumentKind {
+  HOUSE_RULES
+  AGREEMENTS
+
+  @@map("document_kind")
+}
+
+/// Where a version comes from. INITIAL: transcribed from paper by the superadmin.
+enum DocumentVersionOrigin {
+  INITIAL
+
+  @@map("document_version_origin")
+}
+
+/// A version of a document, numbered from 1. Never edited, except the initial one while it is
+/// the only one (a transcription mistake); the audit log keeps what it said before.
+model DocumentVersion {
+  document      DocumentKind
+  number        Int
+  /// A small Markdown (sections, rules, paragraphs) with {{parameters}} for the rates.
+  text          String
+  effectiveFrom DateTime              @map("effective_from") @db.Date
+  reason        String
+  origin        DocumentVersionOrigin
+  recordedAt    DateTime              @map("recorded_at") @db.Timestamptz
+  recordedBy    String                @map("recorded_by") @db.Uuid
+
+  recorder User @relation(fields: [recordedBy], references: [id], onDelete: Restrict)
+
+  @@id([document, number])
+  @@map("document_version")
 }
