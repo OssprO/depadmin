@@ -40,12 +40,18 @@ describe('emailTopicsFor (ADR-0035)', () => {
       'NOTICES',
       'PAYMENT_REMINDERS',
       'SHIFT_REMINDERS',
+      'VOTES',
     ]);
-    expect(emailTopicsFor({ role: 'READER', unit: 302 })).toEqual(['NOTICES', 'PAYMENT_REMINDERS']);
-    expect(emailTopicsFor({ role: 'READER', unit: null })).toEqual(['NOTICES']);
+    expect(emailTopicsFor({ role: 'READER', unit: 302 })).toEqual([
+      'NOTICES',
+      'PAYMENT_REMINDERS',
+      'VOTES',
+    ]);
+    expect(emailTopicsFor({ role: 'READER', unit: null })).toEqual(['NOTICES', 'VOTES']);
     expect(emailTopicsFor({ role: 'SUPERADMIN', unit: null })).toEqual([
       'NOTICES',
       'SHIFT_REMINDERS',
+      'VOTES',
     ]);
   });
 });

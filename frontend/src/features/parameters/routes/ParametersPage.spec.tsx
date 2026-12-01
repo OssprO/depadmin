@@ -1,15 +1,22 @@
-import type { RatesResponse } from '@depadmin/shared';
+import type { RatesResponse, Reform, ReformsResponse, VotingRulesResponse } from '@depadmin/shared';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectSession } from '@/lib/http';
-import { fakeApi, owner501, problem, sessionFor, superadmin } from '@/test/fake-api';
+import { fakeApi, owner501, sessionFor, superadmin } from '@/test/fake-api';
 import { renderApp } from '@/test/render-app';
 
 type History = RatesResponse['rates'][number]['history'];
 
 const unchanged = (amount: number): History => [
-  { effectiveFrom: '2026-08-01', amount, agreement: null, upcoming: false, withdrawable: false },
+  {
+    effectiveFrom: '2026-08-01',
+    amount,
+    agreement: null,
+    reformId: null,
+    upcoming: false,
+    withdrawable: false,
+  },
 ];
 
 function rates(canChange: boolean, feeHistory = unchanged(70000)): RatesResponse {
@@ -45,9 +52,60 @@ const january: History[number] = {
   effectiveFrom: '2027-01-01',
   amount: 80000,
   agreement: { on: '2026-11-10', summary: AGREEMENT },
+  reformId: null,
   upcoming: true,
   withdrawable: true,
 };
+const REFORM = '6b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e';
+const voted: History[number] = {
+  effectiveFrom: '2027-03-01',
+  amount: 85000,
+  agreement: { on: '2026-12-02', summary: 'Votación «Cuota a $850»: 7 de los 10 deptos a favor' },
+  reformId: REFORM,
+  upcoming: true,
+  withdrawable: false,
+};
+
+const votingRules = (): VotingRulesResponse => [
+  { rule: 'votingMajority', current: 6, history: [] },
+  { rule: 'votingDays', current: 15, history: [] },
+];
+const noReforms = (canPropose: boolean): ReformsResponse => ({ canPropose, reforms: [] });
+
+/** The reform the form creates: the fee to $750 from January. */
+const proposedFee = (): Reform => ({
+  id: REFORM,
+  target: 'PARAMETER',
+  kind: null,
+  title: 'Cuota de mantenimiento a $750.00 desde enero 2027',
+  status: 'DRAFT',
+  baseVersion: null,
+  parameter: 'maintenanceFee',
+  value: 75000,
+  appliesFrom: '2027-01',
+  appliedFrom: null,
+  proposerUnit: 501,
+  publishedAt: null,
+  closesOn: null,
+  decidedAt: null,
+  tally: { inFavor: 0, against: 0, pending: 10, inactive: 0 },
+  reason: 'Subió la luz.',
+  text: null,
+  baseText: null,
+  currentValue: 70000,
+  majority: null,
+  resultingVersion: null,
+  votes: [],
+  can: {
+    edit: false,
+    publish: true,
+    withdraw: true,
+    update: false,
+    vote: false,
+    apply: false,
+    unapply: false,
+  },
+});
 
 describe('ParametersPage', () => {
   afterEach(() => {
@@ -55,84 +113,99 @@ describe('ParametersPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows everyone the rates, without changing them unless they hold the shift', async () => {
+  it('shows everyone the rates and the rules of the votes; proposing is the shift administrator’s', async () => {
     fakeApi({
       'POST /api/auth/refresh': sessionFor(superadmin),
       'GET /api/rates': () => Response.json(rates(false)),
+      'GET /api/voting-rules': () => Response.json(votingRules()),
+      'GET /api/parameters/reforms': () => Response.json(noReforms(false)),
     });
     renderApp('/parameters');
 
     const fee = await screen.findByRole('region', { name: 'Cuota de mantenimiento' });
     expect(within(fee).getByText('$700.00')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Basura' })).toHaveTextContent('$150.00');
-    expect(screen.queryByRole('button', { name: /Programar cambio/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Mayoría para aprobar' })).toHaveTextContent(
+      '6 deptos',
+    );
+    expect(screen.getByRole('region', { name: 'Plazo para votar' })).toHaveTextContent('15 días');
+    expect(await screen.findByText('Todavía no hay cambios propuestos.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Proponer cambio/ })).not.toBeInTheDocument();
   });
 
-  it('lets the shift administrator record a change the assembly agreed', async () => {
+  it('lets the shift administrator propose a change, which goes to its vote', async () => {
     const api = fakeApi({
       'POST /api/auth/refresh': sessionFor(owner501),
       'GET /api/rates': () => Response.json(rates(true)),
-      'POST /api/rates/changes': () => Response.json(january, { status: 201 }),
+      'GET /api/voting-rules': () => Response.json(votingRules()),
+      'GET /api/parameters/reforms': () => Response.json(noReforms(true)),
+      'POST /api/parameters/reforms': () => Response.json(proposedFee(), { status: 201 }),
+      [`GET /api/reforms/${REFORM}`]: () => Response.json(proposedFee()),
     });
     renderApp('/parameters');
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Programar cambio de cuota de mantenimiento' }),
-    );
-    expect(await screen.findByText(/lo más pronto, diciembre 2026/)).toBeInTheDocument();
-    const from = screen.getByLabelText('Desde');
+    await userEvent.click(await screen.findByRole('button', { name: /Proponer cambio/ }));
+    const form = await screen.findByRole('dialog');
+    await userEvent.type(within(form).getByLabelText('Importe nuevo ($)'), '750');
+    const from = within(form).getByLabelText('Desde');
     await userEvent.clear(from);
     await userEvent.type(from, '2027-01');
-    await userEvent.type(screen.getByLabelText('Importe ($)'), '800');
-    const agreedOn = screen.getByLabelText('Fecha de la asamblea');
-    await userEvent.clear(agreedOn);
-    await userEvent.type(agreedOn, '2026-11-10');
-    await userEvent.type(screen.getByLabelText('Qué se acordó'), AGREEMENT);
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await userEvent.type(within(form).getByLabelText('Por qué se propone'), 'Subió la luz.');
+    await userEvent.click(within(form).getByRole('button', { name: 'Guardar borrador' }));
 
-    await vi.waitFor(() => expect(api.callsTo('POST /api/rates/changes')).toHaveLength(1));
-    expect(api.callsTo('POST /api/rates/changes')[0]?.body).toEqual({
-      rate: 'maintenanceFee',
-      from: '2027-01',
-      amount: 80000,
-      agreedOn: '2026-11-10',
-      agreement: AGREEMENT,
+    expect(
+      await screen.findByRole('heading', { name: /Cuota de mantenimiento a \$750/ }),
+    ).toBeInTheDocument();
+    expect(api.callsTo('POST /api/parameters/reforms')[0]?.body).toEqual({
+      parameter: 'maintenanceFee',
+      value: 75000,
+      appliesFrom: '2027-01',
+      title: 'Cuota de mantenimiento a $750.00 desde enero 2027',
+      reason: 'Subió la luz.',
     });
+    expect(screen.getByRole('region', { name: 'Qué cambia' })).toHaveTextContent(
+      '$700.00 → $750.00, desde enero 2027',
+    );
   });
 
-  it('asks for the amount and the agreement before sending, and shows the API’s refusal', async () => {
+  it('checks the value of a rule of the votes before sending it', async () => {
     const api = fakeApi({
       'POST /api/auth/refresh': sessionFor(owner501),
       'GET /api/rates': () => Response.json(rates(true)),
-      'POST /api/rates/changes': () => problem(409, 'RATE_CHANGE_TOO_EARLY'),
+      'GET /api/voting-rules': () => Response.json(votingRules()),
+      'GET /api/parameters/reforms': () => Response.json(noReforms(true)),
     });
     renderApp('/parameters');
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Programar cambio de basura' }),
+    await userEvent.click(await screen.findByRole('button', { name: /Proponer cambio/ }));
+    const form = await screen.findByRole('dialog');
+    await userEvent.selectOptions(
+      within(form).getByLabelText('Qué cambia'),
+      'Mayoría para aprobar',
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Guardar' }));
-    expect(await screen.findByText('Escribe un importe mayor que cero')).toBeInTheDocument();
-    expect(screen.getByText('Escribe qué se acordó')).toBeInTheDocument();
-    expect(api.callsTo('POST /api/rates/changes')).toHaveLength(0);
+    await userEvent.type(within(form).getByLabelText('Valor nuevo'), '11');
+    await userEvent.type(within(form).getByLabelText('Por qué se propone'), 'Más consenso.');
+    await userEvent.click(within(form).getByRole('button', { name: 'Guardar borrador' }));
 
-    await userEvent.type(screen.getByLabelText('Importe ($)'), '160');
-    await userEvent.type(screen.getByLabelText('Qué se acordó'), 'Asamblea');
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    expect(await screen.findByText(/Ese mes ya se abrió y cobró sus cuotas/)).toBeInTheDocument();
+    expect(await within(form).findByText('Entre 1 y 10')).toBeInTheDocument();
+    expect(api.callsTo('POST /api/parameters/reforms')).toHaveLength(0);
   });
 
-  it('shows a scheduled change with its agreement, and lets it be taken back', async () => {
+  it('links a change to the vote that approved it; only one from an assembly is taken back', async () => {
     const api = fakeApi({
       'POST /api/auth/refresh': sessionFor(owner501),
-      'GET /api/rates': () => Response.json(rates(true, [...unchanged(70000), january])),
+      'GET /api/rates': () => Response.json(rates(true, [...unchanged(70000), january, voted])),
+      'GET /api/voting-rules': () => Response.json(votingRules()),
+      'GET /api/parameters/reforms': () => Response.json(noReforms(true)),
       'DELETE /api/rates/changes/maintenanceFee/2027-01': () => new Response(null, { status: 204 }),
     });
     renderApp('/parameters');
 
     const scheduled = await screen.findByRole('list', { name: 'Cambios programados' });
-    expect(within(scheduled).getByText('Desde enero 2027: $800.00')).toBeInTheDocument();
-    expect(within(scheduled).getByText(/Asamblea de noviembre/)).toBeInTheDocument();
+    expect(
+      within(scheduled).getByRole('link', { name: /Votación «Cuota a \$850»/ }),
+    ).toHaveAttribute('href', `/parameters/reforms/${REFORM}`);
+    expect(within(scheduled).getAllByRole('button', { name: /^Quitar/ })).toHaveLength(1);
     await userEvent.click(within(scheduled).getByRole('button', { name: /^Quitar/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Sí, quitar' }));
 

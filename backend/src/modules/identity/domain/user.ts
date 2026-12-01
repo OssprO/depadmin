@@ -32,7 +32,7 @@ export function normalizeEmail(address: string): string {
  * has to pay and of the shift's tasks (ADR-0035). The security notices (a password or an
  * address changed) are not among them: they always go out.
  */
-export const EMAIL_TOPICS = ['NOTICES', 'PAYMENT_REMINDERS', 'SHIFT_REMINDERS'] as const;
+export const EMAIL_TOPICS = ['NOTICES', 'PAYMENT_REMINDERS', 'SHIFT_REMINDERS', 'VOTES'] as const;
 export type EmailTopic = (typeof EMAIL_TOPICS)[number];
 
 export interface UserProps {

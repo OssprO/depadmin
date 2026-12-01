@@ -117,6 +117,8 @@ model User {
   notices          Notice[]
   noticeReads      NoticeRead[]
   documentVersions DocumentVersion[]
+  reforms          Reform[]
+  reformVotes      ReformVote[]
 
   @@map("app_user")
 }
@@ -126,6 +128,7 @@ enum EmailTopic {
   NOTICES
   PAYMENT_REMINDERS
   SHIFT_REMINDERS
+  VOTES
 
   @@map("email_topic")
 }
@@ -214,6 +217,9 @@ model RateChange {
   /// initial values and the building's history.
   agreedOn      DateTime? @map("agreed_on") @db.Date
   agreement     String?
+  /// The reform whose vote approved it (ADR-0038); null before phase 27b. No foreign key:
+  /// settings sits below governance.
+  reformId      String?   @map("reform_id") @db.Uuid
 
   @@id([rate, effectiveFrom])
   @@map("rate_change")
@@ -499,9 +505,11 @@ enum DocumentKind {
   @@map("document_kind")
 }
 
-/// Where a version comes from. INITIAL: transcribed from paper by the superadmin.
+/// Where a version comes from. INITIAL: transcribed from paper by the superadmin; REFORM: a
+/// reform approved by vote (ADR-0038).
 enum DocumentVersionOrigin {
   INITIAL
+  REFORM
 
   @@map("document_version_origin")
 }
@@ -518,9 +526,102 @@ model DocumentVersion {
   origin        DocumentVersionOrigin
   recordedAt    DateTime              @map("recorded_at") @db.Timestamptz
   recordedBy    String                @map("recorded_by") @db.Uuid
+  /// The reform it came from; null for the initial version.
+  reformId      String?               @unique @map("reform_id") @db.Uuid
 
-  recorder User @relation(fields: [recordedBy], references: [id], onDelete: Restrict)
+  recorder User    @relation(fields: [recordedBy], references: [id], onDelete: Restrict)
+  reform   Reform? @relation(fields: [reformId], references: [id], onDelete: Restrict)
 
   @@id([document, number])
   @@map("document_version")
+}
+
+/// ADR-0038.
+enum ReformStatus {
+  DRAFT
+  VOTING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+  OUTDATED
+
+  @@map("reform_status")
+}
+
+/// What a reform changes: a document's text, or a parameter (a rate, a rule of the votes).
+enum ReformTarget {
+  DOCUMENT
+  PARAMETER
+
+  @@map("reform_target")
+}
+
+/// A proposed change, voted by the owners: one vote per depto, public. A new version of a
+/// document, or a parameter's new value from a month, which the shift administrator applies.
+model Reform {
+  id           String        @id @db.Uuid
+  target       ReformTarget  @default(DOCUMENT)
+  document     DocumentKind?
+  /// The version its text starts from.
+  baseVersion  Int?          @map("base_version")
+  title        String
+  reason       String
+  text         String?
+  /// A parameter: its name (a rate or a rule of the votes), its new value and its first month.
+  parameter    String?
+  value        Int?
+  appliesFrom  DateTime?     @map("applies_from") @db.Date
+  /// When the shift administrator applied it, and from which month.
+  appliedAt    DateTime?     @map("applied_at") @db.Timestamptz
+  appliedFrom  DateTime?     @map("applied_from") @db.Date
+  status       ReformStatus
+  proposedBy   String        @map("proposed_by") @db.Uuid
+  /// The depto that proposed it: the shift administrator's.
+  proposerUnit Int           @map("proposer_unit")
+  createdAt    DateTime      @map("created_at") @db.Timestamptz
+  publishedAt  DateTime?     @map("published_at") @db.Timestamptz
+  /// The last day to vote.
+  closesOn     DateTime?     @map("closes_on") @db.Date
+  /// In favor needed, as in force when it was published.
+  majority     Int?
+  decidedAt    DateTime?     @map("decided_at") @db.Timestamptz
+  /// The building's day it was decided: the agreement's date when a change is applied.
+  decidedOn    DateTime?     @map("decided_on") @db.Date
+
+  proposer User             @relation(fields: [proposedBy], references: [id], onDelete: Restrict)
+  votes    ReformVote[]
+  version  DocumentVersion?
+
+  @@index([document, status])
+  @@map("reform")
+}
+
+/// A depto's vote, by its owner. One per depto and reform, and never changed.
+model ReformVote {
+  reformId String   @map("reform_id") @db.Uuid
+  unit     Int
+  userId   String   @map("user_id") @db.Uuid
+  inFavor  Boolean  @map("in_favor")
+  votedAt  DateTime @map("voted_at") @db.Timestamptz
+
+  reform Reform @relation(fields: [reformId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([reformId, unit])
+  @@map("reform_vote")
+}
+
+/// A rule of the votes changed by vote (ADR-0038): the deptos in favor needed, or the days to
+/// vote, from a month. Until a first change, the rules are 6 of 10 deptos and 15 days.
+model VotingRuleChange {
+  /// votingMajority or votingDays.
+  rule          String
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  value         Int
+  agreedOn      DateTime @map("agreed_on") @db.Date
+  agreement     String
+  reformId      String   @map("reform_id") @db.Uuid
+
+  @@id([rule, effectiveFrom])
+  @@map("voting_rule_change")
 }

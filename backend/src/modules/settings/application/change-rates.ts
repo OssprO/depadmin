@@ -6,9 +6,7 @@ import {
   CLOCK,
   type Clock,
   ConflictError,
-  creationOf,
   LocalDate,
-  type Money,
   MONTH_LEDGER,
   type MonthLedger,
   removalOf,
@@ -16,18 +14,16 @@ import {
   type ShiftRoster,
   UNIT_OF_WORK,
   type UnitOfWork,
-  ValidationError,
   WriteAccessPolicy,
   type YearMonth,
 } from '../../../shared-kernel/index.js';
 import {
   RATE_SETTINGS_REPOSITORY,
-  rateAgreement,
   type RateName,
   type RateSettings,
   type RateSettingsRepository,
 } from '../domain/index.js';
-import { RATE_CHANGE_AUDIT, RateAuditAction, type RateChangeEntry } from './rate-audit.js';
+import { RATE_CHANGE_AUDIT, RateAuditAction } from './rate-audit.js';
 
 /**
  * The first month a change can apply from: the current one if it has not opened yet, else
@@ -48,20 +44,10 @@ export function requireSettings(settings: RateSettings | null): RateSettings {
   return settings;
 }
 
-export interface ChangeRateCommand {
-  readonly rate: RateName;
-  /** The first month charged with the new amount. */
-  readonly from: YearMonth;
-  readonly amount: Money;
-  /** The assembly that agreed it: when, and what was agreed. */
-  readonly agreedOn: LocalDate;
-  readonly agreement: string;
-}
-
 /**
- * Who changes the rates, and from when (ADR-0031). The building decides its rates by vote;
- * the shift administrator records what was agreed, and the superadmin, an auxiliary, does
- * not. From phase 27 the vote happens in the app and applies the change itself.
+ * Who changes the rates, and from when (ADR-0031). The building decides its rates by vote
+ * (ADR-0038); the shift administrator applies what was approved, and the superadmin, an
+ * auxiliary, does not.
  */
 abstract class RateDecision {
   protected readonly policy = new WriteAccessPolicy();
@@ -95,46 +81,10 @@ abstract class RateDecision {
   }
 }
 
-/** A new value of one rate, from a month that has not opened yet, audited. */
-@Injectable()
-export class ChangeRate extends RateDecision {
-  constructor(
-    @Inject(RATE_SETTINGS_REPOSITORY) settings: RateSettingsRepository,
-    @Inject(UNIT_OF_WORK) unitOfWork: UnitOfWork,
-    @Inject(AUDIT_TRAIL) audit: AuditTrail,
-    @Inject(CLOCK) clock: Clock,
-    @Inject(MONTH_LEDGER) ledger: MonthLedger,
-    @Inject(SHIFT_ROSTER) roster: ShiftRoster,
-  ) {
-    super(settings, unitOfWork, audit, clock, ledger, roster);
-  }
-
-  async execute(actor: Actor, command: ChangeRateCommand): Promise<RateChangeEntry> {
-    const today = await this.governing(actor);
-    if (command.agreedOn.isAfter(today)) {
-      throw new ValidationError('RATE_AGREEMENT_INVALID', 'The agreement cannot be in the future');
-    }
-    const entry: RateChangeEntry = {
-      rate: command.rate,
-      effectiveFrom: LocalDate.firstOf(command.from),
-      amount: command.amount,
-      agreement: rateAgreement(command.agreedOn, command.agreement),
-    };
-    return this.unitOfWork.run(async () => {
-      await this.settings.lock();
-      await this.assertNotOpened(command.from, today);
-      const settings = requireSettings(await this.settings.load());
-      await this.settings.save(settings.change(entry.rate, entry));
-      await this.audit.record(
-        actor,
-        creationOf(RATE_CHANGE_AUDIT, RateAuditAction.SCHEDULED, entry),
-      );
-      return entry;
-    });
-  }
-}
-
-/** Takes back a change whose month has not opened yet, e.g. one captured by mistake. */
+/**
+ * Takes back a change agreed in an assembly before phase 27b whose month has not opened, e.g.
+ * one captured by mistake. A change approved by vote is taken back from its reform.
+ */
 @Injectable()
 export class WithdrawRateChange extends RateDecision {
   constructor(
@@ -157,6 +107,12 @@ export class WithdrawRateChange extends RateDecision {
       const withdrawn = settings.withdraw(rate, effectiveFrom);
       await this.assertNotOpened(from, today);
       const change = settings.historyOf(rate).find((c) => c.effectiveFrom.equals(effectiveFrom))!;
+      if (change.reformId) {
+        throw new ConflictError(
+          'RATE_CHANGE_VOTED',
+          `The change of ${rate} from ${from} was approved by vote; take it back from its reform`,
+        );
+      }
       await this.settings.save(withdrawn);
       await this.audit.record(
         actor,

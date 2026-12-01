@@ -24,8 +24,11 @@ export type DocumentParameter = keyof typeof DOCUMENT_PARAMETERS;
 
 const PARAMETER = /\{\{\s*([^{}]*?)\s*\}\}/g;
 
-/** - `INITIAL`: transcribed from paper by the superadmin. Reforms come with phase 27. */
-export type VersionOrigin = 'INITIAL';
+/**
+ * - `INITIAL`: transcribed from paper by the superadmin.
+ * - `REFORM`: a reform the owners approved by vote (ADR-0038).
+ */
+export type VersionOrigin = 'INITIAL' | 'REFORM';
 
 export interface VersionContent {
   readonly text: string;
@@ -41,22 +44,27 @@ export interface DocumentVersion extends VersionContent {
   readonly origin: VersionOrigin;
   readonly recordedAt: Instant;
   readonly recordedBy: string;
+  /** The reform it came from; null for the initial version. */
+  readonly reformId: string | null;
 }
 
-/** The content as it is kept: trimmed, with Unix line ends and its parameters checked. */
-function checked(content: VersionContent, today: LocalDate): VersionContent {
-  const text = content.text.replace(/\r\n?/g, '\n').trim();
-  const reason = content.reason.trim();
+/** What an approved reform brings to its document. */
+export interface AdoptedReform {
+  readonly id: string;
+  readonly kind: DocumentKind;
+  readonly baseVersion: number;
+  readonly title: string;
+  readonly text: string;
+  readonly proposedBy: string;
+}
+
+/** A document's text as it is kept: trimmed, with Unix line ends and its parameters checked. */
+export function checkedText(raw: string): string {
+  const text = raw.replace(/\r\n?/g, '\n').trim();
   if (text === '' || text.length > DOCUMENT_TEXT_MAX_LENGTH) {
     throw new ValidationError(
       'DOCUMENT_TEXT_INVALID',
       `The text must have 1 to ${DOCUMENT_TEXT_MAX_LENGTH} characters`,
-    );
-  }
-  if (reason === '' || reason.length > DOCUMENT_REASON_MAX_LENGTH) {
-    throw new ValidationError(
-      'DOCUMENT_REASON_INVALID',
-      `The reason must have 1 to ${DOCUMENT_REASON_MAX_LENGTH} characters`,
     );
   }
   const unknown = [...text.matchAll(PARAMETER)]
@@ -68,6 +76,25 @@ function checked(content: VersionContent, today: LocalDate): VersionContent {
       `Unknown parameters: ${[...new Set(unknown)].join(', ')}`,
     );
   }
+  return text;
+}
+
+/** Where a version comes from, or why a reform is proposed: 1 to 300 characters. */
+export function checkedReason(raw: string): string {
+  const reason = raw.trim();
+  if (reason === '' || reason.length > DOCUMENT_REASON_MAX_LENGTH) {
+    throw new ValidationError(
+      'DOCUMENT_REASON_INVALID',
+      `The reason must have 1 to ${DOCUMENT_REASON_MAX_LENGTH} characters`,
+    );
+  }
+  return reason;
+}
+
+/** The content as it is kept, in force no later than today. */
+function checkedContent(content: VersionContent, today: LocalDate): VersionContent {
+  const text = checkedText(content.text);
+  const reason = checkedReason(content.reason);
   if (content.effectiveFrom.isAfter(today)) {
     throw new ValidationError(
       'DOCUMENT_DATE_IN_FUTURE',
@@ -148,10 +175,36 @@ export class GoverningDocument {
       kind: this.kind,
       number: 1,
       origin: 'INITIAL',
-      ...checked(content, today),
+      ...checkedContent(content, today),
       recordedAt: now,
       recordedBy,
+      reformId: null,
     };
     return { version, before: this.list[0] ?? null };
+  }
+
+  /**
+   * An approved reform becomes the next version, in force from the day it was approved. It
+   * must start from the version in force: another reform approved first makes it outdated.
+   */
+  adopt(reform: AdoptedReform, today: LocalDate, now: Instant): DocumentVersion {
+    const current = this.current;
+    if (!current || current.number !== reform.baseVersion) {
+      throw new ConflictError(
+        'REFORM_OUTDATED',
+        `Reform ${reform.id} starts from version ${reform.baseVersion} of ${this.kind}, which is no longer in force`,
+      );
+    }
+    return {
+      kind: this.kind,
+      number: current.number + 1,
+      origin: 'REFORM',
+      text: reform.text,
+      effectiveFrom: today,
+      reason: `Reforma «${reform.title}», aprobada por votación`,
+      recordedAt: now,
+      recordedBy: reform.proposedBy,
+      reformId: reform.id,
+    };
   }
 }

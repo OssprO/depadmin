@@ -100,6 +100,10 @@ const DocumentPage = lazyRouteComponent(
   () => import('@/features/governance/routes/DocumentPage'),
   'DocumentPage',
 );
+const ReformPage = lazyRouteComponent(
+  () => import('@/features/governance/routes/ReformPage'),
+  'ReformPage',
+);
 const OpeningBalancesPage = lazyRouteComponent(
   () => import('@/features/admin/routes/OpeningBalancesPage'),
   'OpeningBalancesPage',
@@ -347,6 +351,33 @@ const documentRoute = createRoute({
   },
 });
 
+/** A reform and its vote (ADR-0038): public once published, a draft only to its proposer. */
+const reformRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/rules/$slug/reforms/$id',
+  params: {
+    parse: ({ slug, id }) => {
+      if (!isDocumentSlug(slug)) throw notFound();
+      return { slug, id };
+    },
+    stringify: ({ slug, id }) => ({ slug, id }),
+  },
+  component: function ReformRoute() {
+    const { slug, id } = reformRoute.useParams();
+    return <ReformPage key={id} slug={slug} id={id} />;
+  },
+});
+
+/** A parameter's reform: a rate or a rule of the votes, voted and then applied (ADR-0038). */
+const parameterReformRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/parameters/reforms/$id',
+  component: function ParameterReformRoute() {
+    const { id } = parameterReformRoute.useParams();
+    return <ReformPage key={id} id={id} />;
+  },
+});
+
 const moreRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/more',
@@ -467,6 +498,8 @@ const routeTree = rootRoute.addChildren([
     noticesRoute,
     rulesRoute,
     documentRoute,
+    reformRoute,
+    parameterReformRoute,
     moreRoute,
     shiftsRoute,
     auditRoute,

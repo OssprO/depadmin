@@ -46,6 +46,7 @@ const TOPIC_TEXT: Record<EmailTopic, string> = {
   NOTICES: 'los avisos',
   PAYMENT_REMINDERS: 'los recordatorios de pago',
   SHIFT_REMINDERS: 'los recordatorios del turno',
+  VOTES: 'las votaciones',
 };
 
 interface Content {

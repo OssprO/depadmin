@@ -295,6 +295,39 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
   {
+    slug: 'vote',
+    title: 'Votar una reforma',
+    summary: 'Cómo cambian el reglamento, la ley de acuerdos y los parámetros',
+    intro:
+      'El reglamento y la ley de acuerdos cambian por votación. Quien lleva la administración del mes propone el cambio, y cada depto vota una vez, con la cuenta de su dueño.',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'Cuando hay una reforma por votar, aparece en «Pendientes», en Inicio, y te llega un correo. Tócala para verla.',
+          },
+          {
+            text: 'Arriba dice hasta cuándo se vota. En «Cambios contra la versión» ves lo que cambia: lo agregado subrayado y lo quitado tachado. En «Votos», cómo votó cada depto.',
+          },
+          {
+            text: 'Toca «A favor» o «En contra», y confírmalo. Votar es firmar: tu voto no se puede cambiar, y lo ven todos los vecinos.',
+          },
+          {
+            text: 'Si llevas la administración del mes, en el documento toca «Proponer reforma», escribe el texto como quedaría y guárdalo. Es un borrador: solo tú lo ves. Cuando esté listo, toca «Publicar».',
+          },
+          {
+            text: 'La cuota, las tarifas, la mayoría y el plazo también se votan: en «Más» → «Parámetros», quien lleva la administración toca «Proponer cambio» y elige desde qué mes aplicaría. Si se aprueba, aparece en sus «Pendientes»: toca «Aplicar» y elige ese mes o uno posterior.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      'Se aprueba con 6 de los 10 deptos a favor, y se vota durante 15 días. Un depto inactivo no vota y cuenta como no aprobado.',
+      'Si se aprueba otra reforma del mismo documento antes, la tuya queda desactualizada: tócala, «Actualizar a la versión vigente», revisa el texto y publícala otra vez. Sus votos empiezan de cero.',
+      'Para no recibir los correos de las votaciones, apaga «Votaciones» en «Mi cuenta».',
+    ],
+  },
+  {
     slug: 'shift',
     title: 'Cuando te toca el turno',
     summary: 'Anotar los pagos, la basura y la limpieza',

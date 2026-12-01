@@ -22,6 +22,7 @@ describe('ReactPdfDocumentRenderer', () => {
         reason: 'Rol de administración 2026-2028',
         recordedAt: Instant.ofEpochMillis(0),
         recordedBy: 'u-admin',
+        reformId: null,
       },
       validUntil: null,
       parameters: {

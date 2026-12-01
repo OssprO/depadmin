@@ -19,6 +19,10 @@ const EMAIL_TOPIC_LABELS: Record<EmailTopic, { label: string; description: strin
     label: 'Recordatorios del turno',
     description: 'Cuando empieza o termina tu turno y cuando falta cerrar un mes.',
   },
+  VOTES: {
+    label: 'Votaciones',
+    description: 'Cuando hay una reforma por votar y cuando se decide.',
+  },
 };
 
 /**
