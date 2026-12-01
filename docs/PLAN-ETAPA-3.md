@@ -28,7 +28,7 @@ El modo de trabajo no cambia: una fase por PR, con el porqué de cada decisión,
 | 23   | Recibos de pago y estado de cuenta en PDF; exportar a CSV          | Auditoría     | Lo que más pediría un vecino: su recibo; reutiliza el `REPORT_RENDERER`                                                |
 | 24   | Correo y recuperación de contraseña                                | Ambos         | Reemplaza a la 17; base de los avisos, las votaciones y las alertas                                                    |
 | 25   | Avisos y recordatorios (en la app y por correo; push después)      | Administrador | Necesita el correo (24)                                                                                                |
-| 16   | Comprobantes adjuntos y archivo de documentos                      | Administrador | Necesita los respaldos fuera del VPS (20), porque agrega archivos que el `pg_dump` no guarda                           |
+| 16   | Comprobantes adjuntos en el libro                                  | Administrador | Necesita los respaldos fuera del VPS (20), porque agrega archivos que el `pg_dump` no guarda                           |
 | 26   | Reglamento y ley de acuerdos, con sus versiones                    | Administrador | La base de las reformas: primero el texto vigente                                                                      |
 | 27   | Reformas y votaciones                                              | Administrador | Necesita el reglamento (26), los parámetros (21), los avisos (25) y la sección Pendientes                              |
 | 28   | Reporte anual con gráficas                                         | Administrador | Independiente; va después de lo que cambia la operación diaria                                                         |
@@ -36,6 +36,8 @@ El modo de trabajo no cambia: una fase por PR, con el porqué de cada decisión,
 | 30   | Calendario del libro y paletas por fecha                           | Administrador | Mejoras visuales, al final                                                                                             |
 
 Las fases 22 y 23 no dependen entre sí, y tampoco 28, 29 y 30: se pueden reordenar. La 25 depende de la 24; la 16, de la 20; la 27, de la 21, la 25 y la 26.
+
+La fase 39 de `PLAN-ETAPA-4.md` (balance de varios meses en un solo PDF) se adelanta antes de la 26: el administrador la necesita para compartir el balance de su administración mientras los dueños reciben el acceso.
 
 ---
 
@@ -216,14 +218,20 @@ Idea del administrador. En capas: la que siempre funciona primero.
 
 **Conceptos:** notificaciones en capas, jobs programados, preferencias de usuario, _service workers_.
 
-### Fase 16: Comprobantes adjuntos y archivo de documentos
+### Fase 16: Comprobantes adjuntos en el libro
 
-**16a hecha (ADR-0036).** Se divide en dos PR: 16a, los comprobantes del libro con todo lo necesario para guardar, revisar, servir y respaldar archivos; 16b, la sección _Documentos_. Lo que cambió del plan, decidido con el administrador:
+**Hecha (ADR-0036):** los comprobantes del libro, con todo lo necesario para guardar, revisar, servir y respaldar archivos. Lo que cambió del plan, decidido con el administrador:
 
 - **La API envía el archivo,** sin `X-Accel-Redirect`: los archivos son chicos, y así el camino es igual en desarrollo, en pruebas y en producción. Se puede agregar después sin cambiar la app.
 - **Los usuarios de solo lectura también ven los comprobantes,** como el resto del libro.
 - **Límites:** 10 MB por archivo, 5 por movimiento y 2 GB en total (`FILES_MAX_TOTAL_MB`).
 - **Al agregar un movimiento también se eligen sus comprobantes,** y se suben al guardar; si uno falla, se reintenta sin duplicar el movimiento.
+- **La sección _Documentos_ se descartó** (iba a ser una segunda parte, la 16b). Lo que iba a guardar ya está en la app por otro camino:
+  - **Los balances:** el PDF de cada mes del historial reproduce su hoja de papel (fase 12, ADR-0023), y cualquier usuario lo descarga.
+  - **El reglamento:** la fase 26 lo publica como texto, con sus versiones. El escaneo puede quedar como constancia de su versión inicial.
+  - **El rol de administración:** _Turnos_ lo calcula, y la fase 29 lo amplía.
+
+  Las fotos y los PDF de papel se guardan fuera de la app. Si aparece un documento que la app no genera (un contrato, una póliza, un acta), se diseña con ese caso.
 
 Viene de la Etapa 2, ampliada con los comprobantes del libro. **Va después de la fase 20:** agrega archivos que el `pg_dump` no guarda, así que los respaldos fuera del VPS tienen que existir antes.
 
@@ -231,7 +239,6 @@ Viene de la Etapa 2, ampliada con los comprobantes del libro. **Va después de l
   - Uno o varios archivos por movimiento, sobre todo en otros egresos (facturas, tickets, notas).
   - Los agrega quien puede escribir ese mes; un mes cerrado congela también sus adjuntos.
   - En el celular se toma la foto directo con la cámara.
-- **Archivo de documentos:** una sección _Documentos_ con los PDF y fotos originales de los balances (cada mes del historial enlaza a su hoja), el reglamento escaneado y el rol de administración. El superadmin sube, renombra y borra; todos ven y descargan.
 - **Cómo se sirven los archivos.** No es una CDN pública: cada descarga pide sesión.
   - Se guardan en un volumen de Docker propio (`files-data`), fuera de la base y fuera de lo que el nginx publica. Solo la API escribe en él.
   - Para descargar, la API revisa la sesión y responde con `X-Accel-Redirect` a una ubicación `internal` del nginx de `web`, que tiene el volumen montado como solo lectura y envía el archivo. Así la API decide quién descarga, y el nginx hace el trabajo pesado.
@@ -262,6 +269,7 @@ Primera mitad de la idea de gobernanza: el texto vigente, publicado y con su his
 - **Versiones:**
   - Cada documento es una serie de versiones que no se modifican, cada una con su fecha de vigencia y su motivo.
   - La vigente es la última aprobada. La primera la captura el superadmin (transcrita del papel), y queda como «versión inicial».
+  - **El papel de la versión inicial:** el reglamento escaneado puede ligarse a ella como constancia de dónde salió el texto, con el `FILE_STORE` de la fase 16, como un comprobante respalda un movimiento. Se decide al diseñar la fase.
 - **Lectura:**
   - Una sección _Reglamento_ con los artículos y un índice para saltar entre ellos.
   - Se puede ver cualquier versión anterior y **comparar dos versiones**, con lo agregado y lo quitado marcado, palabra por palabra.

@@ -6,10 +6,10 @@
 
 La fase 16 (`docs/PLAN-ETAPA-3.md`) trae los archivos: los comprobantes de los movimientos del libro y un archivo de documentos. Esperaba los respaldos fuera del VPS (fase 20, ADR-0030), porque agrega archivos que el `pg_dump` no guarda.
 
-Se divide en dos PR:
+Se planeó en dos PR:
 
 - **16a,** este ADR: guardar, revisar, servir y respaldar archivos, y los comprobantes del libro.
-- **16b:** la sección _Documentos_, con las hojas de papel del historial, el reglamento escaneado y el rol de administración.
+- **16b:** la sección _Documentos_, con las hojas de papel del historial, el reglamento escaneado y el rol de administración. **Se descartó después** (1 de diciembre de 2026). El PDF de cada mes del historial ya reproduce su hoja (ADR-0023), la fase 26 publica el reglamento y _Turnos_ calcula el rol.
 
 Se decidió con el administrador, antes de implementar:
 
@@ -88,4 +88,4 @@ Se decidió con el administrador, antes de implementar:
 - **`sharp` es una dependencia nativa.** Corre en la laptop del administrador (sin AVX2) y en la imagen `bookworm-slim`. Si una actualización la rompe en una CPU vieja, se verá como «illegal instruction».
 - **Los usuarios de solo lectura ven los comprobantes.** Una factura con datos de otra persona se ve tanto como el movimiento al que respalda.
 - **Borrar un movimiento no quita sus comprobantes:** el borrado es lógico, y sus archivos se quedan con él, como su registro en la bitácora. Ocupan disco mientras tanto.
-- **La 16b usará el mismo `FILE_STORE`** para los documentos del edificio.
+- **Otro módulo que necesite archivos usa el mismo `FILE_STORE`.** Por ejemplo, la fase 26 podría ligar el reglamento escaneado a su versión inicial.
