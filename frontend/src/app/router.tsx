@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-router';
 import { auditFiltersFrom } from '@/features/audit/filters';
 import { movementFiltersFrom } from '@/features/book/movement-filters';
+import { isDocumentSlug } from '@/features/governance/labels';
 import { LoginPage } from '@/features/auth/routes/LoginPage';
 import { HomePage } from '@/features/dashboard/routes/HomePage';
 import { HelpLayout } from '@/features/help/components/HelpLayout';
@@ -90,6 +91,14 @@ const MorePage = lazyRouteComponent(() => import('@/features/more/routes/MorePag
 const NoticesPage = lazyRouteComponent(
   () => import('@/features/notices/routes/NoticesPage'),
   'NoticesPage',
+);
+const RulesPage = lazyRouteComponent(
+  () => import('@/features/governance/routes/RulesPage'),
+  'RulesPage',
+);
+const DocumentPage = lazyRouteComponent(
+  () => import('@/features/governance/routes/DocumentPage'),
+  'DocumentPage',
 );
 const OpeningBalancesPage = lazyRouteComponent(
   () => import('@/features/admin/routes/OpeningBalancesPage'),
@@ -316,6 +325,28 @@ const noticesRoute = createRoute({
   component: NoticesPage,
 });
 
+/** The house rules and the agreements (ADR-0037): everyone with a session reads them. */
+const rulesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/rules',
+  component: RulesPage,
+});
+
+const documentRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/rules/$slug',
+  params: {
+    parse: ({ slug }) => {
+      if (!isDocumentSlug(slug)) throw notFound();
+      return { slug };
+    },
+    stringify: ({ slug }) => ({ slug }),
+  },
+  component: function DocumentRoute() {
+    return <DocumentPage slug={documentRoute.useParams().slug} />;
+  },
+});
+
 const moreRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/more',
@@ -434,6 +465,8 @@ const routeTree = rootRoute.addChildren([
     accountsRoute,
     accountStatementRoute,
     noticesRoute,
+    rulesRoute,
+    documentRoute,
     moreRoute,
     shiftsRoute,
     auditRoute,

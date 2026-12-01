@@ -20,6 +20,8 @@ describe('parentOf', () => {
     expect(parentOf('/parameters', '2026-10')).toBe('/more');
     expect(parentOf('/notices', '2026-10')).toBe('/more');
     expect(parentOf('/tools/cash', '2026-10')).toBe('/tools');
+    expect(parentOf('/rules', '2026-10')).toBe('/more');
+    expect(parentOf('/rules/agreements', '2026-10')).toBe('/rules');
     expect(parentOf('/elsewhere', '2026-10')).toBe('/');
   });
 });

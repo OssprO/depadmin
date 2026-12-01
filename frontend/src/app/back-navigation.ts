@@ -9,12 +9,17 @@ export function parentOf(pathname: string, currentMonth: string): string | null 
   if (path === `/book/${currentMonth}`) return null;
   if (path.startsWith('/book/')) return '/history';
   if (path === '/history') return '/book';
-  if (['/notices', '/accounts', '/account', '/admin', '/tools', '/parameters'].includes(path)) {
+  if (
+    ['/notices', '/accounts', '/account', '/admin', '/tools', '/parameters', '/rules'].includes(
+      path,
+    )
+  ) {
     return '/more';
   }
   if (path.startsWith('/accounts/')) return '/accounts';
   if (path.startsWith('/account/')) return '/account';
   if (path.startsWith('/admin/')) return '/admin';
   if (path.startsWith('/tools/')) return '/tools';
+  if (path.startsWith('/rules/')) return '/rules';
   return '/';
 }

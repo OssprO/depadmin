@@ -3,6 +3,7 @@ import {
   MegaphoneIcon,
   QuestionIcon,
   ReceiptIcon,
+  ScrollIcon,
   SlidersHorizontalIcon,
   ToolboxIcon,
   UserCircleIcon,
@@ -48,6 +49,12 @@ export function MorePage() {
           icon={<SlidersHorizontalIcon />}
           title="Parámetros"
           description="Cuota y tarifas que acordó el edificio"
+        />
+        <MenuEntry
+          to="/rules"
+          icon={<ScrollIcon />}
+          title="Reglamento"
+          description="Reglamento interno y ley de acuerdos"
         />
         <MenuEntry
           to="/tools"

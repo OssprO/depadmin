@@ -44,6 +44,16 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
       'avisos',
       (p) => expect(p.getByRole('heading', { name: 'Vigentes' })).toBeVisible(),
     ],
+    [
+      '/rules',
+      'reglamento',
+      (p) => expect(p.getByRole('heading', { name: 'Reglamento' })).toBeVisible(),
+    ],
+    [
+      '/rules/house-rules',
+      'reglamento interno',
+      (p) => expect(p.getByText(/Todavía no está en la app|Vigente desde/)).toBeVisible(),
+    ],
     ['/accounts', 'cuentas', (p) => expect(p.getByText('Depto 101')).toBeVisible()],
     [
       '/accounts/101',

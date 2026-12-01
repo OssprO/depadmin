@@ -89,6 +89,7 @@ describe('navigation and session', () => {
       'Bitácora',
       'Estados de cuenta',
       'Parámetros',
+      'Reglamento',
       'Herramientas',
       'Administración',
       'Mi cuenta',
