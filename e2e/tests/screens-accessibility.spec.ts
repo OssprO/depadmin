@@ -141,4 +141,18 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
   await page.getByRole('button', { name: /Agregar/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectAccessible(page, 'agregar movimiento');
+  await page.keyboard.press('Escape');
+
+  // Last month's book as a calendar (books.spec recorded its rows), with a day tapped, in
+  // both themes: the marks and the tapped day have colors of their own.
+  await page.getByRole('link', { name: 'Mes anterior' }).click();
+  await page.getByRole('button', { name: 'Calendario' }).click();
+  const calendar = page.getByRole('region', { name: 'Calendario del mes' });
+  await calendar.getByRole('table').getByRole('button').first().click();
+  await expect(calendar.getByRole('button', { pressed: true })).toBeVisible();
+  await expectAccessible(page, 'calendario del libro');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expectAccessible(page, 'calendario del libro (oscuro)');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.getByRole('button', { name: 'Calendario' }).click();
 });

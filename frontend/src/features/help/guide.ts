@@ -197,6 +197,11 @@ export const GUIDE: readonly GuideTopic[] = [
             alt: 'La lista de movimientos del mes, agrupados por día.',
           },
           {
+            text: 'Toca «Calendario» para ver el mes como calendario: los días con una barra verde tuvieron entradas, y los de barra rayada, salidas. Toca un día para ver solo sus movimientos, y «Ver todo el mes» para volver a verlos todos.',
+            shot: 'book-calendar',
+            alt: 'El calendario del mes en el libro, con las barras de entradas y salidas en los días con movimientos.',
+          },
+          {
             text: 'Para ver otro mes, usa las flechas junto al nombre del mes, o toca «Todos los meses».',
             shot: 'all-months',
             alt: 'La lista de todos los meses, cada uno con su saldo.',

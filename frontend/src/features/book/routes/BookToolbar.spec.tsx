@@ -99,4 +99,58 @@ describe('the book’s rows: search, filters and order', () => {
     await screen.findByText('4 movimientos');
     expect(titles()[0]).toBe('Recibo del agua');
   });
+
+  it('shows the month as a calendar, and a tapped day narrows the rows to it', async () => {
+    api();
+    const { router } = renderApp('/book/2026-10?depto=401');
+    await screen.findByText('1 de 4 movimientos');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Calendario' }));
+    const calendar = screen.getByRole('region', { name: 'Calendario del mes' });
+    const grid = within(calendar).getByRole('table', { name: 'octubre 2026' });
+    // The marks follow the other filters: only 401's payment, on the 3rd, money in.
+    const third = within(grid).getByRole('button', {
+      name: 'sábado, 3 de octubre: 1 movimiento, con entradas',
+    });
+    expect(within(grid).getAllByRole('button')).toHaveLength(1);
+    expect(third.querySelector('[data-mark="in"]')).not.toBeNull();
+    expect(third.querySelector('[data-mark="out"]')).toBeNull();
+
+    await userEvent.selectOptions(screen.getByLabelText('Filtrar por depto'), 'Depto: todos');
+    expect(
+      within(grid).getByRole('button', {
+        name: 'domingo, 4 de octubre: 2 movimientos, con salidas',
+      }),
+    ).toBeInTheDocument();
+    await userEvent.click(within(grid).getByRole('button', { name: /^domingo, 4 de octubre/ }));
+    expect(router.state.location.search).toEqual({ dia: 4 });
+    expect(await screen.findByText('2 de 4 movimientos')).toBeInTheDocument();
+    expect(within(grid).getByRole('button', { name: /^domingo, 4 de octubre/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // The day stays with its month: another month starts whole.
+    await userEvent.click(screen.getByRole('link', { name: 'Mes anterior' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/book/2026-09'));
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it('shows the whole month again, and remembers the calendar on this phone', async () => {
+    api();
+    const first = renderApp('/book/2026-10?dia=9');
+    expect(await screen.findByText('1 de 4 movimientos')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Calendario' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver todo el mes' }));
+    expect(await screen.findByText('4 movimientos')).toBeInTheDocument();
+    first.unmount();
+
+    api();
+    const second = renderApp('/book/2026-10?dia=9');
+    expect(await screen.findByRole('region', { name: 'Calendario del mes' })).toBeInTheDocument();
+    // Hiding the calendar shows the whole month: the day was picked in it.
+    await userEvent.click(screen.getByRole('button', { name: 'Calendario' }));
+    expect(screen.queryByRole('region', { name: 'Calendario del mes' })).not.toBeInTheDocument();
+    expect(second.router.state.location.search).toEqual({});
+  });
 });

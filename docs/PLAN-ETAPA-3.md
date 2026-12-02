@@ -375,6 +375,10 @@ Ampliada con dos ideas del administrador que llegaron con `PLAN-ETAPA-4.md` (sec
 
 ### Fase 30: Calendario del libro y paletas por fecha
 
+**Se divide en dos PRs**, decidido con el administrador: la 30a (el calendario del libro) y la 30b (las paletas por fecha, con un catálogo incluido en la app que programa el superadmin).
+
+**30a hecha.** Un botón «Calendario» en la barra de filtros del libro muestra el mes sobre la lista; el teléfono recuerda la vista, como el orden. Cada día con movimientos lleva una barra lisa (entradas) o rayada (salidas), que siguen los filtros de depto, tipo y texto. Tocar un día filtra la lista con `dia`, que va en la dirección como los otros filtros y no pasa a otro mes. La cuadrícula (`MonthGrid`) es la misma del calendario de actividades de la fase 29.
+
 - **Vista calendario del libro:** el mes como cuadrícula de días, con una marca de ingreso o egreso los días que tuvieron movimientos. Al tocar un día se ven sus movimientos (con los filtros de la fase 22).
 - **Paletas por fecha:**
   - El superadmin elige una paleta y un rango de fechas (por ejemplo, la navideña del 1 al 31 de diciembre).

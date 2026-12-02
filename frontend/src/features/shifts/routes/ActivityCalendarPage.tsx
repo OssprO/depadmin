@@ -10,22 +10,13 @@ import {
 } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { MonthGrid } from '@/components/MonthGrid';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { addMonths, dayOfWeek, formatLocalDate, formatMonth } from '@/lib/format';
+import { addMonths, formatLocalDate, formatMonth } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { activityCalendarQueryOptions } from '../api';
 import { describeEvent } from '../labels';
-
-const WEEKDAYS = [
-  ['L', 'lunes'],
-  ['M', 'martes'],
-  ['M', 'miércoles'],
-  ['J', 'jueves'],
-  ['V', 'viernes'],
-  ['S', 'sábado'],
-  ['D', 'domingo'],
-] as const;
 
 /** Each kind of event: its mark in the grid and its name in the legend. */
 const KINDS: Record<ActivityEventKind, { icon: ReactNode; label: string }> = {
@@ -41,80 +32,40 @@ const needsAttention = (event: ActivityEvent) =>
   (event.kind === 'GARBAGE' && event.status === 'PENDING') ||
   (event.kind === 'CLOSE_DEADLINE' && event.months.some(({ closed }) => !closed));
 
-/** The month as weeks of seven days, Monday first; null where the month has no day. */
-function weeksOf(days: ActivityCalendar['days']) {
-  const cells: (ActivityCalendar['days'][number] | null)[] = [
-    ...Array.from({ length: dayOfWeek(days[0]!.date) - 1 }, () => null),
-    ...days,
-  ];
-  while (cells.length % 7 !== 0) cells.push(null);
-  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7));
-}
-
 function Grid({ calendar }: { calendar: ActivityCalendar }) {
+  const events = new Map(calendar.days.map((day) => [day.date, day.events]));
   return (
-    <table className="w-full table-fixed border-collapse text-center">
-      <caption className="sr-only">{formatMonth(calendar.month)}</caption>
-      <thead>
-        <tr>
-          {WEEKDAYS.map(([short, long]) => (
-            <th key={long} scope="col" className="pb-1 text-xs font-medium text-muted-foreground">
-              <abbr title={long} className="no-underline">
-                {short}
-              </abbr>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {weeksOf(calendar.days).map((week, index) => (
-          <tr key={index}>
-            {week.map((day, column) => {
-              if (!day) return <td key={column} />;
-              const kinds = [...new Set(day.events.map((event) => event.kind))];
-              const isToday = day.date === calendar.today;
-              return (
-                <td
-                  key={day.date}
-                  aria-current={isToday ? 'date' : undefined}
+    <MonthGrid month={calendar.month} caption={formatMonth(calendar.month)} today={calendar.today}>
+      {(date, isToday) => {
+        const day = events.get(date) ?? [];
+        const kinds = [...new Set(day.map((event) => event.kind))];
+        return (
+          <div className="flex h-full flex-col items-center gap-0.5 p-0.5">
+            <span className={cn('text-xs tabular-nums', isToday && 'font-bold')}>
+              {Number(date.slice(8))}
+            </span>
+            <span
+              aria-hidden
+              className="flex flex-wrap justify-center gap-0.5 text-sm leading-none [&_svg]:size-3.5"
+            >
+              {kinds.map((kind) => (
+                <span
+                  key={kind}
                   className={cn(
-                    'h-14 border border-border align-top',
-                    isToday && 'outline-2 -outline-offset-2 outline-primary',
+                    day.some((e) => e.kind === kind && needsAttention(e)) && 'text-destructive',
                   )}
                 >
-                  <div className="flex h-full flex-col items-center gap-0.5 p-0.5">
-                    <span className={cn('text-xs tabular-nums', isToday && 'font-bold')}>
-                      {Number(day.date.slice(8))}
-                    </span>
-                    <span
-                      aria-hidden
-                      className="flex flex-wrap justify-center gap-0.5 text-sm leading-none [&_svg]:size-3.5"
-                    >
-                      {kinds.map((kind) => (
-                        <span
-                          key={kind}
-                          className={cn(
-                            day.events.some((e) => e.kind === kind && needsAttention(e)) &&
-                              'text-destructive',
-                          )}
-                        >
-                          {KINDS[kind].icon}
-                        </span>
-                      ))}
-                    </span>
-                    {kinds.length > 0 && (
-                      <span className="sr-only">
-                        {kinds.map((kind) => KINDS[kind].label).join(', ')}
-                      </span>
-                    )}
-                  </div>
-                </td>
-              );
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+                  {KINDS[kind].icon}
+                </span>
+              ))}
+            </span>
+            {kinds.length > 0 && (
+              <span className="sr-only">{kinds.map((kind) => KINDS[kind].label).join(', ')}</span>
+            )}
+          </div>
+        );
+      }}
+    </MonthGrid>
   );
 }
 
