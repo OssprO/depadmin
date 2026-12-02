@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { SUPERADMIN } from '../support/accounts.js';
-import { expectAccessible } from '../support/accessibility.js';
+import { expectAccessible, switchColorScheme } from '../support/accessibility.js';
 
 // Every main screen against the WCAG 2.1 A and AA rules that axe can check automatically
 // (contrast, names, landmarks, ARIA). It runs after books.spec, so the screens have data.
@@ -156,8 +156,10 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
   await calendar.getByRole('table').getByRole('button').first().click();
   await expect(calendar.getByRole('button', { pressed: true })).toBeVisible();
   await expectAccessible(page, 'calendario del libro');
-  await page.emulateMedia({ colorScheme: 'dark' });
+  // Switched in place, not by navigating: wait out the colors' transitions, or axe measures
+  // the badges and buttons halfway through them in a fast CI.
+  await switchColorScheme(page, 'dark');
   await expectAccessible(page, 'calendario del libro (oscuro)');
-  await page.emulateMedia({ colorScheme: 'light' });
+  await switchColorScheme(page, 'light');
   await page.getByRole('button', { name: 'Calendario' }).click();
 });
