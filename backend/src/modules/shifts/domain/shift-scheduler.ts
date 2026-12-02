@@ -36,6 +36,11 @@ export interface ShiftAssignment {
 export class ShiftScheduler {
   constructor(private readonly rotation: ShiftRotation) {}
 
+  /** The first month of the rotation; nobody holds the months before it. */
+  get firstMonth(): YearMonth {
+    return this.rotation.firstMonth;
+  }
+
   assignmentFor(
     month: YearMonth,
     delegations: readonly ShiftDelegation[],

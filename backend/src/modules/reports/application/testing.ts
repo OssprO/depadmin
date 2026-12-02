@@ -8,6 +8,7 @@ import { Instant, type YearMonthRange } from '../../../shared-kernel/index.js';
 import {
   ChargeMaintenanceFees,
   GetAccountStatements,
+  GetShiftSkipPenalties,
   ListOpeningBalances,
   ReplaceOpeningBalance,
 } from '../../billing/application/index.js';
@@ -28,7 +29,11 @@ import {
 } from '../../cashbook/application/testing.js';
 import { GetRates, RecordEarlierRates } from '../../settings/application/index.js';
 import { initialRateSettings } from '../../settings/application/testing.js';
-import { LoadShiftCalendar } from '../../shifts/application/index.js';
+import {
+  GetShiftSchedule,
+  LoadShiftCalendar,
+  type ShiftSchedule,
+} from '../../shifts/application/index.js';
 import { InMemoryShiftDelegationRepository } from '../../shifts/application/testing.js';
 import { ListUnits } from '../../units/application/index.js';
 import { buildingWith } from '../../units/application/testing.js';
@@ -39,6 +44,7 @@ import {
   type ReportRepository,
 } from '../domain/index.js';
 import { GetAccounts } from './accounts.js';
+import { GetActivityCalendar } from './activity-calendar.js';
 import { CloseMonth } from './close-month.js';
 import { GetMonthlyReport } from './get-monthly-report.js';
 import { GetMonthHistory } from './month-history.js';
@@ -59,6 +65,7 @@ import { ReportMonthLedger } from './report-month-ledger.js';
 import { RenderReportRange } from './report-range.js';
 import { GetYearlySummary, type YearlySummary } from './yearly-summary.js';
 import { GetReportingStart, SetReportingStart, StartBooksWithHistory } from './reporting-start.js';
+import { RenderShiftSchedule } from './shift-schedule.js';
 
 export class InMemoryReportRepository implements ReportRepository {
   private start: ReportingStart | null = null;
@@ -116,6 +123,13 @@ export class RecordingReportRenderer implements ReportRenderer {
   renderSummary(summary: YearlySummary): Promise<Uint8Array> {
     this.summaries.push(summary);
     return Promise.resolve(new TextEncoder().encode(`summary ${summary.from}`));
+  }
+
+  readonly schedules: ShiftSchedule[] = [];
+
+  renderShiftSchedule(schedule: ShiftSchedule): Promise<Uint8Array> {
+    this.schedules.push(schedule);
+    return Promise.resolve(new TextEncoder().encode(`shifts ${schedule.from}`));
   }
 }
 
@@ -198,6 +212,11 @@ export function booksFixture(
     pdf,
     range: new RenderReportRange(pdf, renderer),
     summary: new GetYearlySummary(reports, cashbook, accounts, clock),
+    activity: new GetActivityCalendar(reports, calendars, cashbook, clock),
+    schedulePdf: new RenderShiftSchedule(
+      new GetShiftSchedule(calendars, new GetShiftSkipPenalties(charges), clock),
+      renderer,
+    ),
     add: new AddMovement(movements, unitOfWork, audit, access),
     view: new GetMonthlyReport(reports, clock, cashbook, accounts, calendars, rates),
     accountDocuments: new RenderAccountDocuments(

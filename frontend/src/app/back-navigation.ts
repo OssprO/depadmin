@@ -21,6 +21,7 @@ export function parentOf(pathname: string, currentMonth: string): string | null 
   if (path.startsWith('/account/')) return '/account';
   if (path.startsWith('/admin/')) return '/admin';
   if (path.startsWith('/tools/')) return '/tools';
+  if (path.startsWith('/shifts/')) return '/shifts';
   if (path.startsWith('/parameters/')) return '/parameters';
   const reform = /^\/rules\/([^/]+)\/reforms\//.exec(path);
   if (reform) return `/rules/${reform[1]}`;

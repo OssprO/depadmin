@@ -7,8 +7,10 @@ import type {
   StatementDocument,
   YearlySummary,
 } from '../../application/index.js';
+import type { ShiftSchedule } from '../../../shifts/application/index.js';
 import { ReceiptPdf, StatementPdf } from './account-pdf.js';
 import { MonthlyReportPdf } from './monthly-report-pdf.js';
+import { ShiftSchedulePdf } from './shift-schedule-pdf.js';
 import { SummaryPdf } from './summary-pdf.js';
 
 /**
@@ -32,5 +34,9 @@ export class ReactPdfReportRenderer implements ReportRenderer {
 
   async renderSummary(summary: YearlySummary): Promise<Uint8Array> {
     return new Uint8Array(await renderToBuffer(<SummaryPdf summary={summary} />));
+  }
+
+  async renderShiftSchedule(schedule: ShiftSchedule): Promise<Uint8Array> {
+    return new Uint8Array(await renderToBuffer(<ShiftSchedulePdf schedule={schedule} />));
   }
 }

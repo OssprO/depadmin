@@ -1,5 +1,6 @@
 import './zod-config.js';
 
+export * from './activity.js';
 export * from './audit.js';
 export * from './auth.js';
 export * from './books.js';

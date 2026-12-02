@@ -6,6 +6,7 @@ import {
   CancelDelegation,
   DelegateShift,
   GetShiftCalendar,
+  GetShiftSchedule,
   LoadShiftCalendar,
 } from './application/index.js';
 import { SHIFT_DELEGATION_REPOSITORY } from './domain/index.js';
@@ -25,10 +26,12 @@ import { PrismaShiftDelegationRepository } from './infrastructure/prisma-shift-d
     LoadShiftCalendar,
     { provide: SHIFT_ROSTER, useExisting: LoadShiftCalendar },
     GetShiftCalendar,
+    GetShiftSchedule,
     DelegateShift,
     CancelDelegation,
   ],
-  // Other modules learn who answers for a month (write windows) through the calendar.
-  exports: [LoadShiftCalendar, SHIFT_ROSTER],
+  // Other modules learn who answers for a month (write windows) through the calendar; the
+  // reports module prints the schedule.
+  exports: [LoadShiftCalendar, SHIFT_ROSTER, GetShiftSchedule],
 })
 export class ShiftsModule {}

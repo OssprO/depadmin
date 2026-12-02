@@ -30,6 +30,7 @@ function shiftMonth(
     ],
     canDelegate: false,
     canCancel: false,
+    skipPenalty: null,
   };
 }
 
