@@ -137,6 +137,10 @@ const ShiftsPage = lazyRouteComponent(
   () => import('@/features/shifts/routes/ShiftsPage'),
   'ShiftsPage',
 );
+const ActivityCalendarPage = lazyRouteComponent(
+  () => import('@/features/shifts/routes/ActivityCalendarPage'),
+  'ActivityCalendarPage',
+);
 const UnitsPage = lazyRouteComponent(
   () => import('@/features/admin/routes/UnitsPage'),
   'UnitsPage',
@@ -415,6 +419,28 @@ const shiftsRoute = createRoute({
   component: ShiftsPage,
 });
 
+/** What happens in the building each day of a month (phase 29); the month is in the address. */
+const activityCalendarRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/shifts/calendar',
+  validateSearch: (search: Record<string, unknown>): { month?: string } =>
+    typeof search['month'] === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search['month'])
+      ? { month: search['month'] }
+      : {},
+  component: function ActivityCalendarRoute() {
+    const navigate = activityCalendarRoute.useNavigate();
+    const thisMonth = buildingToday().slice(0, 7);
+    const { month = thisMonth } = activityCalendarRoute.useSearch();
+    return (
+      <ActivityCalendarPage
+        month={month}
+        thisMonth={thisMonth}
+        onMonthChange={(next) => void navigate({ search: { month: next }, replace: true })}
+      />
+    );
+  },
+});
+
 /** What the building agreed (its rates): everyone reads it, the shift administrator changes it. */
 const parametersRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -528,6 +554,7 @@ const routeTree = rootRoute.addChildren([
     parameterReformRoute,
     moreRoute,
     shiftsRoute,
+    activityCalendarRoute,
     auditRoute,
     parametersRoute,
     toolsRoute,

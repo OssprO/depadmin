@@ -10,6 +10,7 @@ import {
 } from '../../../shared-kernel/index.js';
 import {
   ChargeShiftSkipPenalties,
+  GetShiftSkipPenalties,
   WithdrawShiftSkipPenalties,
 } from '../../billing/application/index.js';
 import { InMemoryChargeRepository } from '../../billing/application/testing.js';
@@ -21,6 +22,7 @@ import { CancelDelegation } from './cancel-delegation.js';
 import { DelegateShift } from './delegate-shift.js';
 import { GetShiftCalendar } from './get-shift-calendar.js';
 import { LoadShiftCalendar } from './shift-calendar.js';
+import { GetShiftSchedule } from './shift-schedule.js';
 
 export class InMemoryShiftDelegationRepository implements ShiftDelegationRepository {
   readonly rows = new Map<string, ShiftDelegation>();
@@ -72,13 +74,16 @@ export function shiftsFixture(today: string, inactive: Record<number, YearMonthR
   const rates = initialRates();
   const calendars = new LoadShiftCalendar(delegations, new ListUnits(units));
   const months = new FakeMonthLedger();
+  const penalties = new GetShiftSkipPenalties(charges);
   return {
     clock,
     months,
     audit,
     delegations,
     charges,
-    calendar: new GetShiftCalendar(calendars, clock, months),
+    calendars,
+    calendar: new GetShiftCalendar(calendars, clock, months, penalties),
+    schedule: new GetShiftSchedule(calendars, penalties, clock),
     delegate: new DelegateShift(
       delegations,
       unitOfWork,

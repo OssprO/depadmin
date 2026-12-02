@@ -3,17 +3,30 @@ import {
   type Actor,
   CLOCK,
   type Clock,
+  type Money,
   MONTH_LEDGER,
   type MonthLedger,
   ValidationError,
   WriteAccessPolicy,
   type YearMonth,
 } from '../../../shared-kernel/index.js';
+import { GetShiftSkipPenalties } from '../../billing/application/index.js';
 import type { ShiftAssignment, ShiftDelegation } from '../domain/index.js';
 import { LoadShiftCalendar, type ShiftCalendar } from './shift-calendar.js';
+import { skipPenaltiesOf } from './skip-penalties.js';
 
 /** The longest range one request may ask for. */
 export const MAX_CALENDAR_MONTHS = 36;
+
+/** A calendar covers 1 to `MAX_CALENDAR_MONTHS` months, oldest first. */
+export function assertCalendarRange(from: YearMonth, to: YearMonth): void {
+  if (from.isAfter(to) || from.monthsUntil(to) >= MAX_CALENDAR_MONTHS) {
+    throw new ValidationError(
+      'CALENDAR_RANGE_INVALID',
+      `Ask for 1 to ${MAX_CALENDAR_MONTHS} months, from ${from} to ${to}`,
+    );
+  }
+}
 
 export interface CalendarMonth extends ShiftAssignment {
   /** Whether the actor can delegate this month now (the outgoing owner's handover, or the superadmin). */
@@ -23,6 +36,8 @@ export interface CalendarMonth extends ShiftAssignment {
    * closed: the outgoing administrator their handover, the superadmin any.
    */
   readonly canCancel: boolean;
+  /** The penalty the scheduled depto was charged for skipping the month, if it did. */
+  readonly skipPenalty: Money | null;
 }
 
 const monthsOf = ({ months }: ShiftDelegation) => months.from.through(months.to ?? months.from);
@@ -36,15 +51,11 @@ export class GetShiftCalendar {
     private readonly calendars: LoadShiftCalendar,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(MONTH_LEDGER) private readonly ledger: MonthLedger,
+    private readonly penalties: GetShiftSkipPenalties,
   ) {}
 
   async execute(actor: Actor, from: YearMonth, to: YearMonth): Promise<CalendarMonth[]> {
-    if (from.isAfter(to) || from.monthsUntil(to) >= MAX_CALENDAR_MONTHS) {
-      throw new ValidationError(
-        'CALENDAR_RANGE_INVALID',
-        `Ask for 1 to ${MAX_CALENDAR_MONTHS} months, from ${from} to ${to}`,
-      );
-    }
+    assertCalendarRange(from, to);
     const calendar = await this.calendars.execute(from, to);
     return this.withActions(
       actor,
@@ -53,7 +64,10 @@ export class GetShiftCalendar {
     );
   }
 
-  /** The current month, the first month of the next period, and today's date. */
+  /**
+   * The current month, the first month of the next period, today's date, and the first
+   * month of the rotation (nothing earlier has a shift).
+   */
   async current(actor: Actor) {
     const today = this.clock.today();
     const month = today.yearMonth;
@@ -69,6 +83,7 @@ export class GetShiftCalendar {
       current: current!,
       next: next!,
       inactiveUnits: calendar.units.inactiveIn(month),
+      rotationStart: calendar.rotationStart,
     };
   }
 
@@ -78,7 +93,10 @@ export class GetShiftCalendar {
     assignments: readonly ShiftAssignment[],
     calendar: ShiftCalendar,
   ): Promise<CalendarMonth[]> {
-    const closed = await this.closedMonths(assignments);
+    const [closed, penalties] = await Promise.all([
+      this.closedMonths(assignments),
+      skipPenaltiesOf(this.penalties, assignments),
+    ]);
     return assignments.map((assignment) => {
       const { month, delegation } = assignment;
       const canDelegate =
@@ -88,7 +106,8 @@ export class GetShiftCalendar {
         delegation !== null &&
         !monthsOf(delegation).some((covered) => closed.has(String(covered))) &&
         this.canCancel(actor, delegation, calendar);
-      return { ...assignment, canDelegate, canCancel };
+      const skipPenalty = penalties.get(String(month)) ?? null;
+      return { ...assignment, canDelegate, canCancel, skipPenalty };
     });
   }
 

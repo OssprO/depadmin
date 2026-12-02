@@ -40,7 +40,16 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
           p.getByRole('group', { name: 'Totales' }).or(p.getByRole('status')).first(),
         ).toBeVisible(),
     ],
-    ['/shifts', 'turnos', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
+    [
+      '/shifts',
+      'turnos',
+      (p) => expect(p.getByRole('list', { name: 'Ciclo de turnos' })).toBeVisible(),
+    ],
+    [
+      '/shifts/calendar',
+      'calendario de actividades',
+      (p) => expect(p.getByRole('table')).toBeVisible(),
+    ],
     [
       '/audit',
       'bitácora',

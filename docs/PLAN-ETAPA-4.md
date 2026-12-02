@@ -35,7 +35,7 @@ El modo de trabajo no cambia: **una fase por PR**, con las decisiones registrada
 | 34   | Agenda de contactos por depto y servicios comunes                               | Administrador | 🟠 Media  | M    | Ninguna (incluye un cambio de lectura en la autorización) |
 | 38   | Contador de efectivo: cuenta del administrador, total de caja y estado guardado | Administrador | 🟠 Media  | M    | Ninguna (el contador empieza a usar la API)               |
 | 39   | Balance de varios meses en un solo PDF (hecha, antes de la 26)                  | Administrador | 🔴 Alta   | S    | Ninguna (reutiliza el PDF del mes)                        |
-| 29*  | Turnos: ciclo completo de 20 meses y calendario de actividades                  | Administrador | 🟠 Media  | M    | Se implementa dentro de la fase 29 de la Etapa 3          |
+| 29*  | Turnos: ciclo completo de 20 meses y calendario de actividades (hecha)          | Administrador | 🟠 Media  | M    | Se implementa dentro de la fase 29 de la Etapa 3          |
 
 \* La fase 29 ya está planeada en la Etapa 3. Estas dos ideas ya están escritas en ella (`PLAN-ETAPA-3.md`, fase 29) y no tienen número propio en esta etapa (ver la sección 3).
 
@@ -329,7 +329,7 @@ En papel, el balance se compartía consolidado: «Balance Correspondencia 63 ABR
 
 ## 3. Ajustes a la fase 29 (Turnos, Etapa 3)
 
-Las dos ideas de esta sección ya están escritas en la fase 29 de `PLAN-ETAPA-3.md`, que todavía no se ha hecho, con su contenido, sus pruebas y su pregunta abierta (la 32 de ese plan):
+Las dos ideas de esta sección ya están escritas en la fase 29 de `PLAN-ETAPA-3.md`, ya hecha (ADR-0040), con su contenido, sus pruebas y su pregunta abierta (la 32 de ese plan):
 
 - **El ciclo completo de turnos (20 meses)** en la pantalla de _Turnos_, que hoy muestra 12 meses desde el turno actual.
 - **Un calendario de actividades** visible para todos los usuarios, incluidos los de solo lectura. No es el calendario del libro de la fase 30, que muestra los días con movimientos.

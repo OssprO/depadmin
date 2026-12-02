@@ -29,7 +29,11 @@ import {
   weeksWithinBooks,
 } from '../../cashbook/application/index.js';
 import { GetRates } from '../../settings/application/index.js';
-import { LoadShiftCalendar, type ShiftCalendar } from '../../shifts/application/index.js';
+import {
+  LoadShiftCalendar,
+  type ShiftCalendar,
+  type ShiftSchedule,
+} from '../../shifts/application/index.js';
 import {
   REPORT_REPOSITORY,
   type ReportLedger,
@@ -171,6 +175,8 @@ export interface ReportRenderer {
   renderStatement(document: StatementDocument): Promise<Uint8Array>;
   /** The summary of a period (phase 28): tables and plain bars. */
   renderSummary(summary: YearlySummary): Promise<Uint8Array>;
+  /** The shift schedule of a range (phase 29): one row per period. */
+  renderShiftSchedule(schedule: ShiftSchedule): Promise<Uint8Array>;
 }
 
 export const REPORT_RENDERER = Symbol('ReportRenderer');

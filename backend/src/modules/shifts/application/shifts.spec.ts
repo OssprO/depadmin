@@ -371,3 +371,114 @@ describe('CancelDelegation', () => {
     expect(fx.charges.summary()).toEqual([]);
   });
 });
+
+const day = (date: { toString(): string } | null) => (date ? String(date) : null);
+
+describe('Shift deadlines and handovers (phase 29)', () => {
+  it('gives both months of a shift the same last day to close them', async () => {
+    const fx = shiftsFixture('2026-10-02');
+    const calendar = await fx.calendars.execute(m('2026-08'), m('2027-01'));
+
+    expect(day(calendar.closeBy(m('2026-10')))).toBe('2026-12-05');
+    expect(day(calendar.closeBy(m('2026-11')))).toBe('2026-12-05');
+    expect(day(calendar.closeBy(m('2026-12')))).toBe('2027-02-05');
+  });
+
+  it('follows a skipped shift: the covering depto closes all its months by the same day', async () => {
+    const fx = shiftsFixture('2026-09-15');
+    await fx.delegate.execute(owner(501), {
+      from: m('2026-10'),
+      to: m('2026-11'),
+      delegateUnit: u(501),
+      reason: 'SKIPPED_SHIFT',
+    });
+    const calendar = await fx.calendars.execute(m('2026-08'), m('2026-12'));
+
+    expect(day(calendar.closeBy(m('2026-08')))).toBe('2026-12-05');
+    expect(calendar.administratorsOf(m('2026-10')).map((unit) => unit.value)).toEqual([501]);
+    // 501 goes on into October, so nobody hands over then; both leave in December.
+    expect(calendar.handoverInto(m('2026-10'))).toBeNull();
+    const december = calendar.handoverInto(m('2026-12'));
+    expect(december?.units.map((unit) => unit.value)).toEqual([502, 501]);
+    expect(day(december?.lastDay ?? null)).toBe('2026-12-05');
+  });
+
+  it('leaves the months of an inactive depto nobody covers without a deadline', async () => {
+    const fx = shiftsFixture('2027-01-10', {
+      402: YearMonthRange.between(m('2027-02'), m('2027-03')),
+    });
+    const calendar = await fx.calendars.execute(m('2027-01'), m('2027-04'));
+
+    expect(calendar.closeBy(m('2027-02'))).toBeNull();
+    expect(calendar.administratorsOf(m('2027-02'))).toEqual([]);
+    expect(calendar.handoverInto(m('2027-02'))?.units.map((unit) => unit.value)).toEqual([401]);
+    expect(calendar.handoverInto(m('2027-04'))).toBeNull();
+    // Before the rotation nobody answers, so nobody hands over into its first month.
+    expect(calendar.handoverInto(m('2026-08'))).toBeNull();
+  });
+});
+
+describe('GetShiftCalendar: penalties and the rotation (phase 29)', () => {
+  it('marks the penalty of each skipped month, and tells where the rotation starts', async () => {
+    const fx = shiftsFixture('2026-09-15');
+    await fx.delegate.execute(owner(501), {
+      from: m('2026-10'),
+      to: m('2026-11'),
+      delegateUnit: u(501),
+      reason: 'SKIPPED_SHIFT',
+    });
+
+    const months = await fx.calendar.execute(owner(401), m('2026-09'), m('2026-12'));
+    expect(months.map((month) => month.skipPenalty?.centavos ?? null)).toEqual([
+      null,
+      50_000,
+      50_000,
+      null,
+    ]);
+    expect(String((await fx.calendar.current(owner(401))).rotationStart)).toBe('2026-08');
+  });
+});
+
+describe('GetShiftSchedule', () => {
+  it('lists a range by period, with a delegation, its penalty and an inactive depto', async () => {
+    const fx = shiftsFixture('2026-09-15', {
+      402: YearMonthRange.between(m('2027-02'), m('2027-03')),
+    });
+    await fx.delegate.execute(owner(501), {
+      from: m('2026-10'),
+      to: m('2026-11'),
+      delegateUnit: u(501),
+      reason: 'SKIPPED_SHIFT',
+    });
+
+    const schedule = await fx.schedule.execute(m('2026-07'), m('2027-03'));
+    expect(
+      schedule.periods.map(({ months, scheduledUnit }) =>
+        [
+          `${months[0]?.month}..${months.at(-1)?.month}`,
+          scheduledUnit.value,
+          months.map((month) => month.administrators.map((unit) => unit.value).join('+') || '-'),
+          months.map((month) => day(month.closeBy) ?? '-'),
+          months.map((month) => month.skipPenalty?.centavos ?? 0),
+        ].join(' | '),
+      ),
+    ).toEqual([
+      // July 2026 is before the rotation: its period is cut to the range, and nobody holds it.
+      '2026-07..2026-07 | 102 | - | - | 0',
+      '2026-08..2026-09 | 501 | 501,501 | 2026-12-05,2026-12-05 | 0,0',
+      '2026-10..2026-11 | 502 | 501,501 | 2026-12-05,2026-12-05 | 50000,50000',
+      '2026-12..2027-01 | 401 | 401,401 | 2027-02-05,2027-02-05 | 0,0',
+      '2027-02..2027-03 | 402 | -,- | -,- | 0,0',
+    ]);
+  });
+
+  it('asks for 1 to 36 months', async () => {
+    const fx = shiftsFixture('2026-09-15');
+    await expect(fx.schedule.execute(m('2026-10'), m('2026-09'))).rejects.toThrow(
+      withCode('CALENDAR_RANGE_INVALID'),
+    );
+    await expect(fx.schedule.execute(m('2026-01'), m('2029-01'))).rejects.toThrow(
+      withCode('CALENDAR_RANGE_INVALID'),
+    );
+  });
+});

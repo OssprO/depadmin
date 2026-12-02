@@ -321,6 +321,13 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await shoot(phone.getByRole('region', { name: 'Mes por mes' }), 'summary-months');
   await shoot(phone.getByRole('region', { name: 'Cuotas cobradas' }), 'summary-fees');
 
+  await phone.getByRole('link', { name: 'Turnos' }).click();
+  await expect(phone.getByRole('list', { name: 'Ciclo de turnos' })).toBeVisible();
+  await shoot(phone, 'shifts');
+  await phone.getByRole('link', { name: 'Calendario de actividades' }).click();
+  await expect(phone.getByRole('table')).toBeVisible();
+  await shoot(phone, 'activity-calendar');
+
   await phone.getByRole('link', { name: 'Más' }).click();
   await phone.getByRole('link', { name: /Estados de cuenta/ }).click();
   await expect(phone.getByRole('link', { name: /Depto 401 \(tú\)/ })).toBeVisible();

@@ -1,4 +1,6 @@
 import type {
+  ActivityCalendar as ActivityCalendarResponse,
+  ActivityEvent as ActivityEventResponse,
   AccountStatement as AccountStatementResponse,
   AccountSummary,
   Movement,
@@ -10,7 +12,13 @@ import type {
 import type { Money, UnitNumber } from '../../../shared-kernel/index.js';
 import type { CashMovement } from '../../cashbook/application/index.js';
 import type { AccountStatement, OpeningBalance } from '../../billing/application/index.js';
-import type { MonthHistory, MonthlyReportView, ReportRow } from '../application/index.js';
+import type {
+  ActivityCalendar,
+  ActivityEvent,
+  MonthHistory,
+  MonthlyReportView,
+  ReportRow,
+} from '../application/index.js';
 
 const unit = (number: UnitNumber) => number.value as UnitNumberValue;
 const centavos = (money: Money) => money.centavos;
@@ -150,5 +158,40 @@ export function toOpeningBalance(balance: OpeningBalance): OpeningBalanceRespons
       amount: centavos(charge.amount),
     })),
     credit: centavos(balance.credit),
+  };
+}
+
+function toActivityEvent(event: ActivityEvent): ActivityEventResponse {
+  switch (event.kind) {
+    case 'SHIFT_START':
+      return {
+        kind: event.kind,
+        period: { start: String(event.period.start), end: String(event.period.end) },
+        scheduledUnit: unit(event.period.unit),
+        administrators: event.administrators.map(unit),
+      };
+    case 'HANDOVER':
+      return { kind: event.kind, units: event.units.map(unit), lastDay: String(event.lastDay) };
+    case 'CLOSE_DEADLINE':
+      return {
+        kind: event.kind,
+        months: event.months.map(({ month, closed }) => ({ month: String(month), closed })),
+        units: event.units.map(unit),
+      };
+    case 'GARBAGE':
+      return { kind: event.kind, week: String(event.week), status: event.status };
+    case 'CLEANING':
+      return event;
+  }
+}
+
+export function toActivityCalendar(calendar: ActivityCalendar): ActivityCalendarResponse {
+  return {
+    month: String(calendar.month),
+    today: String(calendar.today),
+    days: calendar.days.map(({ date, events }) => ({
+      date: String(date),
+      events: events.map(toActivityEvent),
+    })),
   };
 }

@@ -13,6 +13,9 @@ import {
 } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
+  type ActivityCalendar as ActivityCalendarResponse,
+  type ActivityCalendarQuery,
+  activityCalendarQuerySchema,
   type AccountStatement,
   type AccountSummary,
   type MonthHistory,
@@ -25,6 +28,8 @@ import {
   type ReportingStartResponse,
   type ReportRangeQuery,
   reportRangeQuerySchema,
+  type ShiftCalendarQuery,
+  shiftCalendarQuerySchema,
   type Summary,
   type SummaryQuery,
   summaryQuerySchema,
@@ -40,6 +45,7 @@ import { type Actor, Money, UnitNumber, YearMonth } from '../../../shared-kernel
 import {
   CloseMonth,
   GetAccounts,
+  GetActivityCalendar,
   GetMonthHistory,
   GetMonthlyReport,
   GetOpeningBalances,
@@ -48,6 +54,7 @@ import {
   RenderMonthlyReport,
   GetYearlySummary,
   RenderReportRange,
+  RenderShiftSchedule,
   RenderYearlySummary,
   ReopenMonth,
   SetOpeningBalance,
@@ -56,6 +63,7 @@ import {
 import {
   toAccountStatement,
   toAccountSummary,
+  toActivityCalendar,
   toMonthHistory,
   toMonthlyReport,
   toOpeningBalance,
@@ -87,6 +95,8 @@ export class ReportsController {
     private readonly getOpening: GetOpeningBalances,
     private readonly setOpening: SetOpeningBalance,
     private readonly accounts: GetAccounts,
+    private readonly activityCalendar: GetActivityCalendar,
+    private readonly schedulePdf: RenderShiftSchedule,
   ) {}
 
   @Get('reporting-start')
@@ -230,6 +240,32 @@ export class ReportsController {
     );
     return new StreamableFile(pdf, {
       disposition: `attachment; filename="resumen-${query.from}-a-${query.to}.pdf"`,
+    });
+  }
+
+  /** A month as a grid of days, with what happens in the building on each (phase 29). */
+  @Get('activity-calendar')
+  async activity(
+    @Query(new ZodValidationPipe(activityCalendarQuerySchema)) query: ActivityCalendarQuery,
+  ): Promise<ActivityCalendarResponse> {
+    return toActivityCalendar(await this.activityCalendar.execute(YearMonth.parse(query.month)));
+  }
+
+  /** The shift schedule of a range, to share: periods, delegations, penalties, deadlines. */
+  @Get('shifts.pdf')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: REPORT_RANGES_PER_MINUTE, ttl: 60_000 } })
+  @Header('Content-Type', 'application/pdf')
+  @Header('Cache-Control', 'private, no-store')
+  async shiftSchedulePdf(
+    @Query(new ZodValidationPipe(shiftCalendarQuerySchema)) query: ShiftCalendarQuery,
+  ): Promise<StreamableFile> {
+    const pdf = await this.schedulePdf.execute(
+      YearMonth.parse(query.from),
+      YearMonth.parse(query.to),
+    );
+    return new StreamableFile(pdf, {
+      disposition: `attachment; filename="turnos-${query.from}-a-${query.to}.pdf"`,
     });
   }
 

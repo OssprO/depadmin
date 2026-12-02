@@ -246,6 +246,32 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
   {
+    slug: 'shifts',
+    title: 'Ver los turnos y el calendario',
+    summary: 'A quién le toca, cuándo te toca y qué pasa cada día',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'Toca «Turnos». Ves el ciclo completo, del turno actual en adelante: los 10 deptos, dos meses cada uno. Arriba, cuándo es tu próximo turno. Cada turno trae el edificio en pequeño con el depto que lo lleva marcado, y dice si alguien lo cubre o si hay multa.',
+            shot: 'shifts',
+            alt: 'La pantalla «Turnos»: tu próximo turno y los primeros turnos del ciclo, cada uno con su edificio.',
+          },
+          {
+            text: 'Toca «Calendario de actividades» para ver un mes día por día: cuándo empieza un turno, los días de entrega, el último día para cerrar cada mes, los sábados de pago de la basura y las visitas de limpieza. En «Día por día» lo lees en palabras.',
+            shot: 'activity-calendar',
+            alt: 'El calendario de un mes, con marcas en los días de entrega, de cierre, de basura y de limpieza.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      '«Ver turnos anteriores» muestra los turnos de antes, hasta agosto de 2026, cuando empezó la app.',
+      'En «Compartir el calendario de turnos» eliges «Desde» y «Hasta», y descargas o compartes un PDF con los turnos, quién los cubre, las multas y el último día para cerrar cada mes.',
+      'En el calendario, en rojo lo que falta: una semana de basura por confirmar o un mes que sigue abierto. Las flechas cambian de mes.',
+    ],
+  },
+  {
     slug: 'account-statement',
     title: 'Ver tu estado de cuenta',
     summary: 'Si debes algo o tienes un adelanto',

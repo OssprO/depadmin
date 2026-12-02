@@ -33,3 +33,31 @@ test('the superadmin delegates the current shift and cancels it', async ({ page 
   await page.getByRole('button', { name: 'Sí, cancelar' }).click();
   await expect(current).not.toContainText('cubre a');
 });
+
+test('anyone sees the month’s activities and downloads the shift schedule', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Usuario').fill(SUPERADMIN.username);
+  await page.getByLabel('Contraseña').fill(SUPERADMIN.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+
+  await page.getByRole('link', { name: 'Turnos' }).click();
+  // The whole cycle: ten periods from the current one.
+  await expect(page.getByRole('list', { name: 'Ciclo de turnos' }).getByRole('region')).toHaveCount(
+    10,
+  );
+
+  const share = page.getByRole('region', { name: 'Compartir el calendario de turnos' });
+  const download = page.waitForEvent('download');
+  await share.getByRole('button', { name: 'Descargar PDF' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^turnos-\d{4}-\d{2}-a-\d{4}-\d{2}\.pdf$/);
+
+  await page.getByRole('link', { name: 'Calendario de actividades' }).click();
+  const grid = page.getByRole('table');
+  await expect(grid.locator('[aria-current="date"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Mes siguiente' }).click();
+  await expect(grid.locator('[aria-current="date"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ir al mes actual' }).click();
+  await expect(grid.locator('[aria-current="date"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Atrás' }).click();
+  await expect(page.getByRole('heading', { name: 'Turnos', level: 1 })).toBeVisible();
+});

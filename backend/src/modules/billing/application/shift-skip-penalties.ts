@@ -49,6 +49,21 @@ export class ChargeShiftSkipPenalties {
   }
 }
 
+/**
+ * The skip penalties charged for some months, to show them beside the shift calendar
+ * (phase 29). They are the charges themselves, at the rate in force when they were made.
+ */
+@Injectable()
+export class GetShiftSkipPenalties {
+  constructor(@Inject(CHARGE_REPOSITORY) private readonly charges: ChargeRepository) {}
+
+  async of(months: readonly YearMonth[]): Promise<Charge[]> {
+    const distinct = [...new Map(months.map((month) => [String(month), month])).values()];
+    const charged = await Promise.all(distinct.map((month) => this.charges.findByMonth(month)));
+    return charged.flat().filter((charge) => charge.type === 'SHIFT_SKIP_PENALTY');
+  }
+}
+
 /** Takes back the skip penalties of those months, e.g. when the delegation is cancelled. */
 @Injectable()
 export class WithdrawShiftSkipPenalties {

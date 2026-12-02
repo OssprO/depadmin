@@ -22,7 +22,7 @@ const CATEGORY: Record<MovementCategory, string> = {
   OTHER_EXPENSE: 'Otros egresos',
 };
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   page: {
     paddingTop: 32,
     paddingBottom: 44,
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
 });
 
 /** A table: each column its width (in points) and alignment. */
-function Table({
+export function Table({
   columns,
   rows,
 }: {

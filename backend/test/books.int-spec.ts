@@ -1,4 +1,5 @@
 import {
+  activityCalendarSchema,
   summarySchema,
   accountListResponseSchema,
   accountStatementSchema,
@@ -484,6 +485,78 @@ describe('books API', () => {
       'SUMMARY_RANGE_INVALID',
     );
     await http().get('/api/summary?from=2026-08&to=2026-10').expect(401);
+  });
+
+  it('shows a month’s activities and prints the shift schedule, to anyone signed in', async () => {
+    await startBooks();
+    await http().post('/api/months/2026-10/open').auth(admin, { type: 'bearer' }).expect(200);
+    await addRow(admin, {
+      date: '2026-10-01',
+      category: 'CLEANING',
+      amount: 27000,
+    }).expect(201);
+
+    const october = activityCalendarSchema.parse(
+      (
+        await http()
+          .get('/api/activity-calendar?month=2026-10')
+          .auth(owner502, { type: 'bearer' })
+          .expect(200)
+      ).body,
+    );
+
+    expect(october.today).toBe('2026-10-02');
+    expect(october.days).toHaveLength(31);
+    expect(october.days[0]?.events).toEqual([
+      {
+        kind: 'SHIFT_START',
+        period: { start: '2026-10', end: '2026-11' },
+        scheduledUnit: 502,
+        administrators: [502],
+      },
+      { kind: 'HANDOVER', units: [501], lastDay: '2026-10-05' },
+      { kind: 'CLEANING', visits: 1 },
+    ]);
+    expect(october.days[2]?.events).toEqual([
+      { kind: 'HANDOVER', units: [501], lastDay: '2026-10-05' },
+      { kind: 'GARBAGE', week: '2026-09-28', status: 'UPCOMING' },
+    ]);
+    expect(october.days[4]?.events).toContainEqual({
+      kind: 'CLOSE_DEADLINE',
+      months: [
+        { month: '2026-08', closed: false },
+        { month: '2026-09', closed: false },
+      ],
+      units: [501],
+    });
+
+    const pdf = await http()
+      .get('/api/shifts.pdf?from=2026-08&to=2028-03')
+      .auth(owner502, { type: 'bearer' })
+      .buffer(true)
+      .parse((response, done) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(pdf.headers['content-disposition']).toBe(
+      'attachment; filename="turnos-2026-08-a-2028-03.pdf"',
+    );
+    expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+    expectProblem(
+      await http()
+        .get('/api/shifts.pdf?from=2026-08&to=2029-08')
+        .auth(owner502, { type: 'bearer' }),
+      422,
+      'CALENDAR_RANGE_INVALID',
+    );
+    expectProblem(
+      await http().get('/api/activity-calendar?month=2026-13').auth(owner502, { type: 'bearer' }),
+      400,
+      'VALIDATION_FAILED',
+    );
+    await http().get('/api/activity-calendar?month=2026-10').expect(401);
   });
 
   it('names the owners and loads what each depto carried into the books', async () => {
