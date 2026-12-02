@@ -60,6 +60,12 @@ const MESSAGES: Record<string, string> = {
   NOTICE_EXPIRY_PAST: 'El último día no puede ser una fecha pasada.',
   NOTICE_WITHDRAWN: 'Ese aviso ya estaba retirado.',
   NOTICE_NOT_FOUND: 'Ese aviso ya no existe: quizá alguien lo retiró.',
+  PALETTE_UNKNOWN: 'Esa paleta no está en el catálogo.',
+  PALETTE_CONTRAST_TOO_LOW: 'Esa paleta no tiene contraste suficiente para leerse bien.',
+  PALETTE_PERIOD_INVALID: 'El último día no puede ser anterior al primero.',
+  PALETTE_PERIOD_OVER: 'Esas fechas ya pasaron: elige unas de hoy en adelante.',
+  PALETTES_OVERLAP: 'Ya hay una paleta en algunos de esos días: quítala o elige otras fechas.',
+  PALETTE_SCHEDULE_NOT_FOUND: 'Esa paleta ya no está programada.',
   // Deptos and rates
   UNIT_NOT_FOUND: 'Ese depto no existe.',
   UNIT_ALREADY_INACTIVE: 'El depto ya está inactivo en esos meses.',

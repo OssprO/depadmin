@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AppearanceModule } from './modules/appearance/appearance.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { BillingModule } from './modules/billing/billing.module.js';
 import { CashbookModule } from './modules/cashbook/cashbook.module.js';
@@ -35,6 +36,7 @@ import { PrismaModule } from './platform/prisma/prisma.module.js';
     ThrottlingModule,
     HealthModule,
     ClientErrorsModule,
+    AppearanceModule,
     AuditModule,
     MailModule,
     FilesModule,

@@ -149,6 +149,10 @@ const UsersPage = lazyRouteComponent(
   () => import('@/features/admin/routes/UsersPage'),
   'UsersPage',
 );
+const PalettesPage = lazyRouteComponent(
+  () => import('@/features/appearance/routes/PalettesPage'),
+  'PalettesPage',
+);
 
 // The route tree is declared in code, in one place, while each screen lives in its feature
 // folder. Guards run in `beforeLoad`, before anything renders. They are about navigation
@@ -483,6 +487,13 @@ const usersRoute = createRoute({
   component: UsersPage,
 });
 
+/** Palettes of accents by date (phase 30b): the superadmin's, like the rest of /admin. */
+const palettesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/palettes',
+  component: PalettesPage,
+});
+
 const unitsRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '/units',
@@ -565,6 +576,7 @@ const routeTree = rootRoute.addChildren([
     adminRoute.addChildren([
       adminIndexRoute,
       usersRoute,
+      palettesRoute,
       unitsRoute,
       reportingStartRoute,
       openingBalancesRoute,

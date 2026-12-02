@@ -47,8 +47,13 @@ describe('tools', () => {
     expect(within(totalRow()).getByText('$0.00')).toBeVisible();
     expect(fivehundreds).toHaveValue('');
     expect(screen.getByLabelText('Billetes de $1,000')).toHaveFocus();
-    // Nothing is saved or sent: the session is the only call.
-    expect(api.calls.map((call) => call.route)).toEqual(['POST /api/auth/refresh']);
+    // Nothing is saved or sent: besides what every screen asks (the session and the day's
+    // palette), the counter calls nothing.
+    expect(
+      api.calls
+        .map((call) => call.route)
+        .filter((route) => route !== 'GET /api/appearance/palette'),
+    ).toEqual(['POST /api/auth/refresh']);
   });
 
   it('moves to the next denomination on Enter, across bills and coins', async () => {

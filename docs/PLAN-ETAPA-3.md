@@ -379,6 +379,8 @@ Ampliada con dos ideas del administrador que llegaron con `PLAN-ETAPA-4.md` (sec
 
 **30a hecha.** Un botón «Calendario» en la barra de filtros del libro muestra el mes sobre la lista; el teléfono recuerda la vista, como el orden. Cada día con movimientos lleva una barra lisa (entradas) o rayada (salidas), que siguen los filtros de depto, tipo y texto. Tocar un día filtra la lista con `dia`, que va en la dirección como los otros filtros y no pasa a otro mes. La cuadrícula (`MonthGrid`) es la misma del calendario de actividades de la fase 29.
 
+**30b hecha (ADR-0041).** Un catálogo de cuatro paletas en `packages/shared` (Navidad, Fiestas patrias, Día de muertos y Primavera), cada una revisada contra WCAG AA en claro y oscuro, y el superadmin las programa en _Administración → Paletas_ (módulo `appearance`, tabla `palette_schedule` con una restricción que impide dos en el mismo día). La paleta de hoy se aplica en todas las pantallas, el login incluido. **La Etapa 3 queda terminada.**
+
 - **Vista calendario del libro:** el mes como cuadrícula de días, con una marca de ingreso o egreso los días que tuvieron movimientos. Al tocar un día se ven sus movimientos (con los filtros de la fase 22).
 - **Paletas por fecha:**
   - El superadmin elige una paleta y un rango de fechas (por ejemplo, la navideña del 1 al 31 de diciembre).

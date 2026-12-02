@@ -6,8 +6,8 @@ import { expectAccessible } from '../support/accessibility.js';
 // (contrast, names, landmarks, ARIA). It runs after books.spec, so the screens have data.
 
 test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page }) => {
-  // Two passes (light and dark) over a dozen screens.
-  test.setTimeout(120_000);
+  // Two passes (light and dark) over some twenty-five screens, plus the book's calendar.
+  test.setTimeout(180_000);
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await expectAccessible(page, 'login');
@@ -104,6 +104,11 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
       (p) => expect(p.getByText(/Este enlace ya no sirve/)).toBeVisible(),
     ],
     ['/admin/users', 'usuarios', (p) => expect(p.getByText('501').first()).toBeVisible()],
+    [
+      '/admin/palettes',
+      'paletas',
+      (p) => expect(p.getByRole('region', { name: 'Programadas' })).toBeVisible(),
+    ],
     ['/admin/units', 'deptos', (p) => expect(p.getByText('Depto 101')).toBeVisible()],
     [
       '/admin/start',

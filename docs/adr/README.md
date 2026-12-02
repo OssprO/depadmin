@@ -44,5 +44,6 @@ Cada ADR documenta una decisión: el contexto, lo que se decidió y sus consecue
 | [0038](0038-reformas-y-votaciones.md)               | Reformas por votación: 6 de 10 deptos, 15 días, voto público; la aprobada es la versión nueva         | Aceptado             |
 | [0039](0039-resumen-del-ano.md)                     | Resumen del año, con gráficas hechas a mano en SVG                                                    | Aceptado             |
 | [0040](0040-ciclo-de-turnos-y-calendario.md)        | El ciclo de turnos, el calendario de actividades y el PDF de turnos; todo calculado                   | Aceptado             |
+| [0041](0041-paletas-por-fecha.md)                   | Paletas de acento por fecha, de un catálogo incluido en la app; las programa el superadmin            | Aceptado             |
 
 Plantilla: copia cualquier ADR y conserva las secciones _Contexto_, _Decisión_ y _Consecuencias_.
