@@ -197,6 +197,11 @@ export const GUIDE: readonly GuideTopic[] = [
             alt: 'La lista de movimientos del mes, agrupados por día.',
           },
           {
+            text: 'Toca «Calendario» para ver el mes como calendario: los días con una barra verde tuvieron entradas, y los de barra rayada, salidas. Toca un día para ver solo sus movimientos, y «Ver todo el mes» para volver a verlos todos.',
+            shot: 'book-calendar',
+            alt: 'El calendario del mes en el libro, con las barras de entradas y salidas en los días con movimientos.',
+          },
+          {
             text: 'Para ver otro mes, usa las flechas junto al nombre del mes, o toca «Todos los meses».',
             shot: 'all-months',
             alt: 'La lista de todos los meses, cada uno con su saldo.',
@@ -243,6 +248,32 @@ export const GUIDE: readonly GuideTopic[] = [
       'Arriba puedes elegir otro año, «Últimos 12 meses», o poner «Desde» y «Hasta» para cualquier periodo de hasta 24 meses, como una administración completa.',
       '«Descargar PDF» guarda el resumen, con sus tablas y barras, y «Compartir» lo manda por WhatsApp.',
       'Las cuotas y los atrasos empiezan con la app, en agosto de 2026. Los meses de antes solo tienen lo que dicen las hojas de papel.',
+    ],
+  },
+  {
+    slug: 'shifts',
+    title: 'Ver los turnos y el calendario',
+    summary: 'A quién le toca, cuándo te toca y qué pasa cada día',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'Toca «Turnos». Ves el ciclo completo, del turno actual en adelante: los 10 deptos, dos meses cada uno. Arriba, cuándo es tu próximo turno. Cada turno trae el edificio en pequeño con el depto que lo lleva marcado, y dice si alguien lo cubre o si hay multa.',
+            shot: 'shifts',
+            alt: 'La pantalla «Turnos»: tu próximo turno y los primeros turnos del ciclo, cada uno con su edificio.',
+          },
+          {
+            text: 'Toca «Calendario de actividades» para ver un mes día por día: cuándo empieza un turno, los días de entrega, el último día para cerrar cada mes, los sábados de pago de la basura y las visitas de limpieza. En «Día por día» lo lees en palabras.',
+            shot: 'activity-calendar',
+            alt: 'El calendario de un mes, con marcas en los días de entrega, de cierre, de basura y de limpieza.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      '«Ver turnos anteriores» muestra los turnos de antes, hasta agosto de 2026, cuando empezó la app.',
+      'En «Compartir el calendario de turnos» eliges «Desde» y «Hasta», y descargas o compartes un PDF con los turnos, quién los cubre, las multas y el último día para cerrar cada mes.',
+      'En el calendario, en rojo lo que falta: una semana de basura por confirmar o un mes que sigue abierto. Las flechas cambian de mes.',
     ],
   },
   {

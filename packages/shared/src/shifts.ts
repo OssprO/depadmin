@@ -34,12 +34,14 @@ export const shiftMonthSchema = z.object({
   canDelegate: z.boolean(),
   /** Whether the caller can cancel the month's delegation now. */
   canCancel: z.boolean(),
+  /** Centavos the scheduled depto was charged for skipping the month, if it did. */
+  skipPenalty: z.number().int().positive().nullable(),
 });
 export type ShiftMonth = z.infer<typeof shiftMonthSchema>;
 
 export const MAX_CALENDAR_MONTHS = 36;
 
-/** `GET /api/shifts/calendar?from=2026-08&to=2027-07`. */
+/** `GET /api/shifts/calendar?from=2026-08&to=2027-07`, and the PDF `GET /api/shifts.pdf`. */
 export const shiftCalendarQuerySchema = z.object({ from: yearMonthSchema, to: yearMonthSchema });
 export type ShiftCalendarQuery = z.infer<typeof shiftCalendarQuerySchema>;
 
@@ -54,6 +56,8 @@ export const currentShiftResponseSchema = z.object({
   next: shiftMonthSchema,
   /** Deptos inactive this month. */
   inactiveUnits: z.array(unitNumberSchema),
+  /** The first month of the rotation: nobody holds a shift before it. */
+  rotationStart: yearMonthSchema,
 });
 export type CurrentShiftResponse = z.infer<typeof currentShiftResponseSchema>;
 

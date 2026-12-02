@@ -69,3 +69,34 @@ export function Blueprint({ month, inactiveUnits, ownUnit = null }: BlueprintPro
     </ul>
   );
 }
+
+const MINI: Record<CellState, string> = {
+  holder: 'bg-primary',
+  delegating: 'bg-primary/25',
+  covering: 'bg-primary',
+  uncovered: 'border border-dashed border-destructive',
+  inactive: 'bg-muted-foreground/40',
+  idle: 'bg-muted',
+};
+
+/**
+ * The building in miniature beside a period of the timeline: the same marks, no words. The
+ * card names the deptos, so it is hidden from screen readers.
+ */
+export function MiniBlueprint({ month }: { readonly month: ShiftMonth }) {
+  return (
+    <div
+      aria-hidden
+      data-testid="mini-blueprint"
+      className="grid w-9 shrink-0 grid-cols-2 gap-0.5 self-start border border-foreground/70 p-0.5"
+    >
+      {LAYOUT.map((unit) => (
+        <span
+          key={unit}
+          data-state={stateOf(unit, month, [])}
+          className={cn('aspect-[3/2]', MINI[stateOf(unit, month, [])])}
+        />
+      ))}
+    </div>
+  );
+}

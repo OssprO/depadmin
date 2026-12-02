@@ -307,6 +307,9 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await expect(month.getByText('Saldo actual')).toBeVisible();
   await shoot(month.locator('> *').first(), 'month-summary');
   await shoot(phone.getByRole('region', { name: 'Movimientos' }), 'movements');
+  await phone.getByRole('button', { name: 'Calendario' }).click();
+  await shoot(phone.getByRole('region', { name: 'Calendario del mes' }), 'book-calendar');
+  await phone.getByRole('button', { name: 'Calendario' }).click();
   await shoot(phone.getByRole('button', { name: 'Descargar PDF' }).locator('..'), 'report-pdf');
   await phone.getByRole('link', { name: 'Todos los meses' }).click();
   await expect(
@@ -320,6 +323,13 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await phone.getByText('Ver las cifras').click();
   await shoot(phone.getByRole('region', { name: 'Mes por mes' }), 'summary-months');
   await shoot(phone.getByRole('region', { name: 'Cuotas cobradas' }), 'summary-fees');
+
+  await phone.getByRole('link', { name: 'Turnos' }).click();
+  await expect(phone.getByRole('list', { name: 'Ciclo de turnos' })).toBeVisible();
+  await shoot(phone, 'shifts');
+  await phone.getByRole('link', { name: 'Calendario de actividades' }).click();
+  await expect(phone.getByRole('table')).toBeVisible();
+  await shoot(phone, 'activity-calendar');
 
   await phone.getByRole('link', { name: 'Más' }).click();
   await phone.getByRole('link', { name: /Estados de cuenta/ }).click();

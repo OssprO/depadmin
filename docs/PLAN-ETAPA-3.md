@@ -345,6 +345,13 @@ Segunda mitad, «tipo Git»: una reforma es una propuesta de versión nueva que 
 
 ### Fase 29: Turnos: ciclo completo, calendario de actividades y PDF
 
+**Hecha (ADR-0040).** Lo que cambió del plan, decidido con el administrador:
+
+- **El calendario de actividades es una pantalla propia** (`/shifts/calendar`), que se abre desde _Turnos_.
+- **El PDF es el rol de turnos:** una fila por turno con quién administra, delegaciones, multas, deptos inactivos y el último día para cerrar. No lleva las cuadrículas de cada mes ni los nombres de los dueños, solo los números de depto.
+- **«Ver turnos anteriores» llega hasta agosto de 2026,** cuando empieza la rotación, un ciclo por toque; antes no hay turnos.
+- **Las multas son los cargos que se cobraron,** no la tarifa vigente.
+
 Ampliada con dos ideas del administrador que llegaron con `PLAN-ETAPA-4.md` (sección 3): el ciclo completo en pantalla y un calendario de actividades para todos.
 
 - **Vista:**
@@ -367,6 +374,12 @@ Ampliada con dos ideas del administrador que llegaron con `PLAN-ETAPA-4.md` (sec
 **Conceptos:** visualización de calendarios, documentos derivados del dominio, vistas calculadas.
 
 ### Fase 30: Calendario del libro y paletas por fecha
+
+**Se divide en dos PRs**, decidido con el administrador: la 30a (el calendario del libro) y la 30b (las paletas por fecha, con un catálogo incluido en la app que programa el superadmin).
+
+**30a hecha.** Un botón «Calendario» en la barra de filtros del libro muestra el mes sobre la lista; el teléfono recuerda la vista, como el orden. Cada día con movimientos lleva una barra lisa (entradas) o rayada (salidas), que siguen los filtros de depto, tipo y texto. Tocar un día filtra la lista con `dia`, que va en la dirección como los otros filtros y no pasa a otro mes. La cuadrícula (`MonthGrid`) es la misma del calendario de actividades de la fase 29.
+
+**30b hecha (ADR-0041).** Un catálogo de cuatro paletas en `packages/shared` (Navidad, Fiestas patrias, Día de muertos y Primavera), cada una revisada contra WCAG AA en claro y oscuro, y el superadmin las programa en _Administración → Paletas_ (módulo `appearance`, tabla `palette_schedule` con una restricción que impide dos en el mismo día). La paleta de hoy se aplica en todas las pantallas, el login incluido. **La Etapa 3 queda terminada.**
 
 - **Vista calendario del libro:** el mes como cuadrícula de días, con una marca de ingreso o egreso los días que tuvieron movimientos. Al tocar un día se ven sus movimientos (con los filtros de la fase 22).
 - **Paletas por fecha:**
@@ -448,19 +461,19 @@ No es una fase, pero hay que hacerlo antes del cambio de turno a 401:
 
 Cada una tiene un valor por defecto para no bloquear el avance.
 
-| #   | Pregunta                                                                                                                               | Valor por defecto                                                                                                                  | Fase |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 19  | ¿Qué proveedor de correo?                                                                                                              | **Respondida:** uno transaccional, seguro y gratuito: Resend, con Brevo como alternativa (sección 4)                               | 24   |
-| 20  | ¿Sigue la fase 17 (WhatsApp)?                                                                                                          | **Respondida:** no; se descarta por costo y mantenimiento, y el correo la reemplaza                                                | 24   |
-| 21  | ¿Entra la fase 16 a esta etapa?                                                                                                        | **Respondida:** sí, junto con los comprobantes del libro, con mucho cuidado en cómo el VPS sirve los archivos                      | 16   |
-| 22  | ¿Las reformas incluyen votaciones? ¿Con qué mayoría y plazo?                                                                           | **Respondida:** sí; 6 de 10 deptos, cuentan los inactivos, 15 días de plazo, y todo como parámetro                                 | 27   |
-| 23  | ¿Los correos de los dueños están al día?                                                                                               | El superadmin los corrobora con su lista física; cada dueño confirma el suyo con un enlace                                         | 24   |
-| 24  | ¿A dónde van los respaldos fuera del VPS?                                                                                              | **Respondida:** a Backblaze B2, cifrados con `restic`. Google Drive quedó descartado: su autorización puede vencer a los 7 días    | 20   |
-| 25  | ¿Quién es el suplente del superadmin?                                                                                                  | **Respondida por ahora:** nadie todavía; `docs/OPERACION.md` dice qué necesitaría y se crea su acceso cuando se elija              | 20   |
-| 26  | ¿El voto de una reforma es público (como una firma) o secreto? ¿El superadmin tiene también la cuenta de dueño de su depto para votar? | Público: cada depto ve cómo votó cada uno, como en una lista de firmas. El superadmin vota solo con la cuenta de dueño de su depto | 27   |
-| 27  | ¿Quién propone reformas: el administrador del mes en curso, o también el saliente en su entrega?                                       | **Respondida:** solo el depto con el turno del mes en curso; el superadmin es auxiliar y no propone (ADR-0031)                     | 27   |
-| 28  | ¿Se puede cambiar un voto antes de que cierre la votación?                                                                             | No: votar es firmar. Si el texto cambia (reforma desactualizada), se vota de nuevo                                                 | 27   |
-| 29  | ¿Los otros egresos llevan una etiqueta para el reporte anual (mantenimiento, reparaciones…)?                                           | **Pospuesta** (fase 28): el resumen muestra los 10 otros egresos más grandes; la etiqueta, si hace falta, es una fase chica        | 28   |
-| 30  | ¿Cambiar la mayoría o el plazo de las votaciones necesita una reforma?                                                                 | **Respondida:** sí, se vota, como las tarifas: lo propone el administrador en turno (ADR-0031)                                     | 27   |
-| 31  | ¿El reglamento se puede leer sin sesión, como la guía?                                                                                 | No: es del edificio, se lee con sesión                                                                                             | 26   |
-| 32  | ¿El calendario de actividades muestra las visitas de limpieza con el nombre de quien limpia, o solo la fecha?                          | Solo la fecha y el servicio. El nombre no está en los datos: llegaría con la agenda de servicios (fase 34 de `PLAN-ETAPA-4.md`)    | 29   |
+| #   | Pregunta                                                                                                                               | Valor por defecto                                                                                                                           | Fase |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 19  | ¿Qué proveedor de correo?                                                                                                              | **Respondida:** uno transaccional, seguro y gratuito: Resend, con Brevo como alternativa (sección 4)                                        | 24   |
+| 20  | ¿Sigue la fase 17 (WhatsApp)?                                                                                                          | **Respondida:** no; se descarta por costo y mantenimiento, y el correo la reemplaza                                                         | 24   |
+| 21  | ¿Entra la fase 16 a esta etapa?                                                                                                        | **Respondida:** sí, junto con los comprobantes del libro, con mucho cuidado en cómo el VPS sirve los archivos                               | 16   |
+| 22  | ¿Las reformas incluyen votaciones? ¿Con qué mayoría y plazo?                                                                           | **Respondida:** sí; 6 de 10 deptos, cuentan los inactivos, 15 días de plazo, y todo como parámetro                                          | 27   |
+| 23  | ¿Los correos de los dueños están al día?                                                                                               | El superadmin los corrobora con su lista física; cada dueño confirma el suyo con un enlace                                                  | 24   |
+| 24  | ¿A dónde van los respaldos fuera del VPS?                                                                                              | **Respondida:** a Backblaze B2, cifrados con `restic`. Google Drive quedó descartado: su autorización puede vencer a los 7 días             | 20   |
+| 25  | ¿Quién es el suplente del superadmin?                                                                                                  | **Respondida por ahora:** nadie todavía; `docs/OPERACION.md` dice qué necesitaría y se crea su acceso cuando se elija                       | 20   |
+| 26  | ¿El voto de una reforma es público (como una firma) o secreto? ¿El superadmin tiene también la cuenta de dueño de su depto para votar? | Público: cada depto ve cómo votó cada uno, como en una lista de firmas. El superadmin vota solo con la cuenta de dueño de su depto          | 27   |
+| 27  | ¿Quién propone reformas: el administrador del mes en curso, o también el saliente en su entrega?                                       | **Respondida:** solo el depto con el turno del mes en curso; el superadmin es auxiliar y no propone (ADR-0031)                              | 27   |
+| 28  | ¿Se puede cambiar un voto antes de que cierre la votación?                                                                             | No: votar es firmar. Si el texto cambia (reforma desactualizada), se vota de nuevo                                                          | 27   |
+| 29  | ¿Los otros egresos llevan una etiqueta para el reporte anual (mantenimiento, reparaciones…)?                                           | **Pospuesta** (fase 28): el resumen muestra los 10 otros egresos más grandes; la etiqueta, si hace falta, es una fase chica                 | 28   |
+| 30  | ¿Cambiar la mayoría o el plazo de las votaciones necesita una reforma?                                                                 | **Respondida:** sí, se vota, como las tarifas: lo propone el administrador en turno (ADR-0031)                                              | 27   |
+| 31  | ¿El reglamento se puede leer sin sesión, como la guía?                                                                                 | No: es del edificio, se lee con sesión                                                                                                      | 26   |
+| 32  | ¿El calendario de actividades muestra las visitas de limpieza con el nombre de quien limpia, o solo la fecha?                          | **Respondida** (fase 29): solo la fecha. El nombre no está en los datos: llegaría con la agenda de servicios (fase 34 de `PLAN-ETAPA-4.md`) | 29   |

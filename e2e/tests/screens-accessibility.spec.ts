@@ -1,13 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 import { SUPERADMIN } from '../support/accounts.js';
-import { expectAccessible } from '../support/accessibility.js';
+import { expectAccessible, switchColorScheme } from '../support/accessibility.js';
 
 // Every main screen against the WCAG 2.1 A and AA rules that axe can check automatically
 // (contrast, names, landmarks, ARIA). It runs after books.spec, so the screens have data.
 
 test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page }) => {
-  // Two passes (light and dark) over a dozen screens.
-  test.setTimeout(120_000);
+  // Two passes (light and dark) over some twenty-five screens, plus the book's calendar.
+  test.setTimeout(180_000);
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await expectAccessible(page, 'login');
@@ -40,7 +40,16 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
           p.getByRole('group', { name: 'Totales' }).or(p.getByRole('status')).first(),
         ).toBeVisible(),
     ],
-    ['/shifts', 'turnos', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
+    [
+      '/shifts',
+      'turnos',
+      (p) => expect(p.getByRole('list', { name: 'Ciclo de turnos' })).toBeVisible(),
+    ],
+    [
+      '/shifts/calendar',
+      'calendario de actividades',
+      (p) => expect(p.getByRole('table')).toBeVisible(),
+    ],
     [
       '/audit',
       'bitácora',
@@ -95,6 +104,11 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
       (p) => expect(p.getByText(/Este enlace ya no sirve/)).toBeVisible(),
     ],
     ['/admin/users', 'usuarios', (p) => expect(p.getByText('501').first()).toBeVisible()],
+    [
+      '/admin/palettes',
+      'paletas',
+      (p) => expect(p.getByRole('region', { name: 'Programadas' })).toBeVisible(),
+    ],
     ['/admin/units', 'deptos', (p) => expect(p.getByText('Depto 101')).toBeVisible()],
     [
       '/admin/start',
@@ -132,4 +146,20 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
   await page.getByRole('button', { name: /Agregar/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectAccessible(page, 'agregar movimiento');
+  await page.keyboard.press('Escape');
+
+  // Last month's book as a calendar (books.spec recorded its rows), with a day tapped, in
+  // both themes: the marks and the tapped day have colors of their own.
+  await page.getByRole('link', { name: 'Mes anterior' }).click();
+  await page.getByRole('button', { name: 'Calendario' }).click();
+  const calendar = page.getByRole('region', { name: 'Calendario del mes' });
+  await calendar.getByRole('table').getByRole('button').first().click();
+  await expect(calendar.getByRole('button', { pressed: true })).toBeVisible();
+  await expectAccessible(page, 'calendario del libro');
+  // Switched in place, not by navigating: wait out the colors' transitions, or axe measures
+  // the badges and buttons halfway through them in a fast CI.
+  await switchColorScheme(page, 'dark');
+  await expectAccessible(page, 'calendario del libro (oscuro)');
+  await switchColorScheme(page, 'light');
+  await page.getByRole('button', { name: 'Calendario' }).click();
 });

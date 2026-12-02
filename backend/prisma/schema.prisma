@@ -625,3 +625,17 @@ model VotingRuleChange {
   @@id([rule, effectiveFrom])
   @@map("voting_rule_change")
 }
+
+/// A palette of accents shown from one day to another (phase 30b, ADR-0041). Two never share
+/// a day (exclusion constraint in the migration). Only the superadmin schedules them.
+model PaletteSchedule {
+  id        String   @id @db.Uuid
+  /// An id of the app's catalog (`PALETTES` in @depadmin/shared).
+  palette   String
+  /// First and last day, both included.
+  startsOn  DateTime @map("starts_on") @db.Date
+  endsOn    DateTime @map("ends_on") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("palette_schedule")
+}

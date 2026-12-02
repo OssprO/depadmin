@@ -137,6 +137,10 @@ const ShiftsPage = lazyRouteComponent(
   () => import('@/features/shifts/routes/ShiftsPage'),
   'ShiftsPage',
 );
+const ActivityCalendarPage = lazyRouteComponent(
+  () => import('@/features/shifts/routes/ActivityCalendarPage'),
+  'ActivityCalendarPage',
+);
 const UnitsPage = lazyRouteComponent(
   () => import('@/features/admin/routes/UnitsPage'),
   'UnitsPage',
@@ -144,6 +148,10 @@ const UnitsPage = lazyRouteComponent(
 const UsersPage = lazyRouteComponent(
   () => import('@/features/admin/routes/UsersPage'),
   'UsersPage',
+);
+const PalettesPage = lazyRouteComponent(
+  () => import('@/features/appearance/routes/PalettesPage'),
+  'PalettesPage',
 );
 
 // The route tree is declared in code, in one place, while each screen lives in its feature
@@ -415,6 +423,28 @@ const shiftsRoute = createRoute({
   component: ShiftsPage,
 });
 
+/** What happens in the building each day of a month (phase 29); the month is in the address. */
+const activityCalendarRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/shifts/calendar',
+  validateSearch: (search: Record<string, unknown>): { month?: string } =>
+    typeof search['month'] === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(search['month'])
+      ? { month: search['month'] }
+      : {},
+  component: function ActivityCalendarRoute() {
+    const navigate = activityCalendarRoute.useNavigate();
+    const thisMonth = buildingToday().slice(0, 7);
+    const { month = thisMonth } = activityCalendarRoute.useSearch();
+    return (
+      <ActivityCalendarPage
+        month={month}
+        thisMonth={thisMonth}
+        onMonthChange={(next) => void navigate({ search: { month: next }, replace: true })}
+      />
+    );
+  },
+});
+
 /** What the building agreed (its rates): everyone reads it, the shift administrator changes it. */
 const parametersRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -455,6 +485,13 @@ const usersRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '/users',
   component: UsersPage,
+});
+
+/** Palettes of accents by date (phase 30b): the superadmin's, like the rest of /admin. */
+const palettesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/palettes',
+  component: PalettesPage,
 });
 
 const unitsRoute = createRoute({
@@ -528,6 +565,7 @@ const routeTree = rootRoute.addChildren([
     parameterReformRoute,
     moreRoute,
     shiftsRoute,
+    activityCalendarRoute,
     auditRoute,
     parametersRoute,
     toolsRoute,
@@ -538,6 +576,7 @@ const routeTree = rootRoute.addChildren([
     adminRoute.addChildren([
       adminIndexRoute,
       usersRoute,
+      palettesRoute,
       unitsRoute,
       reportingStartRoute,
       openingBalancesRoute,

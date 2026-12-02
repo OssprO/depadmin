@@ -4,11 +4,13 @@ import type {
   AuditValue,
   DelegationReason,
   FieldChange,
+  PaletteId,
   ParameterName,
   RateNameValue,
   ReformStatus,
   Role,
 } from '@depadmin/shared';
+import { PALETTES } from '@depadmin/shared';
 import {
   formatFullDate,
   formatLocalDate,
@@ -61,6 +63,8 @@ const ACTIONS: Record<string, string> = {
   RATE_CHANGE_WITHDRAWN: 'Cambio de tarifa quitado',
   NOTICE_PUBLISHED: 'Aviso publicado',
   NOTICE_WITHDRAWN: 'Aviso retirado',
+  PALETTE_SCHEDULED: 'Paleta programada',
+  PALETTE_SCHEDULE_REMOVED: 'Paleta quitada',
   DOCUMENT_VERSION_ADDED: 'Documento capturado',
   DOCUMENT_VERSION_CORRECTED: 'Transcripción corregida',
   REFORM_PUBLISHED: 'Reforma publicada',
@@ -89,6 +93,7 @@ export const ENTITIES: Record<string, string> = {
   opening_balance: 'Saldo inicial del depto',
   rate_change: 'Tarifa',
   notice: 'Aviso',
+  palette_schedule: 'Paleta',
   governing_document: 'Documento',
   reform: 'Reforma',
   voting_rule_change: 'Regla de votación',
@@ -151,6 +156,7 @@ const FIELDS: Record<string, Record<string, string>> = {
     agreement: 'Acuerdo',
   },
   notice: { title: 'Título', body: 'Texto', expiresOn: 'Vigente hasta', withdrawn: 'Retirado' },
+  palette_schedule: { palette: 'Paleta', from: 'Desde', to: 'Hasta' },
   governing_document: {
     version: 'Versión',
     effectiveFrom: 'Vigente desde',
@@ -260,6 +266,11 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     agreedOn: (v) => formatFullDate(String(v)),
   },
   notice: { expiresOn: (v) => formatFullDate(String(v)) },
+  palette_schedule: {
+    palette: (v) => PALETTES[v as PaletteId]?.name ?? String(v),
+    from: (v) => formatFullDate(String(v)),
+    to: (v) => formatFullDate(String(v)),
+  },
   governing_document: {
     effectiveFrom: (v) => formatFullDate(String(v)),
     text: longText,
@@ -289,6 +300,7 @@ const SUBJECTS: Record<string, (label: string) => string> = {
   // A rate change is labelled by the month it applies from.
   rate_change: (label) => `desde ${formatMonth(label)}`,
   notice: (label) => `«${label}»`,
+  palette_schedule: (label) => `«${label}»`,
   governing_document: (label) => `«${DOCUMENT_TITLES[label as DocumentKind] ?? label}»`,
   reform: (label) => `«${label}»`,
   voting_rule_change: (label) => `desde ${formatMonth(label)}`,

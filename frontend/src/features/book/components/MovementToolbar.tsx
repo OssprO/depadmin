@@ -1,5 +1,5 @@
 import { MOVEMENT_CATEGORIES, UNIT_NUMBERS, type UnitNumberValue } from '@depadmin/shared';
-import { ArrowsDownUpIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { ArrowsDownUpIcon, CalendarBlankIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -16,11 +16,15 @@ interface MovementToolbarProps {
   /** Rows shown and rows in the month. */
   readonly shown: number;
   readonly total: number;
+  /** Whether the month's calendar shows above the rows (phase 30a). */
+  readonly calendar: boolean;
+  readonly onCalendarChange: (shown: boolean) => void;
 }
 
 /** Search, depto and type over the month's rows, and their order. */
 export function MovementToolbar(props: MovementToolbarProps) {
   const { filters, onFiltersChange, order, onOrderChange, shown, total } = props;
+  const { calendar, onCalendarChange } = props;
   /** Changes some filters; `undefined` takes one off. */
   const set = (patch: { [K in keyof MovementFilters]?: MovementFilters[K] | undefined }) => {
     const next: Record<string, unknown> = { ...filters, ...patch };
@@ -90,7 +94,16 @@ export function MovementToolbar(props: MovementToolbarProps) {
         <p aria-live="polite" className="text-muted-foreground">
           {hasFilters(filters) ? `${shown} de ${total} movimientos` : `${total} movimientos`}
         </p>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={calendar}
+            onClick={() => onCalendarChange(!calendar)}
+          >
+            <CalendarBlankIcon aria-hidden />
+            Calendario
+          </Button>
           {hasFilters(filters) && (
             <Button variant="ghost" size="sm" onClick={() => onFiltersChange({})}>
               Quitar filtros

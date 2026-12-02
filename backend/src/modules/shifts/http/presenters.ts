@@ -33,6 +33,7 @@ export function toShiftMonth(month: CalendarMonth): ShiftMonth {
     responsibleUnits: month.responsibleUnits.map(unit),
     canDelegate: month.canDelegate,
     canCancel: month.canCancel,
+    skipPenalty: month.skipPenalty?.centavos ?? null,
   };
 }
 
@@ -44,5 +45,6 @@ export function toCurrentShift(
     current: toShiftMonth(current.current),
     next: toShiftMonth(current.next),
     inactiveUnits: current.inactiveUnits.map(unit),
+    rotationStart: String(current.rotationStart),
   };
 }

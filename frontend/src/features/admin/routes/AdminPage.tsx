@@ -2,6 +2,7 @@ import {
   ArchiveIcon,
   BuildingsIcon,
   FlagIcon,
+  PaletteIcon,
   ScalesIcon,
   UsersThreeIcon,
 } from '@phosphor-icons/react';
@@ -42,6 +43,12 @@ export function AdminPage() {
           icon={<ArchiveIcon />}
           title="Historial"
           description="Los balances en papel desde 2022, para revisarlos"
+        />
+        <MenuEntry
+          to="/admin/palettes"
+          icon={<PaletteIcon />}
+          title="Paletas"
+          description="Colores de temporada en las fechas que elijas"
         />
       </MenuList>
     </div>

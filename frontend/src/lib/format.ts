@@ -186,3 +186,10 @@ export function formatWeek(monday: string): string {
   }
   return `${formatShortDate(monday)} – ${formatShortDate(sunday)}`;
 }
+
+/** Every day of a "YYYY-MM" month, as "YYYY-MM-DD", in order. */
+export function daysOf(month: string): string[] {
+  const [year = 0, number = 1] = month.split('-').map(Number);
+  const count = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+}
