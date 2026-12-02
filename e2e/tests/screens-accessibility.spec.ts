@@ -57,6 +57,11 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
     ],
     ['/more', 'más', (p) => expect(p.getByRole('heading', { name: 'Más' })).toBeVisible()],
     [
+      '/about',
+      'acerca de',
+      (p) => expect(p.getByRole('link', { name: /Código fuente en GitHub/ })).toBeVisible(),
+    ],
+    [
       '/notices',
       'avisos',
       (p) => expect(p.getByRole('heading', { name: 'Vigentes' })).toBeVisible(),

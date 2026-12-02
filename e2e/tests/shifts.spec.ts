@@ -25,7 +25,8 @@ test('the superadmin delegates the current shift and cancels it', async ({ page 
   await expect(current).toContainText(/Depto \d{3} cubre a Depto \d{3} \(otro acuerdo\)/);
   await page.getByRole('link', { name: 'Inicio' }).click();
   await expect(building.getByRole('listitem', { name: /Cubre/ })).toHaveCount(1);
-  await page.getByRole('link', { name: 'Bitácora' }).click();
+  await page.getByRole('link', { name: 'Más' }).click();
+  await page.getByRole('link', { name: /^Bitácora/ }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Turno delegado' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Turnos' }).click();

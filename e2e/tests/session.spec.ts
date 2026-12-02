@@ -9,8 +9,11 @@ async function signIn(page: Page, username: string, password: string) {
 }
 
 async function signOut(page: Page) {
-  await page.getByRole('link', { name: 'Más' }).click();
-  await page.getByRole('link', { name: /Mi cuenta/ }).click();
+  // «Mi cuenta» is in the bottom bar since phase 40.
+  await page
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Mi cuenta' })
+    .click();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
 }
@@ -80,7 +83,9 @@ test('gives an owner access with a temporary password they must replace', async 
   await expect(page.getByRole('heading', { name: 'Hola, Depto 501' })).toBeVisible();
 
   // Both changes are in the audit log, which owners can read too, with no password in it.
-  await page.getByRole('link', { name: 'Bitácora' }).click();
+  // On the phone the audit log is in «Más» since phase 40.
+  await page.getByRole('link', { name: 'Más' }).click();
+  await page.getByRole('link', { name: /^Bitácora/ }).click();
   // Other specs change passwords too (email.spec's own user): these are 501's.
   const of501 = page.getByRole('listitem').filter({ hasText: 'Usuario 501' });
   const changed = of501.filter({ hasText: 'Contraseña cambiada' });
