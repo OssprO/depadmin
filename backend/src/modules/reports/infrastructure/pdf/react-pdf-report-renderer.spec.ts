@@ -75,4 +75,17 @@ describe('ReactPdfReportRenderer', () => {
 
     expect(pages(pdf)).toBeGreaterThan(1);
   }, 20_000);
+
+  it('renders the summary of a period, its tables and bars', async () => {
+    const fx = booksFixture('2026-10-03');
+    await fx.setStart.execute(admin, { month: m('2026-08'), openingBalance: pesos(5000) });
+    await fx.open.execute(admin, m('2026-10'));
+    await fx.add.execute(admin, payment('2026-09-05', 401, 1400));
+    await fx.add.execute(admin, expense('2026-09-20', 'OTHER_EXPENSE', 2500, 'Bomba de agua'));
+
+    const pdf = await renderer.renderSummary(await fx.summary.execute(m('2026-08'), m('2026-10')));
+
+    expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe('%PDF-');
+    expect(pages(pdf)).toBeGreaterThanOrEqual(1);
+  }, 20_000);
 });

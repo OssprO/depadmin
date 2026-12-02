@@ -309,8 +309,17 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await shoot(phone.getByRole('region', { name: 'Movimientos' }), 'movements');
   await shoot(phone.getByRole('button', { name: 'Descargar PDF' }).locator('..'), 'report-pdf');
   await phone.getByRole('link', { name: 'Todos los meses' }).click();
-  await expect(phone.getByRole('listitem').nth(1)).toContainText('Cerrado');
+  await expect(
+    phone.getByRole('list', { name: 'Meses' }).getByRole('listitem').nth(1),
+  ).toContainText('Cerrado');
   await shoot(phone, 'all-months');
+
+  await phone.getByRole('link', { name: /Resumen del año/ }).click();
+  await expect(phone.getByRole('group', { name: 'Totales' })).toBeVisible();
+  await shoot(phone, 'summary');
+  await phone.getByText('Ver las cifras').click();
+  await shoot(phone.getByRole('region', { name: 'Mes por mes' }), 'summary-months');
+  await shoot(phone.getByRole('region', { name: 'Cuotas cobradas' }), 'summary-fees');
 
   await phone.getByRole('link', { name: 'Más' }).click();
   await phone.getByRole('link', { name: /Estados de cuenta/ }).click();

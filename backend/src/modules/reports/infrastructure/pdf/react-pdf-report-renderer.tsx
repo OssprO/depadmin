@@ -5,9 +5,11 @@ import type {
   ReportDocument,
   ReportRenderer,
   StatementDocument,
+  YearlySummary,
 } from '../../application/index.js';
 import { ReceiptPdf, StatementPdf } from './account-pdf.js';
 import { MonthlyReportPdf } from './monthly-report-pdf.js';
+import { SummaryPdf } from './summary-pdf.js';
 
 /**
  * Lays the report out with @react-pdf/renderer, in the API process: no headless browser,
@@ -26,5 +28,9 @@ export class ReactPdfReportRenderer implements ReportRenderer {
 
   async renderStatement(document: StatementDocument): Promise<Uint8Array> {
     return new Uint8Array(await renderToBuffer(<StatementPdf statement={document} />));
+  }
+
+  async renderSummary(summary: YearlySummary): Promise<Uint8Array> {
+    return new Uint8Array(await renderToBuffer(<SummaryPdf summary={summary} />));
   }
 }

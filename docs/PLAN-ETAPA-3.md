@@ -326,6 +326,13 @@ Segunda mitad, «tipo Git»: una reforma es una propuesta de versión nueva que 
 
 ### Fase 28: Reporte anual con gráficas
 
+**Hecha (ADR-0039).** Lo que cambió del plan, decidido con el administrador:
+
+- **Las gráficas están hechas a mano en SVG, sin librería.** La CSP no deja inyectar estilos y son pocas gráficas. Cada una lleva sus cifras escritas o en una tabla.
+- **Los meses del historial cuentan** en ingresos, egresos y saldo. Las cuotas y los atrasos empiezan en el corte (agosto de 2026), y la pantalla lo dice.
+- **El periodo es un año o de 1 a 24 meses,** para que quepa un ciclo de turnos. Está en la dirección de la página, y se llega desde el _Histórico_.
+- **La etiqueta de los otros egresos (pregunta 29) queda para después;** el resumen muestra los 10 más grandes.
+
 - **Un año, o un rango de meses:** ingresos y egresos por mes y por tipo, el saldo al cierre de cada mes, y cuánto de las cuotas se cobró a tiempo.
 - **En qué se gastó:** los egresos por tipo (basura, limpieza, otros) y los otros egresos más grandes. Para agruparlos mejor, los otros egresos pueden llevar una etiqueta opcional (pregunta 29).
 - **Atrasos:** por depto, cuántos meses debió y cuánto, mes por mes.
@@ -453,7 +460,7 @@ Cada una tiene un valor por defecto para no bloquear el avance.
 | 26  | ¿El voto de una reforma es público (como una firma) o secreto? ¿El superadmin tiene también la cuenta de dueño de su depto para votar? | Público: cada depto ve cómo votó cada uno, como en una lista de firmas. El superadmin vota solo con la cuenta de dueño de su depto | 27   |
 | 27  | ¿Quién propone reformas: el administrador del mes en curso, o también el saliente en su entrega?                                       | **Respondida:** solo el depto con el turno del mes en curso; el superadmin es auxiliar y no propone (ADR-0031)                     | 27   |
 | 28  | ¿Se puede cambiar un voto antes de que cierre la votación?                                                                             | No: votar es firmar. Si el texto cambia (reforma desactualizada), se vota de nuevo                                                 | 27   |
-| 29  | ¿Los otros egresos llevan una etiqueta para el reporte anual (mantenimiento, reparaciones…)?                                           | Sí, opcional y de una lista corta que administra el superadmin                                                                     | 28   |
+| 29  | ¿Los otros egresos llevan una etiqueta para el reporte anual (mantenimiento, reparaciones…)?                                           | **Pospuesta** (fase 28): el resumen muestra los 10 otros egresos más grandes; la etiqueta, si hace falta, es una fase chica        | 28   |
 | 30  | ¿Cambiar la mayoría o el plazo de las votaciones necesita una reforma?                                                                 | **Respondida:** sí, se vota, como las tarifas: lo propone el administrador en turno (ADR-0031)                                     | 27   |
 | 31  | ¿El reglamento se puede leer sin sesión, como la guía?                                                                                 | No: es del edificio, se lee con sesión                                                                                             | 26   |
 | 32  | ¿El calendario de actividades muestra las visitas de limpieza con el nombre de quien limpia, o solo la fecha?                          | Solo la fecha y el servicio. El nombre no está en los datos: llegaría con la agenda de servicios (fase 34 de `PLAN-ETAPA-4.md`)    | 29   |

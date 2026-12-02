@@ -215,6 +215,37 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
   {
+    slug: 'yearly-summary',
+    title: 'Ver el resumen del año',
+    summary: 'Gráficas de lo que entró y salió, de las cuotas y de los atrasos',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'Toca «Libro», luego «Todos los meses» y «Resumen del año». Ves el año en curso: con cuánto empezó la caja, lo que entró, lo que salió y con cuánto terminó.',
+            shot: 'summary',
+            alt: 'El resumen del año: el periodo, los botones del PDF y los totales.',
+          },
+          {
+            text: 'Más abajo, una gráfica con lo que entró y salió cada mes y la línea del saldo al cierre. Toca «Ver las cifras» para leerlas en una tabla. Después ves de dónde entró el dinero, en qué se gastó y los gastos más grandes.',
+            shot: 'summary-months',
+            alt: 'La gráfica de barras de ingresos y egresos de cada mes, con la línea del saldo.',
+          },
+          {
+            text: 'Al final, cómo se pagaron las cuotas de cada mes: a tiempo, tarde o pendientes; y cuántos meses de cuota debía cada depto al cierre de cada mes.',
+            shot: 'summary-fees',
+            alt: 'Las cuotas de cada mes en una barra verde, amarilla y roja, con sus importes.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      'Arriba puedes elegir otro año, «Últimos 12 meses», o poner «Desde» y «Hasta» para cualquier periodo de hasta 24 meses, como una administración completa.',
+      '«Descargar PDF» guarda el resumen, con sus tablas y barras, y «Compartir» lo manda por WhatsApp.',
+      'Las cuotas y los atrasos empiezan con la app, en agosto de 2026. Los meses de antes solo tienen lo que dicen las hojas de papel.',
+    ],
+  },
+  {
     slug: 'account-statement',
     title: 'Ver tu estado de cuenta',
     summary: 'Si debes algo o tienes un adelanto',
