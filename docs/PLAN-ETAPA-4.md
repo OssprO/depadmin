@@ -1,6 +1,6 @@
 # Plan de trabajo — Etapa 4
 
-**Versión:** 1.2 (aprobado, con las preguntas 6 a 15 respondidas) · **Fecha:** 2026-11-25 · **Base:** `PLAN-ETAPA-3.md` (empieza al terminar la fase 30)
+**Versión:** 1.3 (ampliada el 2 de diciembre de 2026: fases 40 a 44 y la fase 31 con la muestra del recibo) · **Fecha:** 2026-12-02 · **Base:** `PLAN-ETAPA-3.md` (terminada con la fase 30)
 
 La Etapa 3 deja estable la operación y el 1 de diciembre de 2026 el turno pasa a 401. Esta etapa recoge las mejoras y correcciones que el administrador ha detectado con el uso de la app. Sirve de guía para Claude Code: cada fase se implementa en su propio PR, con su porqué, sus pruebas y la aprobación del administrador antes de seguir.
 
@@ -24,46 +24,59 @@ El modo de trabajo no cambia: **una fase por PR**, con las decisiones registrada
 
 ## 1. Resumen y orden propuesto
 
-| Fase | Qué                                                                             | Origen        | Prioridad | Peso | Depende de                                                |
-| ---- | ------------------------------------------------------------------------------- | ------------- | --------- | ---- | --------------------------------------------------------- |
-| 36   | Aviso de basura desde el domingo siguiente al pago (hecha)                      | Administrador | 🔴 Alta   | S    | Ninguna (corrige algo que ya existe)                      |
-| 31   | Recibos de pago con el diseño de los recibos reales                             | Administrador | 🔴 Alta   | M    | 23 (hecha), muestra del recibo real                       |
-| 35   | Delegación temporal de la administración, que acepta otro dueño                 | Administrador | 🔴 Alta   | L    | 24 (correo); 25 (avisos), si ya está                      |
-| 32   | Firma digital de los recibos (hash + firma del servidor + verificación)         | Administrador | 🔴 Alta   | L    | 31                                                        |
-| 37   | Cuenta con sesión siempre a la vista (hecha)                                    | Administrador | 🟠 Media  | S    | Ninguna                                                   |
-| 33   | Sesiones activas: ver y cerrar las propias                                      | Administrador | 🟠 Media  | M    | Ninguna                                                   |
-| 34   | Agenda de contactos por depto y servicios comunes                               | Administrador | 🟠 Media  | M    | Ninguna (incluye un cambio de lectura en la autorización) |
-| 38   | Contador de efectivo: cuenta del administrador, total de caja y estado guardado | Administrador | 🟠 Media  | M    | Ninguna (el contador empieza a usar la API)               |
-| 39   | Balance de varios meses en un solo PDF (hecha, antes de la 26)                  | Administrador | 🔴 Alta   | S    | Ninguna (reutiliza el PDF del mes)                        |
-| 29*  | Turnos: ciclo completo de 20 meses y calendario de actividades (hecha)          | Administrador | 🟠 Media  | M    | Se implementa dentro de la fase 29 de la Etapa 3          |
+| Orden | Fase | Qué                                                                             | Prioridad | Peso | Depende de                                    |
+| ----- | ---- | ------------------------------------------------------------------------------- | --------- | ---- | --------------------------------------------- |
+| 1     | 40   | Menú por grupos, «Acerca de DepAdmin» y créditos                                | 🔴 Alta   | M    | Ninguna                                       |
+| 2     | 42   | Términos de uso y aviso de privacidad, con aceptación obligatoria               | 🔴 Alta   | M    | 26 (documentos con versiones), 40 (Acerca de) |
+| 3     | 31   | Recibos parecidos al talonario, con marca de agua y forma de pago               | 🔴 Alta   | M    | 23 (hecha); la muestra del recibo (ya llegó)  |
+| 4     | 32   | Firma digital de los recibos (hash + firma del servidor + verificación)         | 🔴 Alta   | L    | 31                                            |
+| 5     | 35   | Delegación temporal de la administración, que acepta otro dueño                 | 🔴 Alta   | L    | 24 (correo), 25 (avisos)                      |
+| 6     | 41   | Inicio con más información: gastos, cobranza, caja y lo que viene               | 🟠 Media  | M    | 28 (resumen del año), 29 (calendario)         |
+| 7     | 33   | Sesiones activas: ver y cerrar las propias                                      | 🟠 Media  | M    | Ninguna                                       |
+| 8     | 34   | Agenda de contactos por depto y servicios comunes                               | 🟠 Media  | M    | 40 (su lugar en el menú)                      |
+| 9     | 38   | Contador de efectivo: cuenta del administrador, total de caja y estado guardado | 🟠 Media  | M    | Ninguna                                       |
+| 10    | 43   | Auditoría integral: seguridad, funcionamiento, buenas prácticas y producción    | 🔴 Alta   | L    | Todas las anteriores                          |
+| 11    | 44   | Manual de usuario y manual técnico, completos y con diseño editorial            | 🟠 Media  | L    | 43 (al final, sobre la app ya auditada)       |
 
-\* La fase 29 ya está planeada en la Etapa 3. Estas dos ideas ya están escritas en ella (`PLAN-ETAPA-3.md`, fase 29) y no tienen número propio en esta etapa (ver la sección 3).
+**Hechas:** 36 (aviso de basura desde el domingo), 37 (cuenta siempre a la vista), 39 (balance de varios meses) y las dos ideas que pasaron a la fase 29 de la Etapa 3 (ciclo de turnos y calendario de actividades).
 
-El orden va por color y, dentro de cada color, lo chico primero. Los números no son el orden de trabajo: las fases 35 a 38 llegaron después de escribir las primeras.
-
-- **La 36 y la 37 se adelantan como arreglos,** antes de terminar la Etapa 3, cada una en su PR (pregunta 6). La 36 lleva también el arreglo de «Ver turnos anteriores» en _Turnos_, que falla al tercer toque.
-- **La 31 espera la muestra del recibo real** (pregunta 1). Si no llega, la 35 puede ir antes.
-- **La 32 necesita la 31.**
-- **La 35 necesita el correo (fase 24)** para avisarle al otro dueño, y usa los avisos (fase 25) si ya existen. Cambia una regla del dominio, así que lleva un ADR.
-- **Las fases 33, 34, 37 y 38 no dependen de nada** y pueden hacerse en cualquier orden.
-- **La 39 se adelanta antes de la fase 26 de la Etapa 3,** en su PR. Pedida el 1 de diciembre de 2026, para compartir el balance de una administración completa mientras los dueños reciben el acceso.
+- **El menú va primero** porque casi todas las fases que siguen agregan pantallas (términos, contactos, sesiones), y ya tendrán su grupo.
+- **Los términos y el aviso de privacidad van justo después:** los vecinos ya usan la app desde el 1 de diciembre de 2026, así que el compromiso con sus datos no debe esperar.
+- **La 32 necesita la 31,** y la 35 necesita el correo (fase 24) y usa los avisos (fase 25).
+- **La auditoría va casi al final,** cuando ya no entran funciones nuevas, y **los manuales al final,** sobre la app ya auditada.
+- Los números no son el orden de trabajo: las fases 40 a 44 llegaron el 2 de diciembre de 2026, después de escribir las primeras. Manda la columna «Orden».
 
 ---
 
 ## 2. Fases
 
-### Fase 31: Recibos con el diseño de los recibos reales
+### Fase 31: Recibos parecidos al talonario, con marca de agua y forma de pago
 
 🔴 **Alta · Peso M**
 
-El recibo que genera la app (fase 23) tiene que verse como el que el administrador ya entrega en papel: mismo orden de campos, mismos encabezados y misma disposición del talón. Así el cambio al papel se siente natural para los vecinos.
+El recibo que genera la app (fase 23) tiene que **parecerse** al que el administrador entrega en papel, sin copiarlo: así el cambio se siente natural para los vecinos, y el documento se reconoce como de DepAdmin.
 
-- **Insumo:** una foto o escaneo de un recibo real, con su talón. Sin esto no se empieza; es la primera pregunta abierta (sección 5).
-- **Contenido:** el talón y la parte que se entrega al inquilino. Los campos son los de la fase 23: depto, fecha, importe, cargos cubiertos, observaciones, quién lo registró y el saldo después del pago. Sin importar cómo esté impreso el papel, se muestra el folio.
-- **Reutiliza** el `REPORT_RENDERER` y las fuentes estándar del PDF (solo caracteres WinAnsi).
-- **Pruebas:** un recibo de pago que cubre dos meses, uno parcial y uno de adelanto, comparados contra el recibo real.
+**La muestra** (`Documents/IMG/EjemploRecibo.jpg`, fuera del repo) es un talonario horizontal: un talón a la izquierda, que se queda el administrador, y el recibo a la derecha, que se entrega. El recibo lleva la fecha en casillas (DÍA, MES, AÑO), «No.» con el depto, un recuadro sombreado «BUENO POR $ 700.—», «RECIBÍ DEL SR.» con el nombre del dueño, «LA CANTIDAD DE» con letra y sombreada («Setecientos pesos 00/100 M.N.»), «POR CONCEPTO DE» («Mantenimiento Correspondencia 63, junio/2024, DEPÓSITO») y la firma.
 
-**Conceptos:** diseño de documentos derivados, fidelidad a un formato existente.
+**Decidido con el administrador:**
+
+- **Media carta horizontal, sin talón:** la app ya guarda la copia, así que solo va la parte que se entrega.
+- **Del papel se conserva:** la fecha en casillas, el recuadro «BUENO POR $», la cantidad con letra («SETECIENTOS PESOS 00/100 M.N.»), «RECIBÍ DE», «POR CONCEPTO DE» y una línea de firma con la administración que lo registró.
+- **«Recibí de» lleva el nombre del dueño** (el de _Deptos_); si no está capturado, «Depto 502».
+- **El folio va grande y en rojo,** como en los talonarios impresos. En el papel, «No.» es el depto; en la app el depto va aparte.
+- **Lo que agrega la app:** los meses que cubre, el adelanto, el saldo después del pago y quién lo registró.
+- **«Por concepto de»** se arma solo: «Cuota de mantenimiento de junio 2026», o «de octubre y noviembre 2026; adelanto $700.00», más la forma de pago.
+- **Marca de agua propia:** «DepAdmin» en diagonal y el ícono de la app detrás del cuerpo del recibo, en gris muy tenue (5 a 8 % de opacidad), sin estorbar la lectura ni la impresión.
+- **Pie:** «Generado con DepAdmin» y la fecha. Los documentos no llevan «Hecho en México».
+- **Deja el lugar del código QR** de verificación de la fase 32.
+
+**La forma de pago, un dato nuevo:** los pagos de depto llevan «Efectivo», «Transferencia» o «Depósito». Es una columna nueva y opcional en `cash_movement` (la migración solo agrega, ADR-0029), se captura en el formulario de pago, se muestra en el libro y en el CSV, y los pagos anteriores quedan «sin indicar». Va a la bitácora como cualquier cambio del renglón.
+
+- **Reutiliza** el `REPORT_RENDERER` y las fuentes estándar del PDF: solo caracteres WinAnsi.
+- **El número con letra** es una función pura, con pruebas de los casos difíciles: 0, 1, 21, 100, 101, 115, 1,000, 1,001, 21,000, 1,000,000 y los centavos.
+- **Pruebas:** un recibo que cubre dos meses, uno parcial, uno con adelanto, uno sin nombre de dueño, con y sin forma de pago; y un PDF real de una sola página.
+
+**Conceptos:** diseño de documentos derivados, parecido sin copia, números con letra.
 
 ### Fase 32: Firma digital de los recibos
 
@@ -325,6 +338,161 @@ En papel, el balance se compartía consolidado: «Balance Correspondencia 63 ABR
 
 **Conceptos:** documentos compuestos, límites de trabajo por petición.
 
+### Fase 40: Menú por grupos, «Acerca de DepAdmin» y créditos
+
+🔴 **Alta · Peso M**
+
+El menú creció: el lateral tiene 13 entradas sueltas, y «Más» en el celular, 9. Esta fase lo ordena antes de que lleguen más pantallas.
+
+- **Inicio y Libro, sueltos arriba:** son lo más importante de la app y no van dentro de un grupo.
+- **Después, grupos con encabezado:**
+
+  | Grupo              | Secciones                                                           |
+  | ------------------ | ------------------------------------------------------------------- |
+  | Turnos y avisos    | Turnos (con el calendario de actividades) · Avisos                  |
+  | Cuentas y reportes | Estados de cuenta · Histórico y resumen del año · Bitácora          |
+  | El edificio        | Reglamento y votaciones · Parámetros · Contactos (fase 34)          |
+  | Herramientas       | Contador de efectivo                                                |
+  | Tu cuenta          | Mi cuenta · Ayuda · Acerca de DepAdmin                              |
+  | Administración     | Usuarios · Deptos · Contabilidad · Historial · Paletas (superadmin) |
+
+- **La barra inferior del celular:** Inicio · Libro · Turnos · Mi cuenta · Más. La Bitácora y los Avisos pasan a «Más»; el número de avisos sin leer se muestra en «Más».
+- **Una sola definición:** el menú es un dato (`app/navigation.ts`) que leen el menú lateral, la barra, «Más», «Atrás» y la guía. Una prueba revisa que cada pantalla tenga su lugar y que los grupos de los roles sean los correctos.
+- **«Acerca de DepAdmin»:** la versión, «Hecho en México por Osiel Hernández», la licencia (MIT), el enlace al repositorio público (https://github.com/OssprO/depadmin), por transparencia, y los enlaces a los términos de uso y al aviso de privacidad (fase 42).
+- **El pie del menú lateral y de «Más»:** «DepAdmin vX.Y · Hecho en México». Los PDF que genera la app no llevan «Hecho en México», solo «Generado con DepAdmin».
+- **La guía se actualiza:** sus capturas muestran el menú nuevo.
+- **Pruebas:** el menú de cada rol (lector, dueño y superadmin) en celular, tableta y escritorio; «Acerca de» con sus enlaces; `layouts.spec` y axe sobre el menú agrupado.
+
+**Conceptos:** arquitectura de información, navegación como dato.
+
+### Fase 41: Inicio con más información
+
+🟠 **Media · Peso M**
+
+Inicio hoy muestra los avisos, los pendientes, tu depto, la caja, el turno actual y quién debe. Con esta fase muestra también cómo va el dinero del edificio.
+
+**Widgets nuevos:**
+
+- **Gastos por tipo, del mes y del año:** limpieza, basura y otros egresos, con barras y montos (los mismos cálculos y gráficas del resumen del año, fase 28). Al tocarlo se abre el resumen.
+- **Cobranza del mes:** «7 de 10 deptos al corriente», con una barra de avance.
+- **La caja en el tiempo:** una línea con el saldo al cierre de los últimos 12 meses.
+- **¿Para cuántos meses alcanza la caja?:** el saldo entre el gasto promedio mensual de los últimos 12 meses.
+- **Esta semana en el edificio:** lo próximo del calendario de actividades (fase 29): pago de basura, días de entrega, fecha límite de cierre, inicio de turno.
+- **Mayores gastos del año:** los 3 más grandes.
+- **Tarifas vigentes:** cuota, limpieza y basura.
+- **Tu depto, ampliado:** tu próximo turno y tus pagos de los últimos 12 meses (a tiempo, tarde o pendiente).
+- **Solo para el superadmin:** el estado del sistema (versión, último respaldo, trabajos programados), los correos detenidos en la cola de envío y los usuarios temporales por vencer.
+
+**Diseño:**
+
+- **Un orden por rol:** el dueño ve primero su depto y la cobranza; el administrador en turno, los pendientes y esta semana; el superadmin, el estado del sistema.
+- **Un solo caso de uso de lectura, `GetDashboard`** en `reports`, junta todo en una petición; cada widget sigue funcionando aunque otro falle.
+- **Gráficas como las de la fase 28:** SVG hecho a mano, sin librería, cada una con sus cifras escritas.
+- **Pruebas:** las cifras de cada widget cuadran con el libro y el resumen; el orden por rol; un widget con error no tumba los demás; axe en los tres tamaños.
+
+**Conceptos:** tableros, agregación de lecturas, diseño por rol.
+
+### Fase 42: Términos de uso y aviso de privacidad
+
+🔴 **Alta · Peso M**
+
+DepAdmin guarda datos personales de los vecinos (nombres, usuarios, correos, pagos por depto). Esta fase escribe el compromiso con esos datos y pide aceptarlo antes de usar la app.
+
+**Dos documentos con versiones,** como el reglamento (fase 26): el mismo Markdown chico (`parseDocument`), las versiones y la comparación entre ellas. Pero son de la plataforma, no del edificio: los publica el superadmin, como responsable del software, y no se votan.
+
+**Qué dicen** (Claude redacta el borrador y el administrador lo revisa; se recomienda que lo lea un abogado):
+
+- **Términos de uso:**
+  - La app es solo para los dueños, inquilinos y personas autorizadas del Edificio Correspondencia 63.
+  - Quien la usa se compromete a no compartir los datos personales de otros que vea en ella.
+  - La información de la app es de apoyo para la administración del edificio: no sustituye documentos legales ni está pensada para usarse en procesos legales.
+  - El responsable se reserva el derecho de negar o retirar el acceso a quien no acepte o no cumpla los términos.
+  - Los términos pueden cambiar; una versión nueva se acepta de nuevo.
+- **Aviso de privacidad,** siguiendo la Ley Federal de Protección de Datos Personales en Posesión de los Particulares:
+  - quién es el responsable;
+  - qué datos se guardan y para qué;
+  - que no se comparten con nadie;
+  - dónde se guardan: el servidor del edificio y los respaldos cifrados fuera de él (Backblaze B2, ADR-0030);
+  - cuánto tiempo se guardan;
+  - cómo ejercer los derechos de acceso, rectificación, cancelación y oposición (ARCO);
+  - cómo se avisan los cambios.
+
+**Aceptación obligatoria:**
+
+- **Al entrar por primera vez,** después de elegir su contraseña, y **a quien ya tenía cuenta, en su siguiente entrada,** aparece una pantalla con los dos documentos y «Acepto».
+- **Sin aceptar no se usa la app:** la API responde 403 `TERMS_NOT_ACCEPTED` a todo salvo la sesión, leer y aceptar los documentos, y la salud del sistema. «No acepto» cierra la sesión; la cuenta queda, y puede aceptar después.
+- **Una versión nueva** de cualquiera de los dos pide aceptar otra vez.
+- **Cada aceptación se guarda** (usuario, versión de cada documento, fecha y hora) **y va a la bitácora.** El superadmin ve quién aceptó qué versión.
+- **Se pueden leer sin sesión,** como la guía: enlaces en el login y en «Acerca de DepAdmin».
+- **ADR:** cambia quién puede usar la API, así que lleva uno.
+- **Pruebas:** el primer ingreso y el de una cuenta existente; la API bloqueada hasta aceptar; una versión nueva que vuelve a pedirlo; «No acepto»; la bitácora; los documentos públicos.
+
+**Conceptos:** consentimiento informado, versiones de documentos legales, bloqueo en el servidor.
+
+### Fase 43: Auditoría integral
+
+🔴 **Alta · Peso L**
+
+DepAdmin tiene que quedar impecable: segura, correcta y bien hecha. Esta fase revisa todo otra vez, con la app terminada, y arregla lo que encuentre.
+
+- **Seguridad,** contra OWASP ASVS nivel 2:
+  - autenticación y sesiones;
+  - autorización en cada caso de uso;
+  - límites de peticiones;
+  - CSP y encabezados;
+  - subida de archivos;
+  - las consultas SQL escritas a mano;
+  - secretos y variables de entorno;
+  - dependencias.
+- **Producción** (https://depadmin.osspro.site), revisada desde fuera:
+  - el certificado TLS y su configuración;
+  - los encabezados de seguridad;
+  - los puertos abiertos del VPS;
+  - un simulacro de restauración desde B2.
+- **Funcionamiento:**
+  - pruebas con datos generados (_property-based_) para el reparto de pagos y el dinero;
+  - pruebas de mutación del dominio, para medir si las pruebas atrapan errores;
+  - pruebas de punta a punta por rol (lector, dueño, administrador en turno y superadmin).
+- **Buenas prácticas:**
+  - código muerto;
+  - reglas de lint más estrictas;
+  - un mínimo de cobertura también para el frontend;
+  - nombres y comentarios consistentes;
+  - la documentación al día con el código.
+- **Lo que queda pendiente del lado del administrador,** para cerrarlo en la misma fase:
+  - la cuenta de Resend y los registros DNS (`docs/DESPLIEGUE.md` §10);
+  - los respaldos corriendo como `deploy` (con el arreglo de `backup.sh` que revisa a quién pertenecen los archivos antes de llamar a restic);
+  - el suplente del superadmin (`docs/OPERACION.md`).
+- **Entregable:** `docs/AUDITORIA-ETAPA-4.md` con cada hallazgo, su gravedad y su arreglo; los arreglos van en PRs propios.
+
+**Conceptos:** auditoría de seguridad, pruebas de mutación y de propiedades, operación verificada.
+
+### Fase 44: Manual de usuario y manual técnico
+
+🟠 **Media · Peso L**
+
+Al final, dos manuales completos, con **diseño editorial profesional y pulcro**: portada, índice, secciones numeradas, encabezados y pies de página, tipografía y márgenes cuidados, capturas uniformes, glosario y fecha de la versión de la app. Se generan desde el repositorio, así que se pueden volver a generar en cada versión. No llevan «Hecho en México», como los demás documentos.
+
+- **Manual de usuario,** con **todas** las capacidades de la plataforma, por rol:
+  - **Lector temporal:** qué ve y hasta cuándo.
+  - **Dueño:** su depto, sus pagos, recibos y estado de cuenta, avisos, votaciones y su turno.
+  - **Administrador en turno:** el libro, la basura y la limpieza, los cierres, la entrega del turno, avisos, reformas y tarifas.
+  - **Superadmin:** usuarios, deptos, contabilidad, historial, paletas y términos.
+
+  La guía de la app (`features/help/`) se reorganiza igual, y sus capturas automáticas (`pnpm guide`) alimentan el manual.
+
+- **Manual técnico:**
+  - arquitectura y mapa de módulos;
+  - modelo de datos;
+  - referencia de la API;
+  - seguridad;
+  - despliegue y operación (lo de `DESPLIEGUE.md` y `OPERACION.md`, ordenado);
+  - pruebas;
+  - las decisiones (índice de ADR) y cómo contribuir.
+- **Entregables:** los dos PDF publicados en la app (el de usuario, junto a la guía) y en el repositorio, con su fuente.
+
+**Conceptos:** documentación de producto, documentación técnica, diseño editorial.
+
 ---
 
 ## 3. Ajustes a la fase 29 (Turnos, Etapa 3)
@@ -359,6 +527,14 @@ Al pasarlas se revisaron contra el código. La app no sabe qué días pasa la re
 | Delegación temporal: sin respuesta         | La solicitud vence a las 48 horas; antes, quien la envió puede retirarla y pedírsela a otro dueño.                                                                                                       |
 | Contador de efectivo                       | Suma también el dinero en la cuenta del administrador, muestra el total de caja para comparar y guarda su estado, privado para cada usuario.                                                             |
 | Contador: de quién es                      | De uso personal: cada dueño guarda lo suyo en el servidor y nadie más lo ve, ni el superadmin. No pasa por la bitácora. La cuenta del administrador es un solo importe.                                  |
+| Recibo: formato                            | Parecido al talonario, no igual: media carta horizontal, sin talón, folio grande y en rojo, cantidad con letra, marca de agua «DepAdmin». Decidido el 2 de diciembre de 2026.                            |
+| Recibo: «Recibí de»                        | El nombre del dueño; si no está capturado, el depto.                                                                                                                                                     |
+| Forma de pago                              | Se agrega a los pagos de depto: efectivo, transferencia o depósito; opcional, los pagos anteriores quedan «sin indicar».                                                                                 |
+| Menú                                       | Inicio y Libro sueltos arriba; el resto, en grupos. Barra inferior del celular: Inicio · Libro · Turnos · Mi cuenta · Más.                                                                               |
+| Inicio                                     | Los widgets de la fase 41, sin «actividad reciente».                                                                                                                                                     |
+| Créditos                                   | «Acerca de DepAdmin» con «Hecho en México por Osiel Hernández», la licencia y el enlace al repositorio público. El pie del menú dice «Hecho en México»; los documentos (PDF y manuales), no.             |
+| Términos y privacidad                      | Dos documentos con versiones, los publica el superadmin; aceptarlos es obligatorio para usar la app, también para quien ya tenía cuenta, y cada aceptación va a la bitácora.                             |
+| Manuales                                   | Al final, con diseño editorial profesional; todas las capacidades, por rol.                                                                                                                              |
 
 ---
 
@@ -368,7 +544,7 @@ Cada una tiene un valor por defecto para no bloquear el avance. El administrador
 
 | #   | Pregunta                                                                                             | Valor por defecto                                                                                                                                    | Fase   |
 | --- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1   | ¿Quién proporciona la foto o escaneo de un recibo real y su talón?                                   | El administrador en turno, antes de empezar la fase                                                                                                  | 31     |
+| 1   | ¿Quién proporciona la foto o escaneo de un recibo real y su talón?                                   | **Respondida:** el administrador la dio el 2 de diciembre de 2026 (`Documents/IMG/EjemploRecibo.jpg`, fuera del repo)                                | 31     |
 | 2   | ¿El reglamento exige firma autógrafa en los recibos?                                                 | No: la firma del servidor es la constancia; si la asamblea exige otra, se decide allí                                                                | 32     |
 | 3   | ¿La agenda incluye correo además de teléfono?                                                        | Sí, correo opcional por depto                                                                                                                        | 34     |
 | 4   | ¿Qué servicios comunes faltan en la lista inicial?                                                   | La lista propuesta en la fase 34; se amplía desde la app                                                                                             | 34     |
@@ -383,3 +559,7 @@ Cada una tiene un valor por defecto para no bloquear el avance. El administrador
 | 13  | ¿Dónde se guarda el estado del contador?                                                             | **Respondida:** en el servidor, uno por usuario. Es de uso personal: nadie más lo ve, ni el superadmin                                               | 38     |
 | 14  | El dinero en la cuenta del administrador, ¿es un solo importe o una línea por transferencia?         | **Respondida:** un solo importe, para cuadrar las cuentas propias                                                                                    | 38     |
 | 15  | ¿La cuenta con sesión se muestra como un círculo con el número o como texto?                         | **Respondida:** los dos: el círculo en el celular, y el círculo con «Depto 501 · Dueño» en el menú lateral                                           | 37     |
+| 16  | ¿El superadmin también tiene que aceptar los términos y el aviso?                                    | No: es quien los publica, como responsable del software. Su aceptación de cada versión queda implícita al publicarla, y se registra igual            | 42     |
+| 17  | ¿Quién revisa el texto legal de los términos y del aviso de privacidad?                              | Claude redacta el borrador; el administrador lo revisa y, de preferencia, un abogado antes de publicarlo                                             | 42     |
+| 18  | ¿Qué correo atiende las solicitudes de derechos ARCO?                                                | El del superadmin; se escribe en el aviso de privacidad                                                                                              | 42     |
+| 19  | ¿En qué formato se generan los manuales?                                                             | PDF con diseño editorial, generado desde fuentes en el repositorio; el de usuario también como la guía dentro de la app                              | 44     |
