@@ -14,12 +14,16 @@ import { MonthSummary } from '../components/MonthSummary';
 import { MovementList } from '../components/MovementList';
 import { MovementToolbar } from '../components/MovementToolbar';
 import {
+  acrossMonths,
+  BOOK_VIEWS,
+  withDay,
   filterMovements,
   hasFilters,
   inOrder,
   MOVEMENT_ORDERS,
   type MovementFilters,
 } from '../movement-filters';
+import { BookCalendar } from '../components/BookCalendar';
 import { CleaningCard } from '../components/CleaningCard';
 import { CleaningVisitsSheet } from '../components/CleaningVisitsSheet';
 import { AttachmentsSheet } from '../attachments/AttachmentsSheet';
@@ -59,8 +63,10 @@ export function BookPage({
   const report = useQuery(monthQueryOptions(month));
   // Remembered on this phone only: a preference, not data of the building.
   const [order, setOrder] = useLocalPreference('depadmin.book.order', MOVEMENT_ORDERS, 'oldest');
+  const [view, setView] = useLocalPreference('depadmin.book.view', BOOK_VIEWS, 'list');
   const [editing, setEditing] = useState<Editing | null>(null);
-  const thisMonth = buildingToday().slice(0, 7);
+  const today = buildingToday();
+  const thisMonth = today.slice(0, 7);
   const data = report.data;
   const canWrite = data?.canWrite ?? false;
   const shown = inOrder(filterMovements(data?.movements ?? [], filters), order);
@@ -102,7 +108,11 @@ export function BookPage({
           size="icon"
           aria-label="Mes anterior"
           render={
-            <Link to="/book/$month" params={{ month: addMonths(month, -1) }} search={filters} />
+            <Link
+              to="/book/$month"
+              params={{ month: addMonths(month, -1) }}
+              search={acrossMonths(filters)}
+            />
           }
         >
           <CaretLeftIcon />
@@ -116,7 +126,11 @@ export function BookPage({
             size="icon"
             aria-label="Mes siguiente"
             render={
-              <Link to="/book/$month" params={{ month: addMonths(month, 1) }} search={filters} />
+              <Link
+                to="/book/$month"
+                params={{ month: addMonths(month, 1) }}
+                search={acrossMonths(filters)}
+              />
             }
           >
             <CaretRightIcon />
@@ -172,6 +186,20 @@ export function BookPage({
                 onOrderChange={setOrder}
                 shown={shown.length}
                 total={data.movements.length}
+                calendar={view === 'calendar'}
+                onCalendarChange={(on) => {
+                  setView(on ? 'calendar' : 'list');
+                  if (!on && filters.dia) onFiltersChange(acrossMonths(filters));
+                }}
+              />
+            )}
+            {data.movements.length > 0 && view === 'calendar' && (
+              <BookCalendar
+                month={month}
+                today={today}
+                movements={filterMovements(data.movements, acrossMonths(filters))}
+                day={filters.dia}
+                onDayChange={(dia) => onFiltersChange(withDay(filters, dia))}
               />
             )}
             <MovementList
