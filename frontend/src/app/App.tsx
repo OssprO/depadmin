@@ -1,6 +1,7 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { SeasonalPalette } from '@/features/appearance/components/SeasonalPalette';
 import type { createAppRouter } from './router';
 
 interface AppProps {
@@ -26,6 +27,7 @@ export function App({ router, queryClient }: AppProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SeasonalPalette />
       <RouterProvider router={router} />
     </QueryClientProvider>
   );

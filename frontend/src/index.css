@@ -136,6 +136,30 @@
   }
 }
 
+/*
+ * A palette of the catalog on its days (phase 30b): the accents only, never money in and out
+ * nor the background. lib/palette.ts sets the variables; the theme still follows the system.
+ */
+:root[data-palette] {
+  --primary: var(--palette-primary);
+  --primary-foreground: var(--palette-primary-foreground);
+  --ring: var(--palette-primary);
+  --sidebar-primary: var(--palette-primary);
+  --sidebar-primary-foreground: var(--palette-primary-foreground);
+  --sidebar-ring: var(--palette-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-palette] {
+    --primary: var(--palette-primary-dark);
+    --primary-foreground: var(--palette-primary-foreground-dark);
+    --ring: var(--palette-primary-dark);
+    --sidebar-primary: var(--palette-primary-dark);
+    --sidebar-primary-foreground: var(--palette-primary-foreground-dark);
+    --sidebar-ring: var(--palette-primary-dark);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
