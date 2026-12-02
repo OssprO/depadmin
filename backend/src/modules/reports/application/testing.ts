@@ -57,6 +57,7 @@ import {
 } from './report-document.js';
 import { ReportMonthLedger } from './report-month-ledger.js';
 import { RenderReportRange } from './report-range.js';
+import { GetYearlySummary, type YearlySummary } from './yearly-summary.js';
 import { GetReportingStart, SetReportingStart, StartBooksWithHistory } from './reporting-start.js';
 
 export class InMemoryReportRepository implements ReportRepository {
@@ -108,6 +109,13 @@ export class RecordingReportRenderer implements ReportRenderer {
   renderStatement(document: StatementDocument): Promise<Uint8Array> {
     this.statements.push(document);
     return Promise.resolve(new TextEncoder().encode(`statement ${document.unit.value}`));
+  }
+
+  readonly summaries: YearlySummary[] = [];
+
+  renderSummary(summary: YearlySummary): Promise<Uint8Array> {
+    this.summaries.push(summary);
+    return Promise.resolve(new TextEncoder().encode(`summary ${summary.from}`));
   }
 }
 
@@ -189,6 +197,7 @@ export function booksFixture(
     history: new GetMonthHistory(reports, clock, cashbook, calendars),
     pdf,
     range: new RenderReportRange(pdf, renderer),
+    summary: new GetYearlySummary(reports, cashbook, accounts, clock),
     add: new AddMovement(movements, unitOfWork, audit, access),
     view: new GetMonthlyReport(reports, clock, cashbook, accounts, calendars, rates),
     accountDocuments: new RenderAccountDocuments(

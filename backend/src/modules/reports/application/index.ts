@@ -9,5 +9,6 @@ export * from './receipts.js';
 export * from './reopen-month.js';
 export * from './report-document.js';
 export * from './report-range.js';
+export * from './yearly-summary.js';
 export * from './report-month-ledger.js';
 export * from './reporting-start.js';

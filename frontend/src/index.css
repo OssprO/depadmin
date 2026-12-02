@@ -6,6 +6,15 @@
 /* The theme follows the operating system (prefers-color-scheme); there is no toggle. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
+/* Expense in the summary's bars: striped as well as red, for those who cannot tell red from green. */
+@utility bg-hatch-expense {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--expense) 0 2.5px,
+    color-mix(in oklch, var(--expense) 35%, transparent) 2.5px 5px
+  );
+}
+
 @theme inline {
   --font-heading: var(--font-mono);
   --font-mono: 'JetBrains Mono Variable', monospace;

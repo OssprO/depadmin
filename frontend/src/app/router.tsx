@@ -13,6 +13,7 @@ import {
 import { auditFiltersFrom } from '@/features/audit/filters';
 import { movementFiltersFrom } from '@/features/book/movement-filters';
 import { isDocumentSlug } from '@/features/governance/labels';
+import { periodFrom } from '@/features/summary/period';
 import { LoginPage } from '@/features/auth/routes/LoginPage';
 import { HomePage } from '@/features/dashboard/routes/HomePage';
 import { HelpLayout } from '@/features/help/components/HelpLayout';
@@ -86,6 +87,10 @@ const HistoryReviewPage = lazyRouteComponent(
 const HistoryPage = lazyRouteComponent(
   () => import('@/features/book/routes/HistoryPage'),
   'HistoryPage',
+);
+const SummaryPage = lazyRouteComponent(
+  () => import('@/features/summary/routes/SummaryPage'),
+  'SummaryPage',
 );
 const MorePage = lazyRouteComponent(() => import('@/features/more/routes/MorePage'), 'MorePage');
 const NoticesPage = lazyRouteComponent(
@@ -300,6 +305,26 @@ const historyRoute = createRoute({
   component: HistoryPage,
 });
 
+/** The summary of a year, or of up to 24 months (phase 28); the period stays in the address. */
+const summaryRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/history/summary',
+  validateSearch: (search: Record<string, unknown>): { from?: string; to?: string } => ({
+    ...(typeof search['from'] === 'string' && { from: search['from'] }),
+    ...(typeof search['to'] === 'string' && { to: search['to'] }),
+  }),
+  component: function SummaryRoute() {
+    const navigate = summaryRoute.useNavigate();
+    const period = periodFrom(summaryRoute.useSearch(), buildingToday().slice(0, 7));
+    return (
+      <SummaryPage
+        period={period}
+        onPeriodChange={(next) => void navigate({ search: next, replace: true })}
+      />
+    );
+  },
+});
+
 const accountsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/accounts',
@@ -493,6 +518,7 @@ const routeTree = rootRoute.addChildren([
     bookIndexRoute,
     bookRoute,
     historyRoute,
+    summaryRoute,
     accountsRoute,
     accountStatementRoute,
     noticesRoute,

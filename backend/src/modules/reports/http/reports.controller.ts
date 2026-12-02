@@ -25,6 +25,9 @@ import {
   type ReportingStartResponse,
   type ReportRangeQuery,
   reportRangeQuerySchema,
+  type Summary,
+  type SummaryQuery,
+  summaryQuerySchema,
   reportingStartSchema,
   type UnitNumberValue,
   unitNumberSchema,
@@ -43,7 +46,9 @@ import {
   GetReportingStart,
   OpenMonth,
   RenderMonthlyReport,
+  GetYearlySummary,
   RenderReportRange,
+  RenderYearlySummary,
   ReopenMonth,
   SetOpeningBalance,
   SetReportingStart,
@@ -77,6 +82,8 @@ export class ReportsController {
     private readonly history: GetMonthHistory,
     private readonly pdf: RenderMonthlyReport,
     private readonly rangePdf: RenderReportRange,
+    private readonly yearlySummary: GetYearlySummary,
+    private readonly summaryPdf: RenderYearlySummary,
     private readonly getOpening: GetOpeningBalances,
     private readonly setOpening: SetOpeningBalance,
     private readonly accounts: GetAccounts,
@@ -152,6 +159,77 @@ export class ReportsController {
     const pdf = await this.rangePdf.execute(YearMonth.parse(query.from), YearMonth.parse(query.to));
     return new StreamableFile(pdf, {
       disposition: `attachment; filename="reporte-${query.from}-a-${query.to}.pdf"`,
+    });
+  }
+
+  /** A year, or up to 24 months: figures, types, the biggest expenses, fees and arrears. */
+  @Get('summary')
+  async summary(
+    @Query(new ZodValidationPipe(summaryQuerySchema)) query: SummaryQuery,
+  ): Promise<Summary> {
+    const summary = await this.yearlySummary.execute(
+      YearMonth.parse(query.from),
+      YearMonth.parse(query.to),
+    );
+    const centavos = (record: Readonly<Record<string, Money>>) =>
+      Object.fromEntries(Object.entries(record).map(([key, value]) => [key, value.centavos]));
+    return {
+      from: String(summary.from),
+      to: String(summary.to),
+      months: summary.months.map((month) => ({
+        month: String(month.month),
+        status: month.status === 'CLOSED' ? 'CLOSED' : 'OPEN',
+        historical: month.historical,
+        openingBalance: month.openingBalance.centavos,
+        income: month.income.centavos,
+        expense: month.expense.centavos,
+        closingBalance: month.closingBalance.centavos,
+        byCategory: centavos(month.byCategory) as Summary['byCategory'],
+      })),
+      openingBalance: summary.openingBalance.centavos,
+      income: summary.income.centavos,
+      expense: summary.expense.centavos,
+      closingBalance: summary.closingBalance.centavos,
+      byCategory: centavos(summary.byCategory) as Summary['byCategory'],
+      biggestExpenses: summary.biggestExpenses.map((row) => ({
+        date: String(row.date),
+        description: row.description,
+        amount: row.amount.centavos,
+      })),
+      cutover: String(summary.cutover),
+      fees: summary.fees.map((fee) => ({
+        month: String(fee.month),
+        charged: fee.charged.centavos,
+        onTime: fee.onTime.centavos,
+        late: fee.late.centavos,
+        owed: fee.owed.centavos,
+      })),
+      arrears: summary.arrears.map((row) => ({
+        unit: row.unit.value as Summary['arrears'][number]['unit'],
+        months: row.months.map((month) => ({
+          month: String(month.month),
+          monthsOwed: month.monthsOwed,
+          owed: month.owed.centavos,
+        })),
+      })),
+    };
+  }
+
+  /** The summary as a PDF; laying out two years takes a moment, so it is throttled. */
+  @Get('summary.pdf')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: REPORT_RANGES_PER_MINUTE, ttl: 60_000 } })
+  @Header('Content-Type', 'application/pdf')
+  @Header('Cache-Control', 'private, no-store')
+  async summaryPdfFile(
+    @Query(new ZodValidationPipe(summaryQuerySchema)) query: SummaryQuery,
+  ): Promise<StreamableFile> {
+    const pdf = await this.summaryPdf.execute(
+      YearMonth.parse(query.from),
+      YearMonth.parse(query.to),
+    );
+    return new StreamableFile(pdf, {
+      disposition: `attachment; filename="resumen-${query.from}-a-${query.to}.pdf"`,
     });
   }
 

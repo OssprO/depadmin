@@ -9,6 +9,7 @@ export function parentOf(pathname: string, currentMonth: string): string | null 
   if (path === `/book/${currentMonth}`) return null;
   if (path.startsWith('/book/')) return '/history';
   if (path === '/history') return '/book';
+  if (path.startsWith('/history/')) return '/history';
   if (
     ['/notices', '/accounts', '/account', '/admin', '/tools', '/parameters', '/rules'].includes(
       path,

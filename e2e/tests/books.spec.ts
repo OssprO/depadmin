@@ -150,7 +150,7 @@ test('keeps last month’s books, closes them, downloads the PDF and shows the h
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
 
   await page.getByRole('link', { name: 'Todos los meses' }).click();
-  const months = page.getByRole('listitem');
+  const months = page.getByRole('list', { name: 'Meses' }).getByRole('listitem');
   await expect(months.first()).toContainText('Abierto');
   await expect(months.first()).toContainText('$5,280.00saldo actual');
   await expect(months.nth(1)).toContainText('Cerrado');
@@ -166,6 +166,17 @@ test('keeps last month’s books, closes them, downloads the PDF and shows the h
   const both = await downloadingBoth;
   expect(both.suggestedFilename()).toBe(`reporte-${lastMonth}-a-${buildingMonth()}.pdf`);
   expect((await readFile(await both.path())).subarray(0, 5).toString()).toBe('%PDF-');
+
+  // The summary of the period, with its charts and its PDF.
+  await page.getByRole('link', { name: /Resumen del año/ }).click();
+  await expect(page.getByRole('group', { name: 'Totales' })).toContainText('$5,280.00');
+  await expect(page.getByRole('img', { name: 'Ingresos y egresos de cada mes' })).toBeVisible();
+  await expectAccessible(page, 'resumen');
+  const downloadingSummary = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar PDF' }).click();
+  expect((await downloadingSummary).suggestedFilename()).toMatch(
+    /^resumen-\d{4}-\d{2}-a-\d{4}-\d{2}\.pdf$/,
+  );
 
   await page.getByRole('link', { name: 'Inicio' }).click();
   await expect(page.getByRole('region', { name: 'Caja' })).toContainText('$5,280.00');

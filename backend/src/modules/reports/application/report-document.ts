@@ -38,6 +38,7 @@ import {
 } from '../domain/index.js';
 import { GetAccounts } from './accounts.js';
 import type { ReceiptDocument, StatementDocument } from './receipts.js';
+import type { YearlySummary } from './yearly-summary.js';
 import { liveTotalsOf } from './live-totals.js';
 import { requireLedger } from './open-month.js';
 
@@ -168,6 +169,8 @@ export interface ReportRenderer {
   renderReceipt(document: ReceiptDocument): Promise<Uint8Array>;
   /** A depto's account statement. */
   renderStatement(document: StatementDocument): Promise<Uint8Array>;
+  /** The summary of a period (phase 28): tables and plain bars. */
+  renderSummary(summary: YearlySummary): Promise<Uint8Array>;
 }
 
 export const REPORT_RENDERER = Symbol('ReportRenderer');

@@ -32,6 +32,14 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
       (p) => expect(p.getByText(/Saldo (actual|final|inicial)/).first()).toBeVisible(),
     ],
     ['/history', 'histórico', (p) => expect(p.getByRole('listitem').first()).toBeVisible()],
+    [
+      '/history/summary',
+      'resumen',
+      (p) =>
+        expect(
+          p.getByRole('group', { name: 'Totales' }).or(p.getByRole('status')).first(),
+        ).toBeVisible(),
+    ],
     ['/shifts', 'turnos', (p) => expect(p.getByRole('heading', { level: 1 })).toBeVisible()],
     [
       '/audit',
