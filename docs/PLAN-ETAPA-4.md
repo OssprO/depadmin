@@ -342,6 +342,8 @@ En papel, el balance se compartía consolidado: «Balance Correspondencia 63 ABR
 
 🔴 **Alta · Peso M**
 
+**Hecha.** Como se planeó. Las pantallas del superadmin se listan una por una en su grupo, en lugar de una sola entrada «Administración», y «Atrás» lleva de ellas a «Más». El número de avisos sin leer aparece sobre «Más».
+
 El menú creció: el lateral tiene 13 entradas sueltas, y «Más» en el celular, 9. Esta fase lo ordena antes de que lleguen más pantallas.
 
 - **Inicio y Libro, sueltos arriba:** son lo más importante de la app y no van dentro de un grupo.

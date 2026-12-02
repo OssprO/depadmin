@@ -275,8 +275,10 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await expect(phone.getByRole('region', { name: 'Deptos con adeudo' })).toBeVisible();
   await shoot(phone, 'home');
 
-  await phone.getByRole('link', { name: 'Más' }).click();
-  await phone.getByRole('link', { name: /Mi cuenta/ }).click();
+  await phone
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Mi cuenta' })
+    .click();
   await expect(phone.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await shoot(phone, 'my-account');
   await phone.getByRole('link', { name: 'Cambiar contraseña' }).click();

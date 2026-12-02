@@ -47,12 +47,11 @@ describe('tools', () => {
     expect(within(totalRow()).getByText('$0.00')).toBeVisible();
     expect(fivehundreds).toHaveValue('');
     expect(screen.getByLabelText('Billetes de $1,000')).toHaveFocus();
-    // Nothing is saved or sent: besides what every screen asks (the session and the day's
-    // palette), the counter calls nothing.
+    // Nothing is saved or sent: besides what every screen asks (the session, the day's
+    // palette and the notices to read, on «Más»), the counter calls nothing.
+    const everyScreen = ['GET /api/appearance/palette', 'GET /api/notices'];
     expect(
-      api.calls
-        .map((call) => call.route)
-        .filter((route) => route !== 'GET /api/appearance/palette'),
+      api.calls.map((call) => call.route).filter((route) => !everyScreen.includes(route)),
     ).toEqual(['POST /api/auth/refresh']);
   });
 

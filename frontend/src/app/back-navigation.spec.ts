@@ -3,7 +3,7 @@ import { parentOf } from './back-navigation';
 
 describe('parentOf', () => {
   it('has no way back from the screens of the bottom bar', () => {
-    for (const path of ['/', '/book', '/shifts', '/audit', '/more', '/book/2026-10']) {
+    for (const path of ['/', '/book', '/shifts', '/account', '/more', '/book/2026-10']) {
       expect(parentOf(path, '2026-10'), path).toBeNull();
     }
   });
@@ -14,7 +14,9 @@ describe('parentOf', () => {
     expect(parentOf('/accounts/301', '2026-10')).toBe('/accounts');
     expect(parentOf('/accounts', '2026-10')).toBe('/more');
     expect(parentOf('/account/password', '2026-10')).toBe('/account');
-    expect(parentOf('/admin/history/', '2026-10')).toBe('/admin');
+    expect(parentOf('/admin/history/', '2026-10')).toBe('/more');
+    expect(parentOf('/audit', '2026-10')).toBe('/more');
+    expect(parentOf('/about', '2026-10')).toBe('/more');
     expect(parentOf('/admin', '2026-10')).toBe('/more');
     expect(parentOf('/tools', '2026-10')).toBe('/more');
     expect(parentOf('/parameters', '2026-10')).toBe('/more');

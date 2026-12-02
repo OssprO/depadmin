@@ -78,7 +78,7 @@ export const GUIDE: readonly GuideTopic[] = [
       {
         steps: [
           {
-            text: 'Toca «Más», abajo a la derecha, y luego «Mi cuenta».',
+            text: 'Toca «Mi cuenta», en la barra de abajo (en la tableta y la computadora, en el menú de la izquierda).',
             shot: 'my-account',
             alt: 'La pantalla «Mi cuenta», con tu correo y los botones Cambiar contraseña y Cerrar sesión.',
           },

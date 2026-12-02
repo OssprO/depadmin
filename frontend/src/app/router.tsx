@@ -93,6 +93,10 @@ const SummaryPage = lazyRouteComponent(
   'SummaryPage',
 );
 const MorePage = lazyRouteComponent(() => import('@/features/more/routes/MorePage'), 'MorePage');
+const AboutPage = lazyRouteComponent(
+  () => import('@/features/about/routes/AboutPage'),
+  'AboutPage',
+);
 const NoticesPage = lazyRouteComponent(
   () => import('@/features/notices/routes/NoticesPage'),
   'NoticesPage',
@@ -417,6 +421,13 @@ const moreRoute = createRoute({
   component: MorePage,
 });
 
+/** Who made DepAdmin, its version, license and public code (phase 40). */
+const aboutRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/about',
+  component: AboutPage,
+});
+
 const shiftsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/shifts',
@@ -564,6 +575,7 @@ const routeTree = rootRoute.addChildren([
     reformRoute,
     parameterReformRoute,
     moreRoute,
+    aboutRoute,
     shiftsRoute,
     activityCalendarRoute,
     auditRoute,

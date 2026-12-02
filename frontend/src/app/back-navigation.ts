@@ -5,21 +5,30 @@
  */
 export function parentOf(pathname: string, currentMonth: string): string | null {
   const path = pathname.replace(/\/+$/, '') || '/';
-  if (['/', '/book', '/shifts', '/audit', '/more'].includes(path)) return null;
+  // The bottom bar's screens (phase 40): Inicio, Libro, Turnos, Mi cuenta and Más.
+  if (['/', '/book', '/shifts', '/account', '/more'].includes(path)) return null;
   if (path === `/book/${currentMonth}`) return null;
   if (path.startsWith('/book/')) return '/history';
   if (path === '/history') return '/book';
   if (path.startsWith('/history/')) return '/history';
   if (
-    ['/notices', '/accounts', '/account', '/admin', '/tools', '/parameters', '/rules'].includes(
-      path,
-    )
+    [
+      '/notices',
+      '/accounts',
+      '/audit',
+      '/admin',
+      '/tools',
+      '/parameters',
+      '/rules',
+      '/about',
+    ].includes(path)
   ) {
     return '/more';
   }
   if (path.startsWith('/accounts/')) return '/accounts';
   if (path.startsWith('/account/')) return '/account';
-  if (path.startsWith('/admin/')) return '/admin';
+  // «Más» lists each of the superadmin's screens since phase 40.
+  if (path.startsWith('/admin/')) return '/more';
   if (path.startsWith('/tools/')) return '/tools';
   if (path.startsWith('/shifts/')) return '/shifts';
   if (path.startsWith('/parameters/')) return '/parameters';

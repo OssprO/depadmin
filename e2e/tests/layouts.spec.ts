@@ -49,6 +49,8 @@ test('adapts the menu, the book and the forms to the size of the screen', async 
   const status = page.getByRole('region', { name: 'Estado del sistema' });
   if (project === 'mobile-chrome') {
     await expect(menu.getByRole('link', { name: 'Más' })).toBeVisible();
+    // Phase 40: Inicio, Libro, Turnos and Mi cuenta are the tabs.
+    await expect(menu.getByRole('link', { name: 'Mi cuenta' })).toBeVisible();
     await expect(status).toHaveCount(0);
     await menu.getByRole('link', { name: 'Más' }).click();
     await expect(status.getByText('En línea')).toBeVisible();
@@ -58,6 +60,8 @@ test('adapts the menu, the book and the forms to the size of the screen', async 
       page.getByRole('complementary').locator(status).getByText('En línea'),
     ).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Estados de cuenta' })).toBeVisible();
+    // Phase 40: the sections under their group's title.
+    await expect(menu.getByRole('heading', { name: 'Cuentas y reportes' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Más' })).toHaveCount(0);
     // Its sections open from the menu, with nothing to go back to.
     await menu.getByRole('link', { name: 'Estados de cuenta' }).click();

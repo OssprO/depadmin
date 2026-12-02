@@ -109,6 +109,8 @@ describe('AuditLogPage', () => {
     expect(await screen.findByText('No hay cambios con estos filtros.')).toBeInTheDocument();
     expect(screen.getByLabelText('Qué')).toHaveValue('user');
     expect(screen.getByLabelText('Quién')).toHaveValue('501');
-    expect(api.calls.at(-1)?.search.toString()).toBe('entity=user&actor=501');
+    expect(api.callsTo('GET /api/audit-log').at(-1)?.search.toString()).toBe(
+      'entity=user&actor=501',
+    );
   });
 });
