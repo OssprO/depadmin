@@ -1,6 +1,6 @@
 # Plan de trabajo — Etapa 4
 
-**Versión:** 1.3 (ampliada el 2 de diciembre de 2026: fases 40 a 44 y la fase 31 con la muestra del recibo) · **Fecha:** 2026-12-02 · **Base:** `PLAN-ETAPA-3.md` (terminada con la fase 30)
+**Versión:** 1.3 (ampliada el 2 de diciembre de 2026: fases 40 a 44, la fase 31 con la muestra del recibo y las preguntas 16 a 19 respondidas) · **Fecha:** 2026-12-02 · **Base:** `PLAN-ETAPA-3.md` (terminada con la fase 30)
 
 La Etapa 3 deja estable la operación y el 1 de diciembre de 2026 el turno pasa a 401. Esta etapa recoge las mejoras y correcciones que el administrador ha detectado con el uso de la app. Sirve de guía para Claude Code: cada fase se implementa en su propio PR, con su porqué, sus pruebas y la aprobación del administrador antes de seguir.
 
@@ -400,7 +400,7 @@ DepAdmin guarda datos personales de los vecinos (nombres, usuarios, correos, pag
 
 **Dos documentos con versiones,** como el reglamento (fase 26): el mismo Markdown chico (`parseDocument`), las versiones y la comparación entre ellas. Pero son de la plataforma, no del edificio: los publica el superadmin, como responsable del software, y no se votan.
 
-**Qué dicen** (Claude redacta el borrador y el administrador lo revisa; se recomienda que lo lea un abogado):
+**Qué dicen** (Claude redacta el borrador; el administrador lo revisa con un abogado que vive en el edificio antes de publicarlo):
 
 - **Términos de uso:**
   - La app es solo para los dueños, inquilinos y personas autorizadas del Edificio Correspondencia 63.
@@ -423,6 +423,7 @@ DepAdmin guarda datos personales de los vecinos (nombres, usuarios, correos, pag
 - **Sin aceptar no se usa la app:** la API responde 403 `TERMS_NOT_ACCEPTED` a todo salvo la sesión, leer y aceptar los documentos, y la salud del sistema. «No acepto» cierra la sesión; la cuenta queda, y puede aceptar después.
 - **Una versión nueva** de cualquiera de los dos pide aceptar otra vez.
 - **Cada aceptación se guarda** (usuario, versión de cada documento, fecha y hora) **y va a la bitácora.** El superadmin ve quién aceptó qué versión.
+- **El superadmin no acepta: solo publica,** y cada publicación queda en la bitácora.
 - **Se pueden leer sin sesión,** como la guía: enlaces en el login y en «Acerca de DepAdmin».
 - **ADR:** cambia quién puede usar la API, así que lleva uno.
 - **Pruebas:** el primer ingreso y el de una cuenta existente; la API bloqueada hasta aceptar; una versión nueva que vuelve a pedirlo; «No acepto»; la bitácora; los documentos públicos.
@@ -471,7 +472,7 @@ DepAdmin tiene que quedar impecable: segura, correcta y bien hecha. Esta fase re
 
 🟠 **Media · Peso L**
 
-Al final, dos manuales completos, con **diseño editorial profesional y pulcro**: portada, índice, secciones numeradas, encabezados y pies de página, tipografía y márgenes cuidados, capturas uniformes, glosario y fecha de la versión de la app. Se generan desde el repositorio, así que se pueden volver a generar en cada versión. No llevan «Hecho en México», como los demás documentos.
+Al final, dos manuales completos, con **diseño editorial profesional y pulcro**: portada, índice, secciones numeradas, encabezados y pies de página, tipografía y márgenes cuidados, capturas uniformes, glosario y fecha de la versión de la app. Se generan desde el repositorio, así que se pueden volver a generar en cada versión. En PDF, con la marca de agua de DepAdmin, como los recibos (fase 31). No llevan «Hecho en México», como los demás documentos.
 
 - **Manual de usuario,** con **todas** las capacidades de la plataforma, por rol:
   - **Lector temporal:** qué ve y hasta cuándo.
@@ -489,7 +490,7 @@ Al final, dos manuales completos, con **diseño editorial profesional y pulcro**
   - despliegue y operación (lo de `DESPLIEGUE.md` y `OPERACION.md`, ordenado);
   - pruebas;
   - las decisiones (índice de ADR) y cómo contribuir.
-- **Entregables:** los dos PDF publicados en la app (el de usuario, junto a la guía) y en el repositorio, con su fuente.
+- **Entregables:** los dos PDF, con marca de agua, publicados en la app (el de usuario, junto a la guía) y en el repositorio, con su fuente.
 
 **Conceptos:** documentación de producto, documentación técnica, diseño editorial.
 
@@ -534,13 +535,13 @@ Al pasarlas se revisaron contra el código. La app no sabe qué días pasa la re
 | Inicio                                     | Los widgets de la fase 41, sin «actividad reciente».                                                                                                                                                     |
 | Créditos                                   | «Acerca de DepAdmin» con «Hecho en México por Osiel Hernández», la licencia y el enlace al repositorio público. El pie del menú dice «Hecho en México»; los documentos (PDF y manuales), no.             |
 | Términos y privacidad                      | Dos documentos con versiones, los publica el superadmin; aceptarlos es obligatorio para usar la app, también para quien ya tenía cuenta, y cada aceptación va a la bitácora.                             |
-| Manuales                                   | Al final, con diseño editorial profesional; todas las capacidades, por rol.                                                                                                                              |
+| Manuales                                   | Al final, en PDF con diseño editorial profesional y la marca de agua de DepAdmin; todas las capacidades, por rol.                                                                                        |
 
 ---
 
 ## 5. Preguntas abiertas
 
-Cada una tiene un valor por defecto para no bloquear el avance. El administrador respondió las preguntas 6 a 15 el 25 de noviembre de 2026.
+Cada una tiene un valor por defecto para no bloquear el avance. El administrador respondió las preguntas 6 a 15 el 25 de noviembre de 2026, y la 1 y de la 16 a la 19 el 2 de diciembre de 2026.
 
 | #   | Pregunta                                                                                             | Valor por defecto                                                                                                                                    | Fase   |
 | --- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -559,7 +560,7 @@ Cada una tiene un valor por defecto para no bloquear el avance. El administrador
 | 13  | ¿Dónde se guarda el estado del contador?                                                             | **Respondida:** en el servidor, uno por usuario. Es de uso personal: nadie más lo ve, ni el superadmin                                               | 38     |
 | 14  | El dinero en la cuenta del administrador, ¿es un solo importe o una línea por transferencia?         | **Respondida:** un solo importe, para cuadrar las cuentas propias                                                                                    | 38     |
 | 15  | ¿La cuenta con sesión se muestra como un círculo con el número o como texto?                         | **Respondida:** los dos: el círculo en el celular, y el círculo con «Depto 501 · Dueño» en el menú lateral                                           | 37     |
-| 16  | ¿El superadmin también tiene que aceptar los términos y el aviso?                                    | No: es quien los publica, como responsable del software. Su aceptación de cada versión queda implícita al publicarla, y se registra igual            | 42     |
-| 17  | ¿Quién revisa el texto legal de los términos y del aviso de privacidad?                              | Claude redacta el borrador; el administrador lo revisa y, de preferencia, un abogado antes de publicarlo                                             | 42     |
-| 18  | ¿Qué correo atiende las solicitudes de derechos ARCO?                                                | El del superadmin; se escribe en el aviso de privacidad                                                                                              | 42     |
-| 19  | ¿En qué formato se generan los manuales?                                                             | PDF con diseño editorial, generado desde fuentes en el repositorio; el de usuario también como la guía dentro de la app                              | 44     |
+| 16  | ¿El superadmin también tiene que aceptar los términos y el aviso?                                    | **Respondida:** no; solo los publica, y cada publicación queda en la bitácora. Una versión nueva hace que todos los demás vuelvan a aceptar          | 42     |
+| 17  | ¿Quién revisa el texto legal de los términos y del aviso de privacidad?                              | **Respondida:** Claude redacta el borrador; el administrador lo revisa con un abogado que vive en el edificio antes de publicarlo                    | 42     |
+| 18  | ¿Qué correo atiende las solicitudes de derechos ARCO?                                                | **Respondida:** el del superadmin; se escribe en el aviso de privacidad                                                                              | 42     |
+| 19  | ¿En qué formato se generan los manuales?                                                             | **Respondida:** PDF, con la marca de agua de DepAdmin, como los recibos; el de usuario también como la guía dentro de la app                         | 44     |
