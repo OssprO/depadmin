@@ -11,7 +11,7 @@ import {
   useRouter,
   useRouterState,
 } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { AccountBadge } from '@/features/account/components/AccountBadge';
@@ -26,6 +26,13 @@ import { cn } from '@/lib/utils';
 import { parentOf } from './back-navigation';
 import { MENU_PATHS, MORE_SECTIONS, type NavEntry, navigationFor, TABS } from './navigation';
 import { MadeIn } from './MadeIn';
+
+// Its own chunk, like the screens: it is seen once per version, and brings the text diff.
+const AcceptTerms = lazy(() =>
+  import('@/features/legal/components/AcceptTerms').then((module) => ({
+    default: module.AcceptTerms,
+  })),
+);
 
 interface NavItemProps {
   readonly to: NonNullable<LinkProps['to']>;
@@ -205,8 +212,10 @@ function SessionEnded({ signedOut }: { signedOut: boolean }) {
  * up (`md`), a fixed side menu with every section and wider content.
  */
 function Shell({ user }: { user: CurrentUser }) {
-  // A user with a temporary password can only change it; there is nowhere else to go.
-  const showNav = !user.mustChangePassword;
+  // A user with a temporary password can only change it; then, with terms to accept, only
+  // accept them (or sign out): there is nowhere else to go, and the API answers nothing else.
+  const acceptingTerms = user.mustAcceptTerms && !user.mustChangePassword;
+  const showNav = !user.mustChangePassword && !acceptingTerms;
   // One menu at a time, so there is a single main navigation for assistive technology.
   const wide = useWideScreen();
   useAccountTitle(user);
@@ -254,7 +263,13 @@ function Shell({ user }: { user: CurrentUser }) {
             showNav ? 'pb-24 md:pb-8' : 'pb-6',
           )}
         >
-          <Outlet />
+          {acceptingTerms ? (
+            <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+              <AcceptTerms />
+            </Suspense>
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
       {showNav && !wide && <BottomBar />}

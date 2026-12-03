@@ -45,5 +45,6 @@ Cada ADR documenta una decisión: el contexto, lo que se decidió y sus consecue
 | [0039](0039-resumen-del-ano.md)                     | Resumen del año, con gráficas hechas a mano en SVG                                                    | Aceptado             |
 | [0040](0040-ciclo-de-turnos-y-calendario.md)        | El ciclo de turnos, el calendario de actividades y el PDF de turnos; todo calculado                   | Aceptado             |
 | [0041](0041-paletas-por-fecha.md)                   | Paletas de acento por fecha, de un catálogo incluido en la app; las programa el superadmin            | Aceptado             |
+| [0042](0042-terminos-y-privacidad.md)               | Términos de uso y aviso de privacidad, con aceptación obligatoria en el servidor                      | Aceptado             |
 
 Plantilla: copia cualquier ADR y conserva las secciones _Contexto_, _Decisión_ y _Consecuencias_.

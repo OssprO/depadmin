@@ -11,4 +11,4 @@ export * from './sign-in.js';
 export * from './sign-out.js';
 export * from './user-queries.js';
 // The identity vocabulary other modules read through these use cases.
-export type { EmailTopic } from '../domain/index.js';
+export type { EmailTopic, User } from '../domain/index.js';

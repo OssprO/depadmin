@@ -4,6 +4,8 @@ import { UnitNumber } from '../../src/shared-kernel/index.js';
 
 // Every table but audit_log, which is append-only even for tests.
 const RESETTABLE_TABLES = [
+  'legal_acceptance',
+  'legal_document_version',
   'palette_schedule',
   'voting_rule_change',
   'reform_vote',

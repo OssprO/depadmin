@@ -398,6 +398,8 @@ Inicio hoy muestra los avisos, los pendientes, tu depto, la caja, el turno actua
 
 🔴 **Alta · Peso M**
 
+**Hecha** ([ADR-0042](adr/0042-terminos-y-privacidad.md)). Como se planeó, en un módulo nuevo, `legal`, y no dentro del reglamento, porque estos documentos no se votan ni citan tarifas. El bloqueo lo hace el guard de sesión con el puerto `TERMS_GATE`. El superadmin publica y ve quién aceptó en _Administración → Términos y privacidad_. Los borradores están en `docs/legal/`, con lo que falta llenar (el correo y el domicilio del responsable) y lo que conviene revisar con el abogado. Hasta que se publiquen, nadie tiene que aceptar nada.
+
 DepAdmin guarda datos personales de los vecinos (nombres, usuarios, correos, pagos por depto). Esta fase escribe el compromiso con esos datos y pide aceptarlo antes de usar la app.
 
 **Dos documentos con versiones,** como el reglamento (fase 26): el mismo Markdown chico (`parseDocument`), las versiones y la comparación entre ellas. Pero son de la plataforma, no del edificio: los publica el superadmin, como responsable del software, y no se votan.

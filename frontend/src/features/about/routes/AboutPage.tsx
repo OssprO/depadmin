@@ -1,9 +1,18 @@
-import { ArrowSquareOutIcon, CodeIcon, ScalesIcon, UserIcon } from '@phosphor-icons/react';
+import {
+  ArrowSquareOutIcon,
+  CodeIcon,
+  ScalesIcon,
+  ShieldCheckIcon,
+  UserIcon,
+} from '@phosphor-icons/react';
+import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { healthQueryOptions } from '@/features/system-status/api';
 import { ABOUT } from '../about';
+
+const LINK = 'font-medium underline underline-offset-4';
 
 /** A link that leaves the app: it opens apart, and says so to screen readers. */
 function OutLink({ href, children }: { href: string; children: ReactNode }) {
@@ -76,6 +85,19 @@ export function AboutPage() {
             <Row icon={<ScalesIcon aria-hidden />} label="Licencia">
               <OutLink href={ABOUT.licenseUrl}>Licencia {ABOUT.license}</OutLink>
               <span className="text-muted-foreground">Software libre.</span>
+            </Row>
+            <Row icon={<ShieldCheckIcon aria-hidden />} label="Términos y privacidad">
+              <span className="flex flex-wrap gap-x-3">
+                <Link to="/legal/$slug" params={{ slug: 'terms' }} className={LINK}>
+                  Términos de uso
+                </Link>
+                <Link to="/legal/$slug" params={{ slug: 'privacy' }} className={LINK}>
+                  Aviso de privacidad
+                </Link>
+              </span>
+              <span className="text-muted-foreground">
+                Cómo se usa la app y qué pasa con tus datos.
+              </span>
             </Row>
           </ul>
         </CardContent>
