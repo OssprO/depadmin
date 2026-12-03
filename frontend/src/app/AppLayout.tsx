@@ -1,20 +1,4 @@
-import {
-  BookOpenTextIcon,
-  CalendarDotsIcon,
-  CaretLeftIcon,
-  ClockCounterClockwiseIcon,
-  DotsThreeOutlineIcon,
-  HouseIcon,
-  ListBulletsIcon,
-  MegaphoneIcon,
-  QuestionIcon,
-  ReceiptIcon,
-  ScrollIcon,
-  SlidersHorizontalIcon,
-  ToolboxIcon,
-  UserCircleIcon,
-  WrenchIcon,
-} from '@phosphor-icons/react';
+import { CaretLeftIcon, DotsThreeOutlineIcon } from '@phosphor-icons/react';
 import type { CurrentUser } from '@depadmin/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -27,7 +11,7 @@ import {
   useRouter,
   useRouterState,
 } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { Brand } from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { AccountBadge } from '@/features/account/components/AccountBadge';
@@ -40,6 +24,15 @@ import { useAccountTitle } from '@/lib/use-account-title';
 import { useSessionState } from '@/lib/use-session';
 import { cn } from '@/lib/utils';
 import { parentOf } from './back-navigation';
+import { MENU_PATHS, MORE_SECTIONS, type NavEntry, navigationFor, TABS } from './navigation';
+import { MadeIn } from './MadeIn';
+
+// Its own chunk, like the screens: it is seen once per version, and brings the text diff.
+const AcceptTerms = lazy(() =>
+  import('@/features/legal/components/AcceptTerms').then((module) => ({
+    default: module.AcceptTerms,
+  })),
+);
 
 interface NavItemProps {
   readonly to: NonNullable<LinkProps['to']>;
@@ -47,11 +40,11 @@ interface NavItemProps {
   readonly label: string;
   /** Other sections reached from this tab, which keep it highlighted. */
   readonly sections?: readonly string[];
-  /** Beside the label in the side menu (what waits to be read). */
+  /** Beside the label (what waits to be read). */
   readonly badge?: ReactNode;
 }
 
-function NavItem({ to, icon, label, sections = [] }: NavItemProps) {
+function NavItem({ to, icon, label, sections = [], badge }: NavItemProps) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const inSection = sections.some((section) => pathname.startsWith(section));
   return (
@@ -59,24 +52,17 @@ function NavItem({ to, icon, label, sections = [] }: NavItemProps) {
       to={to}
       activeOptions={{ exact: to === '/' }}
       data-section={inSection || undefined}
-      className="flex flex-1 flex-col items-center gap-1 py-2 text-muted-foreground data-[section]:text-foreground data-[status=active]:text-foreground [&_svg]:size-6"
+      className="relative flex flex-1 flex-col items-center gap-1 py-2 text-muted-foreground data-[section]:text-foreground data-[status=active]:text-foreground [&_svg]:size-6"
     >
       {icon}
       <span className="text-[0.65rem]">{label}</span>
+      {badge && <span className="absolute top-1 left-1/2 ml-2">{badge}</span>}
     </Link>
   );
 }
 
 /** On a wide screen these are in the side menu, so they need no "Atrás" there. */
-const SIDE_MENU_ROOTS = [
-  '/notices',
-  '/history',
-  '/accounts',
-  '/rules',
-  '/tools',
-  '/admin',
-  '/account',
-];
+const SIDE_MENU_ROOTS = MENU_PATHS;
 
 /**
  * "Atrás" on every screen the menu does not open: back to the previous screen of the app,
@@ -113,7 +99,7 @@ function SideItem({ to, icon, label, sections = [], badge }: NavItemProps) {
       to={to}
       activeOptions={{ exact: to === '/' }}
       data-section={inSection || undefined}
-      className="flex items-center gap-3 px-3 py-2 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[section]:bg-sidebar-accent data-[section]:font-medium data-[section]:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground [&_svg]:size-5"
+      className="flex items-center gap-3 px-3 py-1.5 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[section]:bg-sidebar-accent data-[section]:font-medium data-[section]:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground [&_svg]:size-5"
     >
       {icon}
       <span>{label}</span>
@@ -122,16 +108,76 @@ function SideItem({ to, icon, label, sections = [], badge }: NavItemProps) {
   );
 }
 
-/** «Avisos», with how many wait to be read; on its own, so only the side menu asks. */
-function NoticesSideItem() {
-  const unread = useQuery(noticesQueryOptions).data?.unread ?? 0;
+/** How many current notices wait to be read; asked only where a badge shows it. */
+function useUnreadNotices(): number {
+  return useQuery(noticesQueryOptions).data?.unread ?? 0;
+}
+
+/** The side menu's entry for a screen of `navigation.ts`. */
+function SideEntry({ item, unread }: { item: NavEntry; unread: number }) {
+  const Icon = item.icon;
   return (
     <SideItem
-      to="/notices"
-      icon={<MegaphoneIcon />}
-      label="Avisos"
-      badge={<UnreadBadge count={unread} />}
+      to={item.to}
+      icon={<Icon />}
+      label={item.label}
+      sections={item.sections ?? []}
+      badge={item.unreadNotices ? <UnreadBadge count={unread} /> : undefined}
     />
+  );
+}
+
+/** Every screen, Inicio and Libro on their own and the rest under their group's title. */
+function SideMenu({ user }: { user: CurrentUser }) {
+  const unread = useUnreadNotices();
+  return (
+    <nav aria-label="Principal" className="flex flex-col gap-3">
+      {navigationFor(user.role).map((group) => (
+        <div key={group.title ?? 'top'} className="flex flex-col gap-0.5">
+          {group.title && (
+            <h2 className="px-3 pb-1 text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase">
+              {group.title}
+            </h2>
+          )}
+          {group.entries.map((item) => (
+            <SideEntry key={item.to} item={item} unread={unread} />
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/** The phone's bottom bar: the most used screens, and «Más» with the notices to read. */
+function BottomBar() {
+  const unread = useUnreadNotices();
+  return (
+    <nav
+      aria-label="Principal"
+      className="fixed inset-x-0 bottom-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      <div className="mx-auto flex max-w-md">
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <NavItem
+              key={tab.to}
+              to={tab.to}
+              icon={<Icon />}
+              label={tab.label}
+              sections={tab.sections ?? []}
+            />
+          );
+        })}
+        <NavItem
+          to="/more"
+          icon={<DotsThreeOutlineIcon />}
+          label="Más"
+          sections={MORE_SECTIONS}
+          badge={<UnreadBadge count={unread} />}
+        />
+      </div>
+    </nav>
   );
 }
 
@@ -166,8 +212,10 @@ function SessionEnded({ signedOut }: { signedOut: boolean }) {
  * up (`md`), a fixed side menu with every section and wider content.
  */
 function Shell({ user }: { user: CurrentUser }) {
-  // A user with a temporary password can only change it; there is nowhere else to go.
-  const showNav = !user.mustChangePassword;
+  // A user with a temporary password can only change it; then, with terms to accept, only
+  // accept them (or sign out): there is nowhere else to go, and the API answers nothing else.
+  const acceptingTerms = user.mustAcceptTerms && !user.mustChangePassword;
+  const showNav = !user.mustChangePassword && !acceptingTerms;
   // One menu at a time, so there is a single main navigation for assistive technology.
   const wide = useWideScreen();
   useAccountTitle(user);
@@ -186,25 +234,10 @@ function Shell({ user }: { user: CurrentUser }) {
               className="px-3 py-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             />
           </div>
-          <nav aria-label="Principal" className="flex flex-col gap-1">
-            <SideItem to="/" icon={<HouseIcon />} label="Inicio" />
-            <NoticesSideItem />
-            <SideItem to="/book" icon={<BookOpenTextIcon />} label="Libro" sections={['/book/']} />
-            <SideItem to="/history" icon={<ListBulletsIcon />} label="Histórico" />
-            <SideItem to="/shifts" icon={<CalendarDotsIcon />} label="Turnos" />
-            <SideItem to="/audit" icon={<ClockCounterClockwiseIcon />} label="Bitácora" />
-            <SideItem to="/accounts" icon={<ReceiptIcon />} label="Estados de cuenta" />
-            <SideItem to="/parameters" icon={<SlidersHorizontalIcon />} label="Parámetros" />
-            <SideItem to="/rules" icon={<ScrollIcon />} label="Reglamento" />
-            <SideItem to="/tools" icon={<ToolboxIcon />} label="Herramientas" />
-            {user.role === 'SUPERADMIN' && (
-              <SideItem to="/admin" icon={<WrenchIcon />} label="Administración" />
-            )}
-            <SideItem to="/account" icon={<UserCircleIcon />} label="Mi cuenta" />
-            <SideItem to="/help" icon={<QuestionIcon />} label="Ayuda" />
-          </nav>
-          <footer className="mt-auto border-t px-3 pt-4">
+          <SideMenu user={user} />
+          <footer className="mt-auto flex flex-col gap-3 border-t px-3 pt-4">
             <SystemStatus />
+            <MadeIn />
           </footer>
         </aside>
       )}
@@ -230,28 +263,16 @@ function Shell({ user }: { user: CurrentUser }) {
             showNav ? 'pb-24 md:pb-8' : 'pb-6',
           )}
         >
-          <Outlet />
+          {acceptingTerms ? (
+            <Suspense fallback={<p className="text-muted-foreground">Cargando…</p>}>
+              <AcceptTerms />
+            </Suspense>
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
-      {showNav && !wide && (
-        <nav
-          aria-label="Principal"
-          className="fixed inset-x-0 bottom-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
-        >
-          <div className="mx-auto flex max-w-md">
-            <NavItem to="/" icon={<HouseIcon />} label="Inicio" />
-            <NavItem to="/book" icon={<BookOpenTextIcon />} label="Libro" sections={['/history']} />
-            <NavItem to="/shifts" icon={<CalendarDotsIcon />} label="Turnos" />
-            <NavItem to="/audit" icon={<ClockCounterClockwiseIcon />} label="Bitácora" />
-            <NavItem
-              to="/more"
-              icon={<DotsThreeOutlineIcon />}
-              label="Más"
-              sections={['/accounts', '/rules', '/tools', '/admin', '/account']}
-            />
-          </div>
-        </nav>
-      )}
+      {showNav && !wide && <BottomBar />}
     </div>
   );
 }

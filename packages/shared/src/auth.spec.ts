@@ -37,6 +37,7 @@ describe('auth contracts', () => {
       role: 'OWNER',
       unit: 501,
       mustChangePassword: false,
+      mustAcceptTerms: false,
     };
     const session = { accessToken: 'jwt', expiresInSeconds: 900, user };
 

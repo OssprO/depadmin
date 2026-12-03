@@ -38,6 +38,7 @@ export function PendingGarbage({ report, onAdjust }: PendingGarbageProps) {
         unit: null,
         description: null,
         week: week.week,
+        paymentMethod: null,
       });
     } catch (failure) {
       setError(errorMessage(failure));

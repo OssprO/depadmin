@@ -57,6 +57,11 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
     ],
     ['/more', 'más', (p) => expect(p.getByRole('heading', { name: 'Más' })).toBeVisible()],
     [
+      '/about',
+      'acerca de',
+      (p) => expect(p.getByRole('link', { name: /Código fuente en GitHub/ })).toBeVisible(),
+    ],
+    [
       '/notices',
       'avisos',
       (p) => expect(p.getByRole('heading', { name: 'Vigentes' })).toBeVisible(),
@@ -108,6 +113,16 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
       '/admin/palettes',
       'paletas',
       (p) => expect(p.getByRole('region', { name: 'Programadas' })).toBeVisible(),
+    ],
+    [
+      '/admin/legal',
+      'términos y privacidad',
+      (p) => expect(p.getByText(/Sin publicar|Versión \d/).first()).toBeVisible(),
+    ],
+    [
+      '/legal/terms',
+      'términos de uso',
+      (p) => expect(p.getByRole('link', { name: 'aviso de privacidad' })).toBeVisible(),
     ],
     ['/admin/units', 'deptos', (p) => expect(p.getByText('Depto 101')).toBeVisible()],
     [

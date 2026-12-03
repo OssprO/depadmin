@@ -45,12 +45,13 @@ describe('navigation and session', () => {
     });
     const { router } = renderApp('/admin/users');
 
+    // «Más» lists each of the superadmin's screens since phase 40.
     await userEvent.click(await screen.findByRole('button', { name: 'Atrás' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/more'));
     await userEvent.click(await screen.findByRole('link', { name: /Usuarios/ }));
     await screen.findByRole('heading', { name: 'Usuarios' });
     await userEvent.click(screen.getByRole('button', { name: 'Atrás' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/more'));
     // The bottom bar's own screens have none.
     await router.navigate({ to: '/more' });
     await waitFor(() =>
@@ -76,24 +77,44 @@ describe('navigation and session', () => {
     renderApp('/admin/users');
 
     const menu = await screen.findByRole('navigation', { name: 'Principal' });
+    // Inicio and Libro on their own, the rest under their group (phase 40).
     expect(
       within(menu)
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual([
       'Inicio',
-      'Avisos',
       'Libro',
-      'Histórico',
       'Turnos',
-      'Bitácora',
+      'Avisos',
       'Estados de cuenta',
-      'Parámetros',
+      'Histórico',
+      'Bitácora',
       'Reglamento',
+      'Parámetros',
       'Herramientas',
-      'Administración',
       'Mi cuenta',
       'Ayuda',
+      'Acerca de',
+      'Usuarios',
+      'Deptos',
+      'Inicio de la contabilidad',
+      'Carga inicial',
+      'Historial',
+      'Paletas',
+      'Términos y privacidad',
+    ]);
+    expect(
+      within(menu)
+        .getAllByRole('heading')
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      'Turnos y avisos',
+      'Cuentas y reportes',
+      'El edificio',
+      'Herramientas',
+      'Tu cuenta',
+      'Administración',
     ]);
     expect(screen.queryByRole('link', { name: 'Más' })).not.toBeInTheDocument();
     const status = screen.getByRole('region', { name: 'Estado del sistema' });
@@ -225,5 +246,24 @@ describe('navigation and session', () => {
 
     expect(await screen.findByText(/No se pudo contactar al servidor/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Reintentar/ })).toBeInTheDocument();
+  });
+
+  it('keeps Inicio, Libro, Turnos and Mi cuenta in the bottom bar, and the notices on «Más»', async () => {
+    fakeApi({
+      'POST /api/auth/refresh': sessionFor(owner501),
+      'GET /api/health': health,
+      'GET /api/notices': () => Response.json({ canPublish: false, notices: [], unread: 2 }),
+    });
+    renderApp('/account');
+
+    const bar = await screen.findByRole('navigation', { name: 'Principal' });
+    expect(
+      within(bar)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/', '/book', '/shifts', '/account', '/more']);
+    expect(await within(bar).findByRole('link', { name: /Más.*2 avisos/ })).toBeInTheDocument();
+    // Mi cuenta is a tab: no «Atrás» there.
+    expect(screen.queryByRole('button', { name: 'Atrás' })).not.toBeInTheDocument();
   });
 });

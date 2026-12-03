@@ -64,6 +64,7 @@ function toMovement({ movement, coverage, attachments }: ReportRow): Movement {
     unit: details.unit && unit(details.unit),
     description: details.description,
     week: details.week && String(details.week),
+    paymentMethod: details.paymentMethod ?? null,
     coverage: coverage.map((c) => ({
       month: String(c.month),
       type: c.type,

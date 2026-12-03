@@ -200,6 +200,9 @@ describe('BookPage', () => {
     ]);
     expect(screen.getByLabelText('Importe ($)')).toHaveValue('700');
     await userEvent.selectOptions(unit, 'Depto 302 · debe $700.00');
+    const method = screen.getByLabelText('Forma de pago');
+    expect(method).toHaveValue('');
+    await userEvent.selectOptions(method, 'Transferencia');
     await userEvent.clear(screen.getByLabelText('Fecha'));
     await userEvent.type(screen.getByLabelText('Fecha'), '2026-10-05');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -212,6 +215,7 @@ describe('BookPage', () => {
       unit: 302,
       description: null,
       week: null,
+      paymentMethod: 'TRANSFER',
     });
     await vi.waitFor(() => expect(screen.queryByLabelText('Depto')).not.toBeInTheDocument());
   });
@@ -260,7 +264,10 @@ describe('BookPage', () => {
       'POST /api/auth/refresh': sessionFor(superadmin),
       'GET /api/months/2026-10': october(
         octoberReport({
-          movements: [{ ...paymentRow, description: 'LIQUIDA SEPTIEMBRE' }, cleaningRow],
+          movements: [
+            { ...paymentRow, description: 'LIQUIDA SEPTIEMBRE', paymentMethod: 'DEPOSIT' },
+            cleaningRow,
+          ],
         }),
       ),
     });
@@ -268,6 +275,7 @@ describe('BookPage', () => {
 
     const payment = (await screen.findByText('Pago Depto 401')).closest('li')!;
     expect(within(payment).getByText('LIQUIDA SEPTIEMBRE')).toBeInTheDocument();
+    expect(within(payment).getByText(/folio 0001 · depósito/)).toBeInTheDocument();
     expect(payment).toHaveAttribute('data-direction', 'in');
     expect(screen.getByText('Limpieza', { selector: 'li span' }).closest('li')).toHaveAttribute(
       'data-direction',
@@ -363,6 +371,7 @@ describe('BookPage', () => {
       unit: null,
       description: null,
       week: '2026-10-05',
+      paymentMethod: null,
     });
   });
 

@@ -82,6 +82,21 @@ describe('CashMovement', () => {
     ).toThrow(withCode('MOVEMENT_WEEK_NOT_ALLOWED'));
   });
 
+  it('says how a depto paid, only on a payment, and «sin indicar» by default', () => {
+    expect(CashMovement.record('p', payment('2026-09-03', 501)).details.paymentMethod).toBeNull();
+    const deposit = CashMovement.record('p', {
+      ...payment('2026-09-03', 501),
+      paymentMethod: 'DEPOSIT',
+    });
+    expect(deposit.details.paymentMethod).toBe('DEPOSIT');
+    expect(() =>
+      CashMovement.record('x', {
+        ...expense('2026-09-07', 'OTHER_EXPENSE', 270, 'Foco'),
+        paymentMethod: 'CASH',
+      }),
+    ).toThrow(withCode('MOVEMENT_PAYMENT_METHOD_NOT_ALLOWED'));
+  });
+
   it('soft-deletes and then refuses changes', () => {
     const row = CashMovement.record('p1', payment('2026-09-03', 501));
     row.remove();

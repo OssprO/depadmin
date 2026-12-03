@@ -8,6 +8,7 @@ import { FilesModule } from './modules/files/files.module.js';
 import { GovernanceModule } from './modules/governance/governance.module.js';
 import { HistoryModule } from './modules/history/history.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
+import { LegalModule } from './modules/legal/legal.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { NoticesModule } from './modules/notices/notices.module.js';
 import { RemindersModule } from './modules/reminders/reminders.module.js';
@@ -41,6 +42,7 @@ import { PrismaModule } from './platform/prisma/prisma.module.js';
     MailModule,
     FilesModule,
     IdentityModule,
+    LegalModule,
     UnitsModule,
     ShiftsModule,
     SettingsModule,

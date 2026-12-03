@@ -17,13 +17,13 @@ import {
   type SessionResponse,
 } from '@depadmin/shared';
 import type { Request, Response } from 'express';
-import { CurrentActor, Public } from '../../../platform/http/auth.js';
+import { BeforeTerms, CurrentActor, Public } from '../../../platform/http/auth.js';
 import { ZodValidationPipe } from '../../../platform/http/zod-validation.pipe.js';
 import { type Actor, UnauthenticatedError } from '../../../shared-kernel/index.js';
 import {
   ChangePassword,
   CheckRecoveryLink,
-  GetCurrentUser,
+  GetSignedInUser,
   type IssuedSession,
   PasswordRecoveryAvailability as RecoveryAvailability,
   RecoverPassword,
@@ -50,7 +50,7 @@ export class AuthController {
     private readonly refreshSession: RefreshSession,
     private readonly signOut: SignOut,
     private readonly changePassword: ChangePassword,
-    private readonly currentUser: GetCurrentUser,
+    private readonly currentUser: GetSignedInUser,
     private readonly recoveryAvailability: RecoveryAvailability,
     private readonly requestRecovery: RequestPasswordRecovery,
     private readonly checkRecoveryLink: CheckRecoveryLink,
@@ -101,11 +101,15 @@ export class AuthController {
     clearRefreshCookie(response);
   }
 
+  @BeforeTerms()
   @Get('me')
   async me(@CurrentActor() actor: Actor): Promise<CurrentUser> {
-    return toCurrentUser(await this.currentUser.execute(actor));
+    const { user, mustAcceptTerms } = await this.currentUser.execute(actor);
+    return toCurrentUser(user, mustAcceptTerms);
   }
 
+  /** A temporary password is replaced first, then the terms are accepted. */
+  @BeforeTerms()
   @Post('password')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

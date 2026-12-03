@@ -1,4 +1,10 @@
-import type { LocalDate, Money } from '../../../../shared-kernel/index.js';
+import {
+  capitalized,
+  type LocalDate,
+  type Money,
+  monthsText,
+  type PaymentMethod,
+} from '../../../../shared-kernel/index.js';
 import type { AuditActor } from '../../../audit/application/index.js';
 import type {
   ChargeStatus,
@@ -66,3 +72,48 @@ export const STATUS_TEXT: Record<ChargeStatus, string> = {
   PARTIAL: 'ABONADO',
   UNPAID: 'PENDIENTE',
 };
+
+const METHOD_TEXT: Record<PaymentMethod, string> = {
+  CASH: 'Pago en efectivo.',
+  TRANSFER: 'Pago por transferencia.',
+  DEPOSIT: 'Pago por depósito.',
+};
+
+/** «junio de 2026», «octubre y noviembre de 2026», «diciembre de 2026 y enero de 2027». */
+const monthsOf = (covered: readonly PaymentCoverage[]): string =>
+  monthsText(covered.map((c) => c.month));
+
+/**
+ * What a receipt says it was paid for, written out as on the paper: «Cuota de mantenimiento
+ * de octubre y noviembre de 2026; adelanto de $700.00. Pago por transferencia.» A charge it
+ * paid part of is an «abono»; what was left of a charge, its «resto».
+ */
+export function conceptText(receipt: {
+  readonly covered: readonly (PaymentCoverage & { readonly charged: Money })[];
+  readonly ahead: Money;
+  readonly paymentMethod: PaymentMethod | null;
+}): string {
+  const parts: string[] = [];
+  for (const [type, name] of [
+    ['MAINTENANCE_FEE', 'la cuota de mantenimiento'],
+    ['SHIFT_SKIP_PENALTY', 'la multa por no tomar el turno'],
+  ] as const) {
+    const ofType = receipt.covered.filter((c) => c.type === type);
+    const whole = ofType.filter((c) => c.settles && !c.charged.isGreaterThan(c.amount));
+    const rest = ofType.filter((c) => c.settles && c.charged.isGreaterThan(c.amount));
+    const part = ofType.filter((c) => !c.settles);
+    // «la cuota de …» reads «cuota de …» on its own.
+    if (whole.length > 0) parts.push(`${name.replace(/^la /, '')} de ${monthsOf(whole)}`);
+    if (rest.length > 0) parts.push(`resto de ${name} de ${monthsOf(rest)}`);
+    if (part.length > 0) parts.push(`abono a ${name} de ${monthsOf(part)}`);
+  }
+  if (receipt.ahead.isPositive()) parts.push(`adelanto de ${money(receipt.ahead)}`);
+  const concept = `${capitalized(parts.join('; '))}.`;
+  return receipt.paymentMethod ? `${concept} ${METHOD_TEXT[receipt.paymentMethod]}` : concept;
+}
+
+/** «Jorge Pérez» as captured in _Deptos_, or «Depto 502» without one. */
+export const payerText = (receipt: {
+  readonly ownerName: string | null;
+  readonly unit: { readonly value: number };
+}): string => receipt.ownerName?.trim() || `Depto ${receipt.unit.value}`;

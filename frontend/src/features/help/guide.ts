@@ -78,7 +78,7 @@ export const GUIDE: readonly GuideTopic[] = [
       {
         steps: [
           {
-            text: 'Toca «Más», abajo a la derecha, y luego «Mi cuenta».',
+            text: 'Toca «Mi cuenta», en la barra de abajo (en la tableta y la computadora, en el menú de la izquierda).',
             shot: 'my-account',
             alt: 'La pantalla «Mi cuenta», con tu correo y los botones Cambiar contraseña y Cerrar sesión.',
           },
@@ -399,7 +399,7 @@ export const GUIDE: readonly GuideTopic[] = [
       {
         steps: [
           {
-            text: 'Cuando un depto te pague, toca «Agregar» y elige «Pago de depto». Elige el depto, revisa la fecha y el importe (la app sugiere lo que debe) y toca «Guardar».',
+            text: 'Cuando un depto te pague, toca «Agregar» y elige «Pago de depto». Elige el depto y, si quieres, cómo pagó (efectivo, transferencia o depósito: sale en el recibo). Revisa la fecha y el importe (la app sugiere lo que debe) y toca «Guardar».',
             shot: 'payment',
             alt: 'El formulario «Agregar movimiento» con un pago de depto.',
           },

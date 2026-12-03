@@ -47,6 +47,7 @@ const cleaning = (date: string) => ({
   unit: null,
   description: 'VISITA DE LIMPIEZA',
   week: null,
+  paymentMethod: null,
 });
 
 /**
@@ -86,6 +87,7 @@ function file(): HistoryFile {
           unit: 101,
           description: null,
           week: null,
+          paymentMethod: null,
         },
         {
           date: '2022-05-14',
@@ -94,6 +96,7 @@ function file(): HistoryFile {
           unit: null,
           description: null,
           week: '2022-05-09',
+          paymentMethod: null,
         },
       ],
     },

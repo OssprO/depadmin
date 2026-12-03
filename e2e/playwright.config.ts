@@ -22,7 +22,11 @@ export default defineConfig({
   // The app is used mostly on phones: every test runs in a phone's viewport and with touch.
   // Tablet and desktop check their own layout and run the accessibility pass again.
   projects: [
-    { name: 'mobile-chrome', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'mobile-chrome',
+      testIgnore: /legal\.spec\.ts/,
+      use: { ...devices['Pixel 7'] },
+    },
     {
       name: 'tablet',
       testMatch: /(layouts|screens-accessibility)\.spec\.ts/,
@@ -37,6 +41,14 @@ export default defineConfig({
       name: 'desktop',
       testMatch: /(layouts|screens-accessibility)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+    // Publishing the terms makes every account accept them before going on (ADR-0042), so
+    // it runs once everything else is done, on the phone.
+    {
+      name: 'legal',
+      testMatch: /legal\.spec\.ts/,
+      dependencies: ['mobile-chrome', 'tablet', 'desktop'],
+      use: { ...devices['Pixel 7'] },
     },
   ],
 });

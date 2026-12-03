@@ -13,6 +13,7 @@ import {
 import { auditFiltersFrom } from '@/features/audit/filters';
 import { movementFiltersFrom } from '@/features/book/movement-filters';
 import { isDocumentSlug } from '@/features/governance/labels';
+import { documentBySlug } from '@/features/legal/labels';
 import { periodFrom } from '@/features/summary/period';
 import { LoginPage } from '@/features/auth/routes/LoginPage';
 import { HomePage } from '@/features/dashboard/routes/HomePage';
@@ -93,6 +94,10 @@ const SummaryPage = lazyRouteComponent(
   'SummaryPage',
 );
 const MorePage = lazyRouteComponent(() => import('@/features/more/routes/MorePage'), 'MorePage');
+const AboutPage = lazyRouteComponent(
+  () => import('@/features/about/routes/AboutPage'),
+  'AboutPage',
+);
 const NoticesPage = lazyRouteComponent(
   () => import('@/features/notices/routes/NoticesPage'),
   'NoticesPage',
@@ -148,6 +153,18 @@ const UnitsPage = lazyRouteComponent(
 const UsersPage = lazyRouteComponent(
   () => import('@/features/admin/routes/UsersPage'),
   'UsersPage',
+);
+const LegalPage = lazyRouteComponent(
+  () => import('@/features/legal/routes/LegalPage'),
+  'LegalPage',
+);
+const LegalLayout = lazyRouteComponent(
+  () => import('@/features/legal/routes/LegalLayout'),
+  'LegalLayout',
+);
+const LegalAdminPage = lazyRouteComponent(
+  () => import('@/features/legal/routes/LegalAdminPage'),
+  'LegalAdminPage',
 );
 const PalettesPage = lazyRouteComponent(
   () => import('@/features/appearance/routes/PalettesPage'),
@@ -228,6 +245,37 @@ const helpTopicRoute = createRoute({
   component: function HelpTopicRoute() {
     const { topic } = helpTopicRoute.useParams();
     return <HelpTopicPage key={topic} topic={topicBySlug(topic)!} />;
+  },
+});
+
+/**
+ * The terms of use and the privacy notice (ADR-0042): public, like the guide, so they can be
+ * read before signing in; an earlier version by `?version=`.
+ */
+const legalRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/legal',
+  component: LegalLayout,
+});
+
+const legalDocumentRoute = createRoute({
+  getParentRoute: () => legalRoute,
+  path: '/$slug',
+  params: {
+    parse: ({ slug }) => {
+      if (!documentBySlug(slug)) throw notFound();
+      return { slug };
+    },
+    stringify: ({ slug }) => ({ slug }),
+  },
+  validateSearch: (search: Record<string, unknown>): { version?: number } => {
+    const version = Number(search['version']);
+    return Number.isInteger(version) && version > 0 ? { version } : {};
+  },
+  component: function LegalDocumentRoute() {
+    const { slug } = legalDocumentRoute.useParams();
+    const { version } = legalDocumentRoute.useSearch();
+    return <LegalPage document={documentBySlug(slug)!} version={version} />;
   },
 });
 
@@ -417,6 +465,13 @@ const moreRoute = createRoute({
   component: MorePage,
 });
 
+/** Who made DepAdmin, its version, license and public code (phase 40). */
+const aboutRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/about',
+  component: AboutPage,
+});
+
 const shiftsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/shifts',
@@ -494,6 +549,13 @@ const palettesRoute = createRoute({
   component: PalettesPage,
 });
 
+/** The terms of use and the privacy notice: the superadmin publishes them (ADR-0042). */
+const legalAdminRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/legal',
+  component: LegalAdminPage,
+});
+
 const unitsRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '/units',
@@ -550,6 +612,7 @@ const routeTree = rootRoute.addChildren([
   resetPasswordRoute,
   unsubscribeRoute,
   helpRoute.addChildren([helpIndexRoute, helpPrintRoute, helpTopicRoute]),
+  legalRoute.addChildren([legalDocumentRoute]),
   appRoute.addChildren([
     homeRoute,
     bookIndexRoute,
@@ -564,6 +627,7 @@ const routeTree = rootRoute.addChildren([
     reformRoute,
     parameterReformRoute,
     moreRoute,
+    aboutRoute,
     shiftsRoute,
     activityCalendarRoute,
     auditRoute,
@@ -577,6 +641,7 @@ const routeTree = rootRoute.addChildren([
       adminIndexRoute,
       usersRoute,
       palettesRoute,
+      legalAdminRoute,
       unitsRoute,
       reportingStartRoute,
       openingBalancesRoute,

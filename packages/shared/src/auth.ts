@@ -50,6 +50,11 @@ export const currentUserSchema = z.object({
   unit: z.number().int().nullable(),
   /** After a reset: the app sends the user to change the temporary password first. */
   mustChangePassword: z.boolean(),
+  /**
+   * The terms of use or the privacy notice have a version it has not accepted (phase 42):
+   * until it does, the API answers 403 `TERMS_NOT_ACCEPTED` and the app shows them.
+   */
+  mustAcceptTerms: z.boolean(),
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 
@@ -61,7 +66,7 @@ export const sessionResponseSchema = z.object({
 });
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 
-export const userSummarySchema = currentUserSchema.extend({
+export const userSummarySchema = currentUserSchema.omit({ mustAcceptTerms: true }).extend({
   /** The confirmed email (ADR-0033); null for none. */
   email: z.string().nullable(),
   /** Captured and waiting for its owner's confirmation. */

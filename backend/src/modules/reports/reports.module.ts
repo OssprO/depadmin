@@ -4,6 +4,7 @@ import { BillingModule } from '../billing/billing.module.js';
 import { CashbookModule } from '../cashbook/cashbook.module.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import { ShiftsModule } from '../shifts/shifts.module.js';
+import { UnitsModule } from '../units/units.module.js';
 import {
   CloseMonth,
   ExportMovements,
@@ -43,7 +44,7 @@ import { OpenCurrentMonthJob } from './jobs/open-current-month.job.js';
  */
 @Global()
 @Module({
-  imports: [CashbookModule, BillingModule, ShiftsModule, SettingsModule],
+  imports: [CashbookModule, BillingModule, ShiftsModule, SettingsModule, UnitsModule],
   controllers: [ReportsController, AccountDocumentsController],
   providers: [
     { provide: REPORT_REPOSITORY, useClass: PrismaReportRepository },

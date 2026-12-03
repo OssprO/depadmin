@@ -10,5 +10,6 @@ export function toMovementDetails(body: MovementRequest): MovementDetails {
     unit: body.unit === null ? null : UnitNumber.of(body.unit),
     description: body.description,
     week: body.week === null ? null : LocalDate.parse(body.week),
+    paymentMethod: body.paymentMethod,
   };
 }

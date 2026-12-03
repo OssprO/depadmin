@@ -80,6 +80,16 @@ export class SessionStore {
     }
   }
 
+  /**
+   * The API said the account has, or no longer has, terms of use or a privacy notice to
+   * accept (ADR-0042): `AppLayout` shows them instead of the screens until it does.
+   */
+  setMustAcceptTerms(mustAcceptTerms: boolean): void {
+    if (this.state.status !== 'authenticated') return;
+    if (this.state.user.mustAcceptTerms === mustAcceptTerms) return;
+    this.set({ ...this.state, user: { ...this.state.user, mustAcceptTerms } });
+  }
+
   /** Takes a session the API just issued (login, refresh, password change). */
   accept(session: SessionResponse): CurrentUser {
     this.set({ status: 'authenticated', user: session.user, accessToken: session.accessToken });

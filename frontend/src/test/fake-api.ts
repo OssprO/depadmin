@@ -48,6 +48,7 @@ export const owner501: CurrentUser = {
   role: 'OWNER',
   unit: 501,
   mustChangePassword: false,
+  mustAcceptTerms: false,
 };
 
 /** A read-only user: the tenant of 302. */
@@ -57,6 +58,7 @@ export const tenant302: CurrentUser = {
   role: 'READER',
   unit: 302,
   mustChangePassword: false,
+  mustAcceptTerms: false,
 };
 
 export const superadmin: CurrentUser = {
@@ -65,6 +67,7 @@ export const superadmin: CurrentUser = {
   role: 'SUPERADMIN',
   unit: null,
   mustChangePassword: false,
+  mustAcceptTerms: false,
 };
 
 export function sessionFor(user: CurrentUser, accessToken = `token-${user.username}`) {

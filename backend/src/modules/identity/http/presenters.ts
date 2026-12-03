@@ -3,7 +3,11 @@ import type { LocalDate } from '../../../shared-kernel/index.js';
 import type { IssuedSession } from '../application/index.js';
 import type { User } from '../domain/index.js';
 
-export function toCurrentUser(user: User): CurrentUser {
+export function toCurrentUser(user: User, mustAcceptTerms: boolean): CurrentUser {
+  return { ...toAccount(user), mustAcceptTerms };
+}
+
+function toAccount(user: User): Omit<CurrentUser, 'mustAcceptTerms'> {
   return {
     id: user.id,
     username: user.username,
@@ -16,7 +20,7 @@ export function toCurrentUser(user: User): CurrentUser {
 /** As the superadmin's list shows it, on `today` (to tell who has expired). */
 export function toUserSummary(user: User, today: LocalDate): UserSummary {
   return {
-    ...toCurrentUser(user),
+    ...toAccount(user),
     email: user.email,
     pendingEmail: user.pendingEmail,
     hasPassword: user.canSignIn,
@@ -31,7 +35,7 @@ export function toSessionResponse(session: IssuedSession): SessionResponse {
   return {
     accessToken: session.accessToken.token,
     expiresInSeconds: session.accessToken.expiresInSeconds,
-    user: toCurrentUser(session.user),
+    user: toCurrentUser(session.user, session.mustAcceptTerms),
   };
 }
 
