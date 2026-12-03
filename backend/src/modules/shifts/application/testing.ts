@@ -4,6 +4,8 @@ import { FixedClock } from '../../../../test/support/clock.js';
 import { FakeMonthLedger } from '../../../../test/support/month-ledger.js';
 import {
   type Actor,
+  ConflictError,
+  type LocalDate,
   UnitNumber,
   type YearMonth,
   YearMonthRange,
@@ -17,7 +19,12 @@ import { InMemoryChargeRepository } from '../../billing/application/testing.js';
 import { initialRates } from '../../settings/application/testing.js';
 import { ListUnits } from '../../units/application/index.js';
 import { buildingWith } from '../../units/application/testing.js';
-import { ShiftDelegation, type ShiftDelegationRepository } from '../domain/index.js';
+import {
+  ShiftDelegation,
+  type ShiftDelegationRepository,
+  TemporaryDelegation,
+  type TemporaryDelegationRepository,
+} from '../domain/index.js';
 import { CancelDelegation } from './cancel-delegation.js';
 import { DelegateShift } from './delegate-shift.js';
 import { GetShiftCalendar } from './get-shift-calendar.js';
@@ -55,6 +62,66 @@ const copy = (d: ShiftDelegation) =>
     cancelled: !d.isActive,
   });
 
+/** Kept as copies, like a database; the partial unique index is checked on save. */
+export class InMemoryTemporaryDelegationRepository implements TemporaryDelegationRepository {
+  readonly rows = new Map<string, TemporaryDelegation>();
+
+  lockById(id: string): Promise<TemporaryDelegation | null> {
+    const row = this.rows.get(id);
+    return Promise.resolve(row ? copyTemporary(row) : null);
+  }
+
+  ofPeriod(period: YearMonth): Promise<TemporaryDelegation[]> {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter((d) => d.period.equals(period))
+        .sort((a, b) => b.requestedAt.epochMillis - a.requestedAt.epochMillis)
+        .map(copyTemporary),
+    );
+  }
+
+  acceptedBetween(from: LocalDate, to: LocalDate): Promise<TemporaryDelegation[]> {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter(
+          (d) =>
+            d.status === 'ACCEPTED' && !d.startsOn.isAfter(to) && !d.lastCoveredDay.isBefore(from),
+        )
+        .map(copyTemporary),
+    );
+  }
+
+  save(delegation: TemporaryDelegation): Promise<void> {
+    const open = (d: TemporaryDelegation) => d.status === 'PENDING' || d.status === 'ACCEPTED';
+    const clash = [...this.rows.values()].some(
+      (d) => d.id !== delegation.id && d.period.equals(delegation.period) && open(d),
+    );
+    if (open(delegation) && clash) {
+      return Promise.reject(new ConflictError('TEMPORARY_DELEGATION_EXISTS', 'Period taken'));
+    }
+    this.rows.set(delegation.id, copyTemporary(delegation));
+    return Promise.resolve();
+  }
+}
+
+const copyTemporary = (d: TemporaryDelegation) =>
+  TemporaryDelegation.restore({
+    id: d.id,
+    period: d.period,
+    administratorUnit: d.administratorUnit,
+    delegateUnit: d.delegateUnit,
+    requestedBy: d.requestedBy,
+    requestedAt: d.requestedAt,
+    startsOn: d.startsOn,
+    endsOn: d.endsOn,
+    lastDay: d.lastDay,
+    status: d.status,
+    respondedAt: d.respondedAt,
+    acceptedOn: d.acceptedOn,
+    endedAt: d.endedAt,
+    endedBy: d.endedBy,
+  });
+
 export const u = (n: number) => UnitNumber.of(n);
 export const admin: Actor = { role: 'SUPERADMIN', userId: 'u-admin' };
 export const owner = (unit: number): Actor => ({
@@ -72,14 +139,18 @@ export function shiftsFixture(today: string, inactive: Record<number, YearMonthR
   const charges = new InMemoryChargeRepository();
   const units = buildingWith(inactive);
   const rates = initialRates();
-  const calendars = new LoadShiftCalendar(delegations, new ListUnits(units));
+  const temporary = new InMemoryTemporaryDelegationRepository();
+  const calendars = new LoadShiftCalendar(delegations, new ListUnits(units), temporary);
   const months = new FakeMonthLedger();
   const penalties = new GetShiftSkipPenalties(charges);
   return {
     clock,
+    unitOfWork,
     months,
     audit,
     delegations,
+    temporary,
+    units,
     charges,
     calendars,
     calendar: new GetShiftCalendar(calendars, clock, months, penalties),

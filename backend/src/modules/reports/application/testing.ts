@@ -36,7 +36,10 @@ import {
   LoadShiftCalendar,
   type ShiftSchedule,
 } from '../../shifts/application/index.js';
-import { InMemoryShiftDelegationRepository } from '../../shifts/application/testing.js';
+import {
+  InMemoryShiftDelegationRepository,
+  InMemoryTemporaryDelegationRepository,
+} from '../../shifts/application/testing.js';
 import { ListUnits } from '../../units/application/index.js';
 import { buildingWith } from '../../units/application/testing.js';
 import {
@@ -191,7 +194,8 @@ export function booksFixture(
   const rateSettings = initialRateSettings();
   const rates = new GetRates(rateSettings);
   const delegations = new InMemoryShiftDelegationRepository();
-  const calendars = new LoadShiftCalendar(delegations, units);
+  const temporaryDelegations = new InMemoryTemporaryDelegationRepository();
+  const calendars = new LoadShiftCalendar(delegations, units, temporaryDelegations);
   const files = new FakeFileStore(unitOfWork);
   const attachments = new InMemoryAttachmentRepository(movements);
   const cashbook = new ReadCashbook(movements, ledger, attachments, files);
@@ -233,6 +237,7 @@ export function booksFixture(
     paper,
     movements,
     delegations,
+    temporaryDelegations,
     files,
     attachments,
     receiptIssues,

@@ -1,4 +1,4 @@
-import type { MonthlyReport } from '@depadmin/shared';
+import type { MonthlyReport, TemporaryDelegation } from '@depadmin/shared';
 import {
   CaretRightIcon,
   CheckSquareIcon,
@@ -14,7 +14,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { historyQueryOptions, monthQueryOptions } from '@/features/book/api';
 import { pendingVotesQueryOptions, reformsToApplyQueryOptions } from '@/features/governance/api';
 import { reformLink } from '@/features/governance/paths';
-import { currentShiftQueryOptions } from '@/features/shifts/api';
+import { FormError } from '@/components/FormError';
+import { Button } from '@/components/ui/button';
+import {
+  currentShiftQueryOptions,
+  temporaryDelegationQueryOptions,
+  useCoverStep,
+} from '@/features/shifts/api';
+import { errorMessage } from '@/lib/error-messages';
+import { coverDays } from '@/features/shifts/cover';
 import {
   addMonths,
   buildingToday,
@@ -58,6 +66,10 @@ export function PendingTasksCard() {
       )
     : undefined;
 
+  // A request to cover the administration, for the depto asked (ADR-0045).
+  const cover = useQuery(temporaryDelegationQueryOptions).data?.current;
+  const askedToCover = cover?.actions.accept ? cover : undefined;
+
   const votes = useQuery(pendingVotesQueryOptions).data ?? [];
   const toApply = useQuery(reformsToApplyQueryOptions).data ?? [];
 
@@ -69,6 +81,7 @@ export function PendingTasksCard() {
     earlierGarbage === 0 &&
     garbage === 0 &&
     !uncovered &&
+    !askedToCover &&
     votes.length === 0 &&
     toApply.length === 0
   ) {
@@ -84,6 +97,7 @@ export function PendingTasksCard() {
       </CardHeader>
       <CardContent>
         <ul className="divide-y">
+          {askedToCover && <CoverRequestTask cover={askedToCover} />}
           {toClose.map((entry) => (
             <Task key={entry.month} month={entry.month} icon={<LockKeyIcon />}>
               Cerrar {formatMonth(entry.month)}
@@ -138,6 +152,36 @@ export function PendingTasksCard() {
         </ul>
       </CardContent>
     </Card>
+  );
+}
+
+/** A request to cover the administration, answered right here (ADR-0045). */
+function CoverRequestTask({ cover }: { cover: TemporaryDelegation }) {
+  const step = useCoverStep();
+  const answer = (kind: 'accept' | 'reject') => step.mutate({ id: cover.id, step: kind });
+  return (
+    <li className="flex flex-col gap-2 py-2">
+      <p className="flex items-start gap-3 [&>svg]:size-5">
+        <UserSwitchIcon className="shrink-0" />
+        <span className="flex-1 font-medium">
+          Depto {cover.administratorUnit} te pide cubrir la administración {coverDays(cover)}
+        </span>
+      </p>
+      <div className="flex gap-2 pl-8">
+        <Button size="sm" disabled={step.isPending} onClick={() => answer('accept')}>
+          Aceptar
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={step.isPending}
+          onClick={() => answer('reject')}
+        >
+          Rechazar
+        </Button>
+      </div>
+      <FormError message={step.isError ? errorMessage(step.error) : null} />
+    </li>
   );
 }
 

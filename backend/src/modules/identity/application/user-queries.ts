@@ -1,8 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type Actor,
+  CLOCK,
+  type Clock,
   TERMS_GATE,
   type TermsGate,
+  type UnitNumber,
   WriteAccessPolicy,
 } from '../../../shared-kernel/index.js';
 import { USER_REPOSITORY, type User, type UserRepository } from '../domain/index.js';
@@ -44,5 +47,24 @@ export class ListUsers {
   execute(actor: Actor): Promise<User[]> {
     this.policy.assertCanAdminister(actor);
     return this.users.findAll();
+  }
+}
+
+/**
+ * The deptos whose owner's account can sign in today (not disabled, not expired, with a
+ * password): those who can answer a request to cover the shift (ADR-0045).
+ */
+@Injectable()
+export class OwnersWhoCanSignIn {
+  constructor(
+    @Inject(USER_REPOSITORY) private readonly users: UserRepository,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  async execute(): Promise<UnitNumber[]> {
+    const today = this.clock.today();
+    return (await this.users.findAll()).flatMap((user) =>
+      user.role === 'OWNER' && user.unit && user.canSignInOn(today) ? [user.unit] : [],
+    );
   }
 }

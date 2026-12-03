@@ -48,5 +48,6 @@ Cada ADR documenta una decisión: el contexto, lo que se decidió y sus consecue
 | [0042](0042-terminos-y-privacidad.md)               | Términos de uso y aviso de privacidad, con aceptación obligatoria en el servidor                           | Aceptado             |
 | [0043](0043-recibo-como-el-talonario.md)            | El recibo como el talonario (media carta horizontal, cantidad con letra, marca de agua) y la forma de pago | Aceptado             |
 | [0044](0044-firma-de-los-recibos.md)                | Recibos firmados por la app (PAdES), emitidos por el administrador en turno y verificables por QR          | Aceptado             |
+| [0045](0045-delegacion-temporal.md)                 | Delegación temporal de la administración por días, aceptada por quien cubre; la política cuenta por día    | Aceptado             |
 
 Plantilla: copia cualquier ADR y conserva las secciones _Contexto_, _Decisión_ y _Consecuencias_.

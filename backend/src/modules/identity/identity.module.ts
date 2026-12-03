@@ -16,6 +16,7 @@ import {
   GetCurrentUser,
   GetSignedInUser,
   ListUsers,
+  OwnersWhoCanSignIn,
   PasswordRecoveryAvailability,
   PurgeExpiredSessions,
   RecoverPassword,
@@ -76,6 +77,7 @@ import { PurgeExpiredSessionsJob } from './jobs/purge-expired-sessions.job.js';
     GetCurrentUser,
     GetSignedInUser,
     ListUsers,
+    OwnersWhoCanSignIn,
     CreateReader,
     ChangeUserAccess,
     DisableUser,
@@ -93,6 +95,6 @@ import { PurgeExpiredSessionsJob } from './jobs/purge-expired-sessions.job.js';
     EmailRecipients,
   ],
   // For the modules that write optional emails (notices), and legal's list of acceptances.
-  exports: [EmailRecipients, ListUsers],
+  exports: [EmailRecipients, ListUsers, OwnersWhoCanSignIn],
 })
 export class IdentityModule {}

@@ -117,6 +117,7 @@ Los componentes de UI no contienen reglas de negocio. Los cálculos de dinero y 
 | Bitácora                       | `AuditLog`                                                                    |
 | Ventana de escritura           | `WriteAccessPolicy.windowFor` (mientras dure el turno, más 5 días de entrega) |
 | Entrega del turno              | `ShiftDelegation` registrada por el saliente (`assertCanHandOver`)            |
+| Delegación temporal            | `TemporaryDelegation` (fase 35, ADR-0045): días, aceptada por quien cubre     |
 | Tarifas                        | `RateSettings` (una `RateTimeline` por tarifa)                                |
 
 ---

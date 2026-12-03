@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { addMonths, formatMonthRange } from '@/lib/format';
 import { useCurrentUser } from '@/lib/use-session';
 import { currentShiftQueryOptions, fetchSchedulePdf, shiftCalendarQueryOptions } from '../api';
+import { CoverSection } from '../components/CoverSection';
 import { PeriodCard } from '../components/PeriodCard';
 import { formatShiftMonths } from '../labels';
 
@@ -156,6 +157,7 @@ export function ShiftsPage() {
         </p>
       </div>
       {ahead.data && <NextShift user={user} cycle={ahead.data} />}
+      <CoverSection />
       <Button variant="outline" className="self-start" render={<Link to="/shifts/calendar" />}>
         Calendario de actividades
       </Button>
