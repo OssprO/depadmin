@@ -211,6 +211,7 @@ export function BookPage({
                 data.canWrite ? (movement) => setEditing({ kind: 'movement', movement }) : undefined
               }
               onShowAttachments={(movement) => setEditing({ kind: 'attachments', movement })}
+              showReceiptIssue={data.canIssueReceipts}
             />
           </section>
           <section
@@ -254,6 +255,7 @@ export function BookPage({
       {data && editing?.kind === 'attachments' && (
         <AttachmentsSheet
           movement={latest(data.movements, editing.movement)}
+          canIssueReceipts={data.canIssueReceipts}
           onClose={() => setEditing(null)}
         />
       )}

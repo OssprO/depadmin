@@ -13,6 +13,7 @@ export * from './legal.js';
 export * from './notices.js';
 export * from './palettes.js';
 export * from './problem.js';
+export * from './receipts.js';
 export * from './rates.js';
 export * from './shifts.js';
 export * from './summary.js';

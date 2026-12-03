@@ -10,13 +10,23 @@ import {
   type Instant,
   LocalDate,
   Money,
-  NotFoundError,
   type PaymentMethod,
   type UnitNumber,
   type YearMonth,
 } from '../../../shared-kernel/index.js';
-import { REPORT_REPOSITORY, type ReportRepository } from '../domain/index.js';
+import {
+  issueFor,
+  issueStateOf,
+  RECEIPT_ISSUE_REPOSITORY,
+  type ReceiptIssueRepository,
+  type ReceiptIssueState,
+  REPORT_REPOSITORY,
+  type ReportRepository,
+} from '../domain/index.js';
 import { GetAccounts } from './accounts.js';
+import { requireReceiptPayment } from './issue-receipt.js';
+import { PDF_SIGNER, type PdfSigner } from './pdf-signer.js';
+import { fingerprintOf } from './receipt-fingerprint.js';
 import { requireLedger } from './open-month.js';
 import { REPORT_RENDERER, type ReportRenderer } from './report-document.js';
 
@@ -54,6 +64,17 @@ export interface ReceiptDocument {
   readonly recordedBy: AuditActor | null;
   readonly balanceAfter: Balance;
   readonly monthOpen: boolean;
+  /** Whether the shift administrator issued it as it reads now (phase 32). */
+  readonly issueState: ReceiptIssueState;
+  /**
+   * The issue that vouches for it as it reads now, with the fingerprint its QR code
+   * carries; null while it is not issued, or changed after.
+   */
+  readonly issue: {
+    readonly fingerprint: string;
+    readonly unit: UnitNumber;
+    readonly issuedAt: Instant;
+  } | null;
   readonly generatedAt: Instant;
 }
 
@@ -90,11 +111,19 @@ export class RenderAccountDocuments {
     private readonly accounts: GetAccounts,
     private readonly auditLog: ListAuditLog,
     private readonly units: ListUnits,
+    @Inject(RECEIPT_ISSUE_REPOSITORY) private readonly issues: ReceiptIssueRepository,
+    @Inject(PDF_SIGNER) private readonly signer: PdfSigner,
   ) {}
 
+  /** The receipt's PDF, signed by the app: issued or not, it cannot be changed unnoticed. */
   async receipt(movementId: string): Promise<{ folio: number; pdf: Uint8Array }> {
     const document = await this.receiptOf(movementId);
-    return { folio: document.folio, pdf: await this.renderer.renderReceipt(document) };
+    const pdf = await this.renderer.renderReceipt(document);
+    const folio = String(document.folio).padStart(4, '0');
+    return {
+      folio: document.folio,
+      pdf: await this.signer.sign(pdf, `Recibo de pago folio ${folio}`),
+    };
   }
 
   async statement(unit: UnitNumber, through?: YearMonth): Promise<Uint8Array> {
@@ -102,22 +131,17 @@ export class RenderAccountDocuments {
   }
 
   async receiptOf(movementId: string): Promise<ReceiptDocument> {
-    const payment = await this.cashbook.movement(movementId);
-    if (
-      !payment ||
-      payment.isRemoved ||
-      payment.category !== 'UNIT_PAYMENT' ||
-      payment.receiptNumber === null
-    ) {
-      throw new NotFoundError('RECEIPT_NOT_FOUND', `No live depto payment ${movementId}`);
-    }
+    const payment = requireReceiptPayment(await this.cashbook.movement(movementId), movementId);
     const unit = payment.details.unit as UnitNumber;
-    const [ledger, statement, recordedBy, units] = await Promise.all([
+    const [ledger, statement, recordedBy, units, issues] = await Promise.all([
       this.reports.loadLedger(),
       this.accounts.afterPayment(payment),
       this.recorderOf(payment),
       this.units.execute(),
+      this.issues.ofMovements([payment.id]),
     ]);
+    const fingerprint = fingerprintOf(payment);
+    const issue = issueFor(issues, fingerprint);
     const report = requireLedger(ledger).reports.find((r) => r.month.equals(payment.month));
     const charged = (c: PaymentCoverage) =>
       statement.lines.find(({ charge }) => charge.month.equals(c.month) && charge.type === c.type)
@@ -136,6 +160,8 @@ export class RenderAccountDocuments {
       recordedBy,
       balanceAfter: balanceOf(statement),
       monthOpen: report?.isOpen ?? true,
+      issueState: issueStateOf(issues, fingerprint),
+      issue: issue && { fingerprint, unit: issue.issuedBy.unit, issuedAt: issue.issuedAt },
       generatedAt: this.clock.now(),
     };
   }

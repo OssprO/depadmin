@@ -177,7 +177,61 @@ describe('BookPage', () => {
       await screen.findByText('Solo lectura: lo anota el depto en turno.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Agregar/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Pago Depto 401/ })).not.toBeInTheDocument();
+    // A payment opens only to see its receipt: there is nothing to save.
+    await userEvent.click(screen.getByRole('button', { name: /Pago Depto 401/ }));
+    const receipt = await screen.findByRole('region', { name: 'Recibo' });
+    expect(receipt).toHaveTextContent('Recibo folio 0001. Sin emitir');
+    expect(within(receipt).queryByRole('button', { name: /Emitir recibo/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
+  });
+
+  it('lets the month’s administrator issue a receipt, after confirming, even once closed', async () => {
+    const api = fakeApi({
+      'POST /api/auth/refresh': sessionFor(owner501),
+      'GET /api/months/2026-10': october(
+        octoberReport({ status: 'CLOSED', canWrite: false, canIssueReceipts: true }),
+      ),
+      [`POST /api/movements/${paymentRow.id}/receipt/issue`]: () =>
+        new Response(null, { status: 204 }),
+    });
+    renderApp('/book/2026-10');
+
+    // The administrator sees which receipts are pending.
+    const row = await screen.findByRole('button', { name: /Pago Depto 401/ });
+    expect(row).toHaveTextContent('recibo sin emitir');
+    await userEvent.click(row);
+    await userEvent.click(await screen.findByRole('button', { name: /Emitir recibo/ }));
+    expect(screen.getByText(/queda en la bitácora a nombre de tu depto/)).toBeInTheDocument();
+    expect(api.callsTo(`POST /api/movements/${paymentRow.id}/receipt/issue`)).toHaveLength(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, emitir' }));
+
+    await vi.waitFor(() =>
+      expect(api.callsTo(`POST /api/movements/${paymentRow.id}/receipt/issue`)).toHaveLength(1),
+    );
+  });
+
+  it('says a receipt is issued, or that its payment changed after, in the payment’s form', async () => {
+    fakeApi({
+      'POST /api/auth/refresh': sessionFor(owner501),
+      'GET /api/months/2026-10': october(
+        octoberReport({
+          canIssueReceipts: true,
+          movements: [{ ...paymentRow, receiptIssue: 'CHANGED' }, cleaningRow],
+        }),
+      ),
+      [`POST /api/movements/${paymentRow.id}/receipt/issue`]: () =>
+        problem(409, 'RECEIPT_ALREADY_ISSUED'),
+    });
+    renderApp('/book/2026-10');
+
+    await userEvent.click(await screen.findByRole('button', { name: /Pago Depto 401/ }));
+    const receipt = await screen.findByRole('region', { name: 'Recibo' });
+    expect(receipt).toHaveTextContent('El pago cambió después de emitir su recibo');
+    await userEvent.click(within(receipt).getByRole('button', { name: /Emitir recibo/ }));
+    await userEvent.click(within(receipt).getByRole('button', { name: 'Sí, emitir' }));
+    expect(
+      await within(receipt).findByText('Este recibo ya está emitido tal como se lee ahora.'),
+    ).toBeInTheDocument();
   });
 
   it('records a payment, offering first the deptos that owe', async () => {

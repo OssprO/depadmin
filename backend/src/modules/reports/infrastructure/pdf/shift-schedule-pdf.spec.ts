@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { YearMonth, YearMonthRange } from '../../../../shared-kernel/index.js';
 import { admin, owner, shiftsFixture, u } from '../../../shifts/application/testing.js';
+import { rendererConfig } from '../../../../../test/support/config.js';
 import { ReactPdfReportRenderer } from './react-pdf-report-renderer.js';
 import { monthRange, periodNotes } from './shift-schedule-pdf.js';
 
@@ -56,7 +57,7 @@ describe('The shift schedule PDF', () => {
   });
 
   it('fits a whole cycle of shifts on one page', async () => {
-    const pdf = await new ReactPdfReportRenderer().renderShiftSchedule(
+    const pdf = await new ReactPdfReportRenderer(rendererConfig).renderShiftSchedule(
       await schedule('2026-08', '2028-03'),
     );
 

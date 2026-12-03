@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { UNIT_NUMBERS, yearMonthSchema } from '@depadmin/shared';
+import { receiptVerificationQuerySchema, UNIT_NUMBERS, yearMonthSchema } from '@depadmin/shared';
 import {
   createRootRouteWithContext,
   createRoute,
@@ -154,6 +154,10 @@ const UsersPage = lazyRouteComponent(
   () => import('@/features/admin/routes/UsersPage'),
   'UsersPage',
 );
+const VerifyReceiptPage = lazyRouteComponent(
+  () => import('@/features/receipts/routes/VerifyReceiptPage'),
+  'VerifyReceiptPage',
+);
 const LegalPage = lazyRouteComponent(
   () => import('@/features/legal/routes/LegalPage'),
   'LegalPage',
@@ -276,6 +280,27 @@ const legalDocumentRoute = createRoute({
     const { slug } = legalDocumentRoute.useParams();
     const { version } = legalDocumentRoute.useSearch();
     return <LegalPage document={documentBySlug(slug)!} version={version} />;
+  },
+});
+
+/**
+ * Where a receipt's QR code leads (ADR-0044): public, for whoever holds the paper. The folio
+ * and the fingerprint travel in the path; the API checks them.
+ */
+const verifyReceiptRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verificar/$folio/$code',
+  params: {
+    parse: ({ folio, code }) => {
+      const parsed = receiptVerificationQuerySchema.safeParse({ folio, code });
+      if (!parsed.success) throw notFound();
+      return parsed.data;
+    },
+    stringify: ({ folio, code }) => ({ folio: String(folio), code }),
+  },
+  component: function VerifyReceiptRoute() {
+    const { folio, code } = verifyReceiptRoute.useParams();
+    return <VerifyReceiptPage folio={folio} code={code} />;
   },
 });
 
@@ -613,6 +638,7 @@ const routeTree = rootRoute.addChildren([
   unsubscribeRoute,
   helpRoute.addChildren([helpIndexRoute, helpPrintRoute, helpTopicRoute]),
   legalRoute.addChildren([legalDocumentRoute]),
+  verifyReceiptRoute,
   appRoute.addChildren([
     homeRoute,
     bookIndexRoute,

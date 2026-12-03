@@ -299,6 +299,7 @@ export const GUIDE: readonly GuideTopic[] = [
     tips: [
       'Si tu depto debe algo, en «Inicio» aparece «Tu depto», con lo del mes y lo de antes. El día 1 también te llega por correo, si lo tienes confirmado.',
       'Abajo de tus cuotas están tus pagos, cada uno con su folio y su «Recibo» en PDF, y tu estado de cuenta en PDF, al día de hoy o al cierre de un mes. Los puedes ver antes con «Vista previa» y compartir por WhatsApp.',
+      'Un recibo dice «SIN EMITIR» hasta que la administración en turno lo emite; desde entonces lleva un código QR. Al escanearlo, una página pública dice si es auténtico, con su folio, fecha e importe, sin datos de nadie: así lo puede comprobar también quien rente tu depto.',
     ],
   },
   {
@@ -402,6 +403,9 @@ export const GUIDE: readonly GuideTopic[] = [
             text: 'Cuando un depto te pague, toca «Agregar» y elige «Pago de depto». Elige el depto y, si quieres, cómo pagó (efectivo, transferencia o depósito: sale en el recibo). Revisa la fecha y el importe (la app sugiere lo que debe) y toca «Guardar».',
             shot: 'payment',
             alt: 'El formulario «Agregar movimiento» con un pago de depto.',
+          },
+          {
+            text: 'Luego emite su recibo: toca el pago, después «Emitir recibo» y «Sí, emitir». Así confirmas que lo recibiste, y el recibo lleva un código QR con el que cualquiera comprueba que es auténtico. Si después corriges el pago, emítelo de nuevo. Lo puedes hacer hasta 5 días después de que termine tu turno.',
           },
           {
             text: 'Al recolector se le paga el sábado. Ese mismo día, toca «Agregar» y elige «Basura»: la app propone la semana y la fecha. Si se te pasa, desde el domingo la semana aparece en «Basura por confirmar»: toca «Confirmar» y queda registrada el sábado. Si cambió el importe o la fecha, toca la semana para ajustarla antes.',

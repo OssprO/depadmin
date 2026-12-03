@@ -1,4 +1,14 @@
-import { Controller, Get, Header, Inject, Param, Query, StreamableFile } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Query,
+  StreamableFile,
+} from '@nestjs/common';
 import {
   type MovementsExportQuery,
   movementsExportQuerySchema,
@@ -8,12 +18,20 @@ import {
   unitNumberSchema,
 } from '@depadmin/shared';
 import { z } from 'zod';
+import { CurrentActor } from '../../../platform/http/auth.js';
 import { ZodValidationPipe } from '../../../platform/http/zod-validation.pipe.js';
-import { CLOCK, type Clock, UnitNumber, YearMonth } from '../../../shared-kernel/index.js';
-import { ExportMovements, RenderAccountDocuments } from '../application/index.js';
+import {
+  type Actor,
+  CLOCK,
+  type Clock,
+  UnitNumber,
+  YearMonth,
+} from '../../../shared-kernel/index.js';
+import { ExportMovements, IssueReceipt, RenderAccountDocuments } from '../application/index.js';
 import { movementsCsv } from './movements-csv.js';
 
 const unitParam = new ZodValidationPipe(z.coerce.number().pipe(unitNumberSchema));
+const idParam = new ZodValidationPipe(z.uuid());
 
 /** Documents for the neighbors: a payment's receipt, a depto's statement, the rows as CSV. */
 @Controller()
@@ -21,17 +39,25 @@ export class AccountDocumentsController {
   constructor(
     private readonly documents: RenderAccountDocuments,
     private readonly exportMovements: ExportMovements,
+    private readonly issueReceipt: IssueReceipt,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   @Get('movements/:id/receipt.pdf')
   @Header('Content-Type', 'application/pdf')
   @Header('Cache-Control', 'private, no-store')
-  async receipt(@Param('id', new ZodValidationPipe(z.uuid())) id: string): Promise<StreamableFile> {
+  async receipt(@Param('id', idParam) id: string): Promise<StreamableFile> {
     const { folio, pdf } = await this.documents.receipt(id);
     return new StreamableFile(pdf, {
       disposition: `attachment; filename="recibo-${String(folio).padStart(4, '0')}.pdf"`,
     });
+  }
+
+  /** The shift administrator issues the receipt as it reads now (phase 32, ADR-0044). */
+  @Post('movements/:id/receipt/issue')
+  @HttpCode(204)
+  async issue(@CurrentActor() actor: Actor, @Param('id', idParam) id: string): Promise<void> {
+    await this.issueReceipt.execute(actor, id);
   }
 
   @Get('accounts/:unit/statement.pdf')

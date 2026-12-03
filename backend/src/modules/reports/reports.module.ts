@@ -22,6 +22,8 @@ import {
   RenderReportRange,
   RenderShiftSchedule,
   GetYearlySummary,
+  IssueReceipt,
+  PDF_SIGNER,
   RenderYearlySummary,
   ReopenMonth,
   REPORT_RENDERER,
@@ -29,12 +31,16 @@ import {
   SetOpeningBalance,
   SetReportingStart,
   StartBooksWithHistory,
+  VerifyReceipt,
 } from './application/index.js';
-import { REPORT_REPOSITORY } from './domain/index.js';
+import { RECEIPT_ISSUE_REPOSITORY, REPORT_REPOSITORY } from './domain/index.js';
 import { AccountDocumentsController } from './http/account-documents.controller.js';
+import { ReceiptVerificationController } from './http/receipt-verification.controller.js';
 import { ReportsController } from './http/reports.controller.js';
 import { ReactPdfReportRenderer } from './infrastructure/pdf/react-pdf-report-renderer.js';
+import { PrismaReceiptIssueRepository } from './infrastructure/prisma-receipt-issue.repository.js';
 import { PrismaReportRepository } from './infrastructure/prisma-report.repository.js';
+import { PadesPdfSigner } from './infrastructure/signing/pades-pdf-signer.js';
 import { OpenCurrentMonthJob } from './jobs/open-current-month.job.js';
 
 /**
@@ -45,10 +51,12 @@ import { OpenCurrentMonthJob } from './jobs/open-current-month.job.js';
 @Global()
 @Module({
   imports: [CashbookModule, BillingModule, ShiftsModule, SettingsModule, UnitsModule],
-  controllers: [ReportsController, AccountDocumentsController],
+  controllers: [ReportsController, AccountDocumentsController, ReceiptVerificationController],
   providers: [
     { provide: REPORT_REPOSITORY, useClass: PrismaReportRepository },
     { provide: REPORT_RENDERER, useClass: ReactPdfReportRenderer },
+    { provide: RECEIPT_ISSUE_REPOSITORY, useClass: PrismaReceiptIssueRepository },
+    { provide: PDF_SIGNER, useClass: PadesPdfSigner },
     ReportMonthLedger,
     { provide: MONTH_LEDGER, useExisting: ReportMonthLedger },
     SetReportingStart,
@@ -71,6 +79,8 @@ import { OpenCurrentMonthJob } from './jobs/open-current-month.job.js';
     GetOpeningBalances,
     SetOpeningBalance,
     RenderAccountDocuments,
+    IssueReceipt,
+    VerifyReceipt,
     ExportMovements,
     OpenCurrentMonthJob,
   ],

@@ -34,8 +34,13 @@ interface MovementListProps {
   readonly movements: readonly Movement[];
   /** Set when the rows can be edited: tapping one opens it. */
   readonly onSelect?: ((movement: Movement) => void) | undefined;
-  /** When they cannot: tapping one with files shows them (ADR-0036). */
+  /**
+   * When they cannot: tapping one with files shows them (ADR-0036), and tapping a payment
+   * shows its receipt (ADR-0044).
+   */
   readonly onShowAttachments?: ((movement: Movement) => void) | undefined;
+  /** Says which payments' receipts are not issued: for the month's administrator. */
+  readonly showReceiptIssue?: boolean;
   /** What each payment covered. Off for the history, which keeps no accounts. */
   readonly showCoverage?: boolean;
   /** What to say when there is nothing to list (e.g. no row meets the filters). */
@@ -48,6 +53,7 @@ export function MovementList({
   onSelect,
   onShowAttachments,
   showCoverage = true,
+  showReceiptIssue = false,
   empty = 'Sin movimientos todavía.',
 }: MovementListProps) {
   if (movements.length === 0) {
@@ -75,6 +81,10 @@ export function MovementList({
                 folio,
                 movement.paymentMethod &&
                   PAYMENT_METHOD_LABELS[movement.paymentMethod].toLowerCase(),
+                showReceiptIssue &&
+                  movement.receiptIssue !== null &&
+                  movement.receiptIssue !== 'ISSUED' &&
+                  'recibo sin emitir',
               ]
                 .filter(Boolean)
                 .join(' · ') ||
@@ -104,7 +114,8 @@ export function MovementList({
                 </span>
               </>
             );
-            const open = onSelect ?? (files > 0 ? onShowAttachments : undefined);
+            const viewable = files > 0 || movement.receiptNumber !== null;
+            const open = onSelect ?? (viewable ? onShowAttachments : undefined);
             return (
               <li
                 key={movement.id}

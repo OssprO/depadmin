@@ -175,6 +175,20 @@ describe('WriteAccessPolicy', () => {
       expect(assertGoverns(tenant, '2026-10-02')).toThrow(withCode('READ_ONLY'));
     });
 
+    it('leaves issuing a month’s receipts to its administrator, within their window', () => {
+      const issue = (actor: Actor, month: string, today: string) => () =>
+        policy.assertCanIssueReceipt(request(actor, month, today));
+      expect(issue(owner(501), '2026-09', '2026-10-05')).not.toThrow();
+      expect(policy.mayIssueReceipt(request(owner(501), '2026-08', '2026-09-12'))).toBe(true);
+      expect(issue(owner(501), '2026-09', '2026-10-06')).toThrow(withCode('OUTSIDE_WRITE_WINDOW'));
+      expect(issue(owner(502), '2026-09', '2026-10-02')).toThrow(withCode('NOT_RESPONSIBLE'));
+      // The superadmin writes any month, but did not administer it.
+      expect(issue(superadmin, '2026-09', '2026-09-10')).toThrow(withCode('SHIFT_ADMIN_ONLY'));
+      expect(policy.mayIssueReceipt(request(superadmin, '2026-09', '2026-09-10'))).toBe(false);
+      const tenant: Actor = { role: 'READER', userId: 'r', unit: UnitNumber.of(501) };
+      expect(issue(tenant, '2026-09', '2026-09-10')).toThrow(withCode('READ_ONLY'));
+    });
+
     it('reserves administration to the superadmin', () => {
       expect(() => policy.assertCanAdminister(owner(501))).toThrow(withCode('SUPERADMIN_ONLY'));
       expect(() => policy.assertCanAdminister(superadmin)).not.toThrow();

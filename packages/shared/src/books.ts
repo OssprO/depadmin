@@ -159,6 +159,15 @@ export const attachmentSchema = z.object({
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 
+/**
+ * Where a depto payment's receipt stands (phase 32, ADR-0044): not issued yet, issued by
+ * the shift administrator as it reads now, or changed after its last issue (the payment
+ * was corrected), so it must be issued again.
+ */
+export const RECEIPT_ISSUE_STATES = ['NOT_ISSUED', 'ISSUED', 'CHANGED'] as const;
+export const receiptIssueStateSchema = z.enum(RECEIPT_ISSUE_STATES);
+export type ReceiptIssueState = z.infer<typeof receiptIssueStateSchema>;
+
 export const movementSchema = z.object({
   id: z.uuid(),
   date: localDateSchema,
@@ -174,6 +183,8 @@ export const movementSchema = z.object({
   coverage: z.array(paymentCoverageSchema),
   /** A live depto payment's folio, for its receipt; null for any other row. */
   receiptNumber: z.number().int().positive().nullable(),
+  /** Where a live depto payment's receipt stands (phase 32); null for any other row. */
+  receiptIssue: receiptIssueStateSchema.nullable(),
   /** Its files, oldest first. */
   attachments: z.array(attachmentSchema),
 });
@@ -259,6 +270,11 @@ export const monthlyReportSchema = z.object({
   movements: z.array(movementSchema),
   canWrite: z.boolean(),
   canOpen: z.boolean(),
+  /**
+   * The caller is the shift administrator of the month (or its delegate) within the write
+   * window, so they may issue its payments' receipts. Never the superadmin.
+   */
+  canIssueReceipts: z.boolean(),
   /** The month is over and open, the one before it is closed, and the caller may close it. */
   canClose: z.boolean(),
   /** Closed, and the caller is the superadmin. */

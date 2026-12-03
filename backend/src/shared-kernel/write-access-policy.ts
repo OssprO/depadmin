@@ -4,6 +4,8 @@ import { LocalDate } from './local-date.js';
 import type { UnitNumber } from './unit-number.js';
 import type { YearMonth } from './year-month.js';
 
+type OwnerActor = Extract<Actor, { readonly role: 'OWNER' }>;
+
 /** Calendar days after a shift ends during which the outgoing depto can still act on it. */
 export const WRITE_GRACE_DAYS = 5;
 
@@ -123,6 +125,28 @@ export class WriteAccessPolicy {
   assertCanHandOver(request: Omit<MonthAccessRequest, 'month'> & { firstMonth: YearMonth }): void {
     const { firstMonth, ...rest } = request;
     this.assertAccess({ ...rest, month: firstMonth.previous() }, 'hand over after');
+  }
+
+  /**
+   * Issuing the receipt of a payment of the month (phase 32): its shift administrator or
+   * their delegate, within their window, as for writing it, but never the superadmin. The
+   * issue vouches that the month's administration received the money, so an auxiliary who
+   * did not administer it cannot give it.
+   */
+  mayIssueReceipt(request: MonthAccessRequest): boolean {
+    return request.actor.role === 'OWNER' && this.decide(request).allowed;
+  }
+
+  assertCanIssueReceipt(
+    request: MonthAccessRequest,
+  ): asserts request is MonthAccessRequest & { readonly actor: OwnerActor } {
+    if (request.actor.role === 'SUPERADMIN') {
+      throw new ForbiddenError(
+        'SHIFT_ADMIN_ONLY',
+        `The superadmin does not issue receipts of ${request.month}`,
+      );
+    }
+    this.assertAccess(request, 'issue the receipts of');
   }
 
   /**

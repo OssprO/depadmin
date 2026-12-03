@@ -116,6 +116,17 @@ export function useRemoveMovement() {
   });
 }
 
+/** The shift administrator issues a payment's receipt as it reads now (ADR-0044). */
+export function useIssueReceipt() {
+  const refresh = useRefreshBooks();
+  return useMutation({
+    mutationFn: async (movementId: string) => {
+      await apiFetch(`/movements/${movementId}/receipt/issue`, { method: 'POST' });
+    },
+    onSuccess: refresh,
+  });
+}
+
 export function useRecordCleaningVisits() {
   const refresh = useRefreshBooks();
   return useMutation({
