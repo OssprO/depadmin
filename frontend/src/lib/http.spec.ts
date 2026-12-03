@@ -45,6 +45,16 @@ describe('API client', () => {
     ]);
   });
 
+  it('tells the session when the account has terms to accept', async () => {
+    fakeApi({ 'GET /api/data': () => problem(403, 'TERMS_NOT_ACCEPTED') });
+    expect(store.user?.mustAcceptTerms).toBe(false);
+
+    await expect(getJson('/data', dataSchema)).rejects.toMatchObject({
+      code: 'TERMS_NOT_ACCEPTED',
+    });
+    expect(store.user?.mustAcceptTerms).toBe(true);
+  });
+
   it('ends the session when the refresh fails too', async () => {
     fakeApi({
       'GET /api/data': () => problem(401, 'UNAUTHENTICATED'),

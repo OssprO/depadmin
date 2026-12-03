@@ -15,7 +15,8 @@ export function connectSession(session: SessionStore | null): void {
 /**
  * Calls `/api{path}` with the access token. On a 401 it refreshes the session once and
  * retries; if the session is over, the session store turns anonymous and the router sends
- * the user to the login screen.
+ * the user to the login screen. A 403 `TERMS_NOT_ACCEPTED` (a version published while the
+ * user was in the app) tells the session, and the layout asks to accept it.
  */
 export async function apiFetch(
   path: string,
@@ -29,7 +30,11 @@ export async function apiFetch(
     const token = await currentSession.refresh();
     if (token) response = await request(token);
   }
-  if (!response.ok) throw await readApiError(response);
+  if (!response.ok) {
+    const error = await readApiError(response);
+    if (error.code === 'TERMS_NOT_ACCEPTED') currentSession?.setMustAcceptTerms(true);
+    throw error;
+  }
   return response;
 }
 

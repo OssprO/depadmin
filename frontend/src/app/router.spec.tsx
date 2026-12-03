@@ -102,6 +102,7 @@ describe('navigation and session', () => {
       'Carga inicial',
       'Historial',
       'Paletas',
+      'Términos y privacidad',
     ]);
     expect(
       within(menu)

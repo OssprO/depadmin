@@ -3,6 +3,7 @@ import type {
   AuditLogEntry,
   AuditValue,
   DelegationReason,
+  LegalDocument,
   FieldChange,
   PaletteId,
   ParameterName,
@@ -23,6 +24,7 @@ import { ROLES } from '@/lib/user-label';
 import { CATEGORIES } from '../book/labels';
 import { DOCUMENT_TITLES, REFORM_STATUS } from '../governance/labels';
 import { PARAMETERS, RATES } from '../parameters/labels';
+import { LEGAL_TITLES } from '../legal/labels';
 import { REASONS } from '../shifts/labels';
 
 // Spanish text for the audit log. Codes come from the backend's use cases; an unknown one
@@ -78,6 +80,8 @@ const ACTIONS: Record<string, string> = {
   REFORM_UNAPPLIED: 'Aplicación deshecha',
   VOTING_RULE_SCHEDULED: 'Regla de votación programada',
   VOTING_RULE_WITHDRAWN: 'Regla de votación quitada',
+  LEGAL_VERSION_PUBLISHED: 'Versión publicada',
+  LEGAL_VERSION_ACCEPTED: 'Aceptó',
 };
 
 /** The kinds of entity, in the order the filter offers them. */
@@ -97,6 +101,8 @@ export const ENTITIES: Record<string, string> = {
   governing_document: 'Documento',
   reform: 'Reforma',
   voting_rule_change: 'Regla de votación',
+  legal_document: 'Términos y privacidad',
+  legal_acceptance: 'Aceptación',
 };
 
 const FIELDS: Record<string, Record<string, string>> = {
@@ -179,6 +185,8 @@ const FIELDS: Record<string, Record<string, string>> = {
     appliesFrom: 'Desde (votado)',
     appliedFrom: 'Aplicado desde',
   },
+  legal_document: { version: 'Versión', summary: 'Qué cambia', text: 'Texto' },
+  legal_acceptance: { document: 'Documento', version: 'Versión' },
   voting_rule_change: {
     rule: 'Regla',
     effectiveFrom: 'Desde',
@@ -284,6 +292,8 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     appliesFrom: (v) => formatMonth(String(v).slice(0, 7)),
     appliedFrom: (v) => formatMonth(String(v).slice(0, 7)),
   },
+  legal_document: { text: longText },
+  legal_acceptance: { document: (v) => LEGAL_TITLES[v as LegalDocument] ?? String(v) },
   voting_rule_change: {
     rule: (v) => PARAMETERS[v as ParameterName]?.title ?? String(v),
     effectiveFrom: (v) => formatMonth(String(v).slice(0, 7)),
@@ -304,6 +314,8 @@ const SUBJECTS: Record<string, (label: string) => string> = {
   governing_document: (label) => `«${DOCUMENT_TITLES[label as DocumentKind] ?? label}»`,
   reform: (label) => `«${label}»`,
   voting_rule_change: (label) => `desde ${formatMonth(label)}`,
+  legal_document: (label) => `«${LEGAL_TITLES[label as LegalDocument] ?? label}»`,
+  legal_acceptance: (label) => `«${LEGAL_TITLES[label as LegalDocument] ?? label}»`,
   attachment: (label) => `«${label}»`,
 };
 

@@ -66,6 +66,16 @@ const MESSAGES: Record<string, string> = {
   PALETTE_PERIOD_OVER: 'Esas fechas ya pasaron: elige unas de hoy en adelante.',
   PALETTES_OVERLAP: 'Ya hay una paleta en algunos de esos días: quítala o elige otras fechas.',
   PALETTE_SCHEDULE_NOT_FOUND: 'Esa paleta ya no está programada.',
+  // Terms of use and privacy notice (ADR-0042)
+  TERMS_NOT_ACCEPTED: 'Antes de seguir, acepta los términos de uso y el aviso de privacidad.',
+  LEGAL_VERSION_OUTDATED:
+    'Se publicó una versión nueva mientras leías. Revísala y vuelve a tocar «Acepto».',
+  LEGAL_VERSION_NOT_FOUND: 'Esa versión no existe.',
+  LEGAL_ACCEPTANCE_NOT_NEEDED: 'El superadmin publica estos documentos; no los acepta.',
+  LEGAL_TEXT_UNCHANGED: 'El texto es igual al de la versión vigente: no hay nada que publicar.',
+  LEGAL_TEXT_INVALID: 'El texto no puede quedar vacío ni pasar de 50,000 caracteres.',
+  LEGAL_TEXT_HAS_PARAMETERS: 'Este texto no lleva {{parámetros}}: escríbelo tal cual.',
+  LEGAL_SUMMARY_INVALID: 'Escribe qué cambia, en no más de 300 caracteres.',
   // Deptos and rates
   UNIT_NOT_FOUND: 'Ese depto no existe.',
   UNIT_ALREADY_INACTIVE: 'El depto ya está inactivo en esos meses.',

@@ -9,6 +9,7 @@ export * from './email.js';
 export * from './health.js';
 export * from './governance.js';
 export * from './history.js';
+export * from './legal.js';
 export * from './notices.js';
 export * from './palettes.js';
 export * from './problem.js';

@@ -2,6 +2,7 @@ import { type LoginRequest, loginRequestSchema } from '@depadmin/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { LegalLinks } from '@/features/legal/components/LegalLinks';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Brand } from '@/components/Brand';
@@ -105,6 +106,7 @@ export function LoginPage() {
             Lee la guía paso a paso
           </Link>
         </p>
+        <LegalLinks />
       </div>
     </main>
   );

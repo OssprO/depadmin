@@ -111,7 +111,7 @@ model User {
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
-  unit             Unit?             @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
+  unit             Unit?                  @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
   refreshTokens    RefreshToken[]
   tokens           UserToken[]
   notices          Notice[]
@@ -119,6 +119,8 @@ model User {
   documentVersions DocumentVersion[]
   reforms          Reform[]
   reformVotes      ReformVote[]
+  legalVersions    LegalDocumentVersion[]
+  legalAcceptances LegalAcceptance[]
 
   @@map("app_user")
 }
@@ -638,4 +640,47 @@ model PaletteSchedule {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@map("palette_schedule")
+}
+
+/// The platform's documents (phase 42, ADR-0042): its terms of use and its privacy notice.
+enum LegalDocument {
+  TERMS_OF_USE
+  PRIVACY_NOTICE
+
+  @@map("legal_document")
+}
+
+/// A version of a legal document, numbered from 1 and published by the superadmin. Never
+/// changed or removed (a trigger in the migration): acceptances point at what they accepted.
+model LegalDocumentVersion {
+  document    LegalDocument
+  number      Int
+  /// The small Markdown of the building's rules, without {{parameters}}.
+  text        String
+  /// What changed, e.g. «Primera versión».
+  summary     String
+  publishedAt DateTime      @map("published_at") @db.Timestamptz
+  publishedBy String        @map("published_by") @db.Uuid
+
+  publisher   User              @relation(fields: [publishedBy], references: [id], onDelete: Restrict)
+  acceptances LegalAcceptance[]
+
+  @@id([document, number])
+  @@map("legal_document_version")
+}
+
+/// An account accepted a version of a legal document. Never changed or removed (a trigger in
+/// the migration); a later version is accepted with a new row.
+model LegalAcceptance {
+  userId     String        @map("user_id") @db.Uuid
+  document   LegalDocument
+  version    Int
+  acceptedAt DateTime      @map("accepted_at") @db.Timestamptz
+
+  user     User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  accepted LegalDocumentVersion @relation(fields: [document, version], references: [document, number], onDelete: Restrict)
+
+  @@id([userId, document, version])
+  @@index([document, version])
+  @@map("legal_acceptance")
 }

@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { CLOCK, type Clock, type Instant } from '../../../shared-kernel/index.js';
+import {
+  CLOCK,
+  type Clock,
+  type Instant,
+  TERMS_GATE,
+  type TermsGate,
+} from '../../../shared-kernel/index.js';
 import {
   ACCESS_TOKEN_SERVICE,
   type AccessToken,
@@ -17,6 +23,8 @@ import {
 export interface IssuedSession {
   readonly user: User;
   readonly accessToken: AccessToken;
+  /** It has yet to accept the terms of use or the privacy notice (ADR-0042). */
+  readonly mustAcceptTerms: boolean;
   /** Goes only into an httpOnly cookie; never into a response body. */
   readonly refreshToken: { readonly token: string; readonly expiresAt: Instant };
 }
@@ -29,6 +37,7 @@ export class SessionIssuer {
     @Inject(SECRET_GENERATOR) private readonly secrets: SecretGenerator,
     @Inject(REFRESH_TOKEN_REPOSITORY) private readonly refreshTokens: RefreshTokenRepository,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(TERMS_GATE) private readonly terms: TermsGate,
   ) {}
 
   /** A new session (a new device, or the same one after a password change). */
@@ -53,6 +62,7 @@ export class SessionIssuer {
     return {
       user,
       accessToken: await this.accessTokens.issue(user.actor),
+      mustAcceptTerms: await this.terms.mustAccept(user.actor),
       refreshToken: { token, expiresAt: refreshToken.expiresAt },
     };
   }

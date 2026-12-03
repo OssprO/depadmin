@@ -2,6 +2,7 @@
 import { FakeUnitOfWork, RecordingAuditTrail } from '../../../../test/support/audit-trail.js';
 import { FixedClock } from '../../../../test/support/clock.js';
 import { RecordingOutbox } from '../../../../test/support/outbox.js';
+import { FakeTermsGate } from '../../../../test/support/terms-gate.js';
 import {
   type Actor,
   type Instant,
@@ -175,12 +176,24 @@ export function identityFixture() {
   const refreshTokens = new InMemoryRefreshTokenRepository();
   const secrets = new FakeSecrets();
   const clock = new FixedClock();
-  const sessions = new SessionIssuer(fakeAccessTokens, secrets, refreshTokens, clock);
+  const terms = new FakeTermsGate();
+  const sessions = new SessionIssuer(fakeAccessTokens, secrets, refreshTokens, clock, terms);
   const unitOfWork = new FakeUnitOfWork();
   const audit = new RecordingAuditTrail(unitOfWork);
   const links = new InMemoryUserTokenRepository();
   const outbox = new RecordingOutbox(unitOfWork);
-  return { users, refreshTokens, secrets, clock, sessions, unitOfWork, audit, links, outbox };
+  return {
+    users,
+    refreshTokens,
+    secrets,
+    clock,
+    terms,
+    sessions,
+    unitOfWork,
+    audit,
+    links,
+    outbox,
+  };
 }
 
 export async function givenOwner(

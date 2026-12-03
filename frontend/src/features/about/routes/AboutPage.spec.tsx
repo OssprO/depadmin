@@ -33,6 +33,14 @@ describe('Acerca de DepAdmin', () => {
       'href',
       'https://github.com/OssprO/depadmin/blob/main/LICENSE',
     );
+    expect(screen.getByRole('link', { name: 'Aviso de privacidad' })).toHaveAttribute(
+      'href',
+      '/legal/privacy',
+    );
+    expect(screen.getByRole('link', { name: 'Términos de uso' })).toHaveAttribute(
+      'href',
+      '/legal/terms',
+    );
     // A reader reaches it too, and «Atrás» leads to «Más».
     expect(screen.getByRole('button', { name: 'Atrás' })).toBeInTheDocument();
   });
