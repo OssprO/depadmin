@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatLocalDate, formatMoney, formatWeek } from '@/lib/format';
 import { folioLabel } from '@/features/accounts/api';
 import { cn } from '@/lib/utils';
-import { describeCoverage, isIncome, movementTitle } from '../labels';
+import { describeCoverage, isIncome, movementTitle, PAYMENT_METHOD_LABELS } from '../labels';
 
 const ICONS = {
   UNIT_PAYMENT: ArrowDownLeftIcon,
@@ -70,7 +70,12 @@ export function MovementList({
                 ? null
                 : `folio ${folioLabel(movement.receiptNumber)}`;
             const detail =
-              [showCoverage ? describeCoverage(movement) : null, folio]
+              [
+                showCoverage ? describeCoverage(movement) : null,
+                folio,
+                movement.paymentMethod &&
+                  PAYMENT_METHOD_LABELS[movement.paymentMethod].toLowerCase(),
+              ]
                 .filter(Boolean)
                 .join(' · ') ||
               (movement.week && `semana ${formatWeek(movement.week)}`);

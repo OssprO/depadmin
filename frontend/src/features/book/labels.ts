@@ -4,6 +4,7 @@ import {
   type MonthlyReport,
   type MovementCategory,
   type PaymentCoverage,
+  type PaymentMethod,
 } from '@depadmin/shared';
 import { formatMonthShort } from '@/lib/format';
 
@@ -13,6 +14,13 @@ export const CATEGORIES: Record<MovementCategory, string> = {
   GARBAGE: 'Basura',
   CLEANING: 'Limpieza',
   OTHER_EXPENSE: 'Otro egreso',
+};
+
+/** How a depto paid (phase 31). */
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  CASH: 'Efectivo',
+  TRANSFER: 'Transferencia',
+  DEPOSIT: 'Depósito',
 };
 
 export const isIncome = (category: MovementCategory) => CATEGORY_RULES[category].direction === 'IN';

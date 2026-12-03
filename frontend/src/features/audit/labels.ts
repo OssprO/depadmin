@@ -7,6 +7,7 @@ import type {
   FieldChange,
   PaletteId,
   ParameterName,
+  PaymentMethod,
   RateNameValue,
   ReformStatus,
   Role,
@@ -21,7 +22,7 @@ import {
   formatWeek,
 } from '@/lib/format';
 import { ROLES } from '@/lib/user-label';
-import { CATEGORIES } from '../book/labels';
+import { CATEGORIES, PAYMENT_METHOD_LABELS } from '../book/labels';
 import { DOCUMENT_TITLES, REFORM_STATUS } from '../governance/labels';
 import { PARAMETERS, RATES } from '../parameters/labels';
 import { LEGAL_TITLES } from '../legal/labels';
@@ -145,6 +146,7 @@ const FIELDS: Record<string, Record<string, string>> = {
     unit: 'Depto',
     description: 'Descripción',
     week: 'Semana',
+    paymentMethod: 'Forma de pago',
   },
   monthly_report: {
     status: 'Estado',
@@ -257,6 +259,7 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     category: (v) => CATEGORIES[v as keyof typeof CATEGORIES] ?? String(v),
     amount: money,
     week: (v) => formatWeek(String(v)),
+    paymentMethod: (v) => PAYMENT_METHOD_LABELS[v as PaymentMethod] ?? String(v),
   },
   monthly_report: {
     status: (v) => MONTH_STATUS[v] ?? String(v),

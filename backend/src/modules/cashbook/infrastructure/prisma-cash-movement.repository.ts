@@ -83,7 +83,8 @@ export class PrismaCashMovementRepository implements CashMovementRepository {
       async () => {
         await this.database.db.cashMovement.createMany({
           data: movements.map((movement, index) => {
-            const { date, category, amount, description, unit, week } = movement.details;
+            const { date, category, amount, description, unit, week, paymentMethod } =
+              movement.details;
             return {
               id: movement.id,
               date: toDbDate(date),
@@ -92,6 +93,7 @@ export class PrismaCashMovementRepository implements CashMovementRepository {
               description,
               unitNumber: unit?.value ?? null,
               coversWeek: week && toDbDate(week),
+              paymentMethod: paymentMethod ?? null,
               createdAt: new Date(base + index),
             };
           }),
@@ -108,7 +110,7 @@ export class PrismaCashMovementRepository implements CashMovementRepository {
     return this.database.run(async () => {
       const { db } = this.database;
       for (const movement of movements) {
-        const { date, category, amount, description, unit, week } = movement.details;
+        const { date, category, amount, description, unit, week, paymentMethod } = movement.details;
         const existing = await db.cashMovement.findUnique({ where: { id: movement.id } });
         const data = {
           date: toDbDate(date),
@@ -117,6 +119,7 @@ export class PrismaCashMovementRepository implements CashMovementRepository {
           description,
           unitNumber: unit?.value ?? null,
           coversWeek: week && toDbDate(week),
+          paymentMethod: paymentMethod ?? null,
           // Keep the original removal time.
           removedAt: movement.isRemoved ? (existing?.removedAt ?? new Date()) : null,
         };
@@ -140,6 +143,7 @@ function toDomain(row: MovementRow): CashMovement {
       description: row.description,
       unit: row.unitNumber === null ? null : UnitNumber.of(row.unitNumber),
       week: row.coversWeek && fromDbDate(row.coversWeek),
+      paymentMethod: row.paymentMethod,
     },
     row.removedAt !== null,
     row.receiptNumber,

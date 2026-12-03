@@ -6,6 +6,9 @@ import {
   type MovementCategory,
   type MovementRequest,
   movementCategorySchema,
+  PAYMENT_METHODS,
+  paymentMethodSchema,
+  type PaymentMethod,
   movementRequestSchema,
   type MonthlyReport,
   UNIT_NUMBERS,
@@ -54,7 +57,7 @@ import { useAddMovement, useRemoveMovement, useReviseMovement } from '../api';
 import { useAttachFile } from '../attachments/api';
 import { AttachmentsSection, FilePickers } from '../attachments/AttachmentsSection';
 import { prepareUpload, UploadRefused } from '../attachments/prepare-upload';
-import { CATEGORIES } from '../labels';
+import { CATEGORIES, PAYMENT_METHOD_LABELS } from '../labels';
 
 /** The types of row, money in first and money out after, each with its accent. */
 const DIRECTIONS = [
@@ -69,6 +72,8 @@ interface FormValues {
   unit: string;
   description: string;
   week: string;
+  /** '' for «sin indicar». */
+  paymentMethod: '' | PaymentMethod;
 }
 
 /** How a new row starts: its type and, for garbage, the week it pays for. */
@@ -92,14 +97,16 @@ function formSchema(month: string) {
       unit: z.string(),
       description: z.string(),
       week: z.string(),
+      paymentMethod: z.union([z.literal(''), paymentMethodSchema]),
     })
-    .transform((form): MovementRequest => ({
+    .transform((form): z.input<typeof movementRequestSchema> => ({
       date: form.date,
       category: form.category,
       amount: parsePesos(form.amount),
       unit: form.unit ? (Number(form.unit) as MovementRequest['unit']) : null,
       description: form.description.trim() || null,
       week: form.week || null,
+      paymentMethod: form.paymentMethod || null,
     }))
     .pipe(movementRequestSchema);
 }
@@ -137,6 +144,7 @@ function valuesFor(
       unit: movement.unit === null ? '' : String(movement.unit),
       description: movement.description ?? '',
       week: movement.week ?? '',
+      paymentMethod: movement.paymentMethod ?? '',
     };
   }
   const today = buildingToday();
@@ -152,6 +160,7 @@ function valuesFor(
     unit: '',
     description: '',
     week: garbageWeek?.week ?? '',
+    paymentMethod: '',
   };
 }
 
@@ -230,6 +239,7 @@ export function MovementSheet({
     form.setValue('category', next);
     if (!movement) form.setValue('amount', suggestion(next, report));
     if (!CATEGORY_RULES[next].unit) form.setValue('unit', '');
+    if (!CATEGORY_RULES[next].paymentMethod) form.setValue('paymentMethod', '');
     if (!CATEGORY_RULES[next].week) {
       form.setValue('week', '');
     } else if (!form.getValues('week')) {
@@ -387,6 +397,24 @@ export function MovementSheet({
                   ))}
                 </NativeSelect>
                 <FieldError errors={[errors.unit]} />
+              </Field>
+            )}
+            {rule.paymentMethod && (
+              <Field>
+                <FieldLabel htmlFor="movement-payment-method">Forma de pago</FieldLabel>
+                <NativeSelect
+                  id="movement-payment-method"
+                  className="w-full"
+                  {...form.register('paymentMethod')}
+                >
+                  <NativeSelectOption value="">Sin indicar</NativeSelectOption>
+                  {PAYMENT_METHODS.map((method) => (
+                    <NativeSelectOption key={method} value={method}>
+                      {PAYMENT_METHOD_LABELS[method]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                <FieldDescription>Sale en el recibo.</FieldDescription>
               </Field>
             )}
             {rule.week && (

@@ -156,13 +156,78 @@ describe('receipts, statements and the CSV export', () => {
 
     expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
     const lines = (res.body as Buffer).toString('utf8').replace('﻿', '').split('\r\n');
-    expect(lines[0]).toBe('Fecha,Tipo,Depto,Descripción,Semana,Ingreso,Egreso,Folio');
-    expect(lines[2]).toBe('2026-11-12,Otro egreso,,"Agua, bimestre",,,520.00,');
+    expect(lines[0]).toBe('Fecha,Tipo,Depto,Descripción,Semana,Ingreso,Egreso,Folio,Forma de pago');
+    expect(lines[2]).toBe('2026-11-12,Otro egreso,,"Agua, bimestre",,,520.00,,');
 
     const reversed = await http()
       .get('/api/movements.csv')
       .query({ from: '2026-11', to: '2026-10' })
       .auth(admin, { type: 'bearer' });
     expect(reversed.status).toBe(400);
+  });
+});
+
+describe('how a payment was paid (phase 31)', () => {
+  const book = async () =>
+    z
+      .object({
+        movements: z.array(z.object({ id: z.uuid(), paymentMethod: z.string().nullable() })),
+      })
+      .parse(
+        (await http().get('/api/months/2026-11').auth(admin, { type: 'bearer' }).expect(200)).body,
+      ).movements;
+
+  it('is kept, changed and shown, «sin indicar» when not said, and only on a payment', async () => {
+    const transfer = await add({
+      date: '2026-11-10',
+      category: 'UNIT_PAYMENT',
+      amount: 70000,
+      unit: 401,
+      paymentMethod: 'TRANSFER',
+    });
+    const unsaid = await pay(402, 70000);
+
+    const rows = await book();
+    expect(rows.find((row) => row.id === transfer.id)?.paymentMethod).toBe('TRANSFER');
+    expect(rows.find((row) => row.id === unsaid.id)?.paymentMethod).toBeNull();
+
+    await http()
+      .put(`/api/movements/${unsaid.id}`)
+      .auth(admin, { type: 'bearer' })
+      .send({
+        date: '2026-11-10',
+        category: 'UNIT_PAYMENT',
+        amount: 70000,
+        unit: 402,
+        description: null,
+        week: null,
+        paymentMethod: 'CASH',
+      })
+      .expect(204);
+    expect((await book()).find((row) => row.id === unsaid.id)?.paymentMethod).toBe('CASH');
+    const revised = await ctx.database.client.auditLog.findFirstOrThrow({
+      where: { entityId: unsaid.id, action: 'CASH_MOVEMENT_REVISED' },
+    });
+    expect(revised.changes).toEqual([{ field: 'paymentMethod', before: null, after: 'CASH' }]);
+
+    const refused = await http().post('/api/movements').auth(admin, { type: 'bearer' }).send({
+      date: '2026-11-10',
+      category: 'CLEANING',
+      amount: 27000,
+      unit: null,
+      description: null,
+      week: null,
+      paymentMethod: 'CASH',
+    });
+    expect(refused.status).toBe(400);
+    expect(problemDetailsSchema.parse(refused.body).code).toBe('VALIDATION_FAILED');
+    // The database refuses it too.
+    const cleaning = await add({ date: '2026-11-10', category: 'CLEANING', amount: 27000 });
+    await expect(
+      ctx.database.client.cashMovement.update({
+        where: { id: cleaning.id },
+        data: { paymentMethod: 'CASH' },
+      }),
+    ).rejects.toThrow(/payment_method_only_payments|check/i);
   });
 });

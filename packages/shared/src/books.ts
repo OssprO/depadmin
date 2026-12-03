@@ -21,15 +21,51 @@ export type MovementCategory = z.infer<typeof movementCategorySchema>;
 export const CATEGORY_RULES: Readonly<
   Record<
     MovementCategory,
-    { direction: 'IN' | 'OUT'; unit: boolean; description: boolean; week: boolean }
+    {
+      direction: 'IN' | 'OUT';
+      unit: boolean;
+      description: boolean;
+      week: boolean;
+      /** Whether it may say how it was paid (phase 31). */
+      paymentMethod: boolean;
+    }
   >
 > = {
-  UNIT_PAYMENT: { direction: 'IN', unit: true, description: false, week: false },
-  OTHER_INCOME: { direction: 'IN', unit: false, description: true, week: false },
-  GARBAGE: { direction: 'OUT', unit: false, description: false, week: true },
-  CLEANING: { direction: 'OUT', unit: false, description: false, week: false },
-  OTHER_EXPENSE: { direction: 'OUT', unit: false, description: true, week: false },
+  UNIT_PAYMENT: {
+    direction: 'IN',
+    unit: true,
+    description: false,
+    week: false,
+    paymentMethod: true,
+  },
+  OTHER_INCOME: {
+    direction: 'IN',
+    unit: false,
+    description: true,
+    week: false,
+    paymentMethod: false,
+  },
+  GARBAGE: { direction: 'OUT', unit: false, description: false, week: true, paymentMethod: false },
+  CLEANING: {
+    direction: 'OUT',
+    unit: false,
+    description: false,
+    week: false,
+    paymentMethod: false,
+  },
+  OTHER_EXPENSE: {
+    direction: 'OUT',
+    unit: false,
+    description: true,
+    week: false,
+    paymentMethod: false,
+  },
 };
+
+/** How a depto paid (phase 31): optional, and «sin indicar» for the payments before it. */
+export const PAYMENT_METHODS = ['CASH', 'TRANSFER', 'DEPOSIT'] as const;
+export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
 
 /** ISO day of week of a `YYYY-MM-DD` date (1 = Monday … 7 = Sunday), in any time zone. */
 export function isoDayOfWeek(date: string): number {
@@ -53,6 +89,8 @@ export const movementRequestSchema = z
       .nullable(),
     /** Garbage only: the Monday of the week the row pays for. */
     week: localDateSchema.nullable(),
+    /** Depto payments only, and optional: null (or left out) is «sin indicar». */
+    paymentMethod: paymentMethodSchema.nullable().default(null),
   })
   .superRefine((row, context) => {
     const rule = CATEGORY_RULES[row.category];
@@ -70,6 +108,13 @@ export const movementRequestSchema = z
     }
     if (!rule.unit && row.unit !== null) {
       context.addIssue({ code: 'custom', path: ['unit'], message: 'Este tipo no lleva depto' });
+    }
+    if (!rule.paymentMethod && row.paymentMethod !== null) {
+      context.addIssue({
+        code: 'custom',
+        path: ['paymentMethod'],
+        message: 'Este tipo no lleva forma de pago',
+      });
     }
     if (rule.description && !row.description) {
       context.addIssue({
@@ -123,6 +168,8 @@ export const movementSchema = z.object({
   description: z.string().nullable(),
   /** For a garbage row: the Monday of the week it pays for. */
   week: localDateSchema.nullable(),
+  /** For a depto payment, how it was paid; null for «sin indicar» and for any other row. */
+  paymentMethod: paymentMethodSchema.nullable(),
   /** For a depto payment: the charges it covered, oldest first. */
   coverage: z.array(paymentCoverageSchema),
   /** A live depto payment's folio, for its receipt; null for any other row. */

@@ -19,5 +19,6 @@ export const MOVEMENT_AUDIT: AuditSubject<CashMovement> = {
     unit: details.unit?.value ?? null,
     description: details.description,
     week: details.week && String(details.week),
+    paymentMethod: details.paymentMethod ?? null,
   }),
 };

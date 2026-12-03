@@ -1,3 +1,4 @@
+import type { PaymentMethod } from '../../../shared-kernel/index.js';
 import type { CashMovement } from '../../cashbook/application/index.js';
 
 // The book's rows as CSV for a spreadsheet: UTF-8 with a byte-order mark (so Excel reads
@@ -11,7 +12,24 @@ const TYPES: Record<CashMovement['category'], string> = {
   OTHER_EXPENSE: 'Otro egreso',
 };
 
-const HEADER = ['Fecha', 'Tipo', 'Depto', 'Descripción', 'Semana', 'Ingreso', 'Egreso', 'Folio'];
+const METHODS: Record<PaymentMethod, string> = {
+  CASH: 'Efectivo',
+  TRANSFER: 'Transferencia',
+  DEPOSIT: 'Depósito',
+};
+
+// «Forma de pago» goes last, so a spreadsheet built on the earlier columns keeps working.
+const HEADER = [
+  'Fecha',
+  'Tipo',
+  'Depto',
+  'Descripción',
+  'Semana',
+  'Ingreso',
+  'Egreso',
+  'Folio',
+  'Forma de pago',
+];
 
 /** RFC 4180: a field with a comma, a quote or a line break goes in quotes, quotes doubled. */
 function field(value: string): string {
@@ -23,7 +41,7 @@ const pesos = (centavos: number) => (centavos / 100).toFixed(2);
 
 export function movementsCsv(rows: readonly CashMovement[]): string {
   const lines = rows.map((row) => {
-    const { date, category, unit, description, week } = row.details;
+    const { date, category, unit, description, week, paymentMethod } = row.details;
     const income = row.direction === 'IN';
     return [
       String(date),
@@ -34,6 +52,7 @@ export function movementsCsv(rows: readonly CashMovement[]): string {
       income ? pesos(row.amount.centavos) : '',
       income ? '' : pesos(row.amount.centavos),
       row.receiptNumber === null ? '' : String(row.receiptNumber),
+      paymentMethod ? METHODS[paymentMethod] : '',
     ]
       .map(field)
       .join(',');

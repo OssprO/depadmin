@@ -54,6 +54,8 @@ El modo de trabajo no cambia: **una fase por PR**, con las decisiones registrada
 
 🔴 **Alta · Peso M**
 
+**Hecha** ([ADR-0043](adr/0043-recibo-como-el-talonario.md)). Como se planeó. «Por concepto de» dice también lo que fue abono o resto de un cargo. Las etiquetas impresas van en mayúsculas y lo llenado en minúsculas, como un talonario llenado a mano. La marca de agua es el ícono y el nombre al 6 %.
+
 El recibo que genera la app (fase 23) tiene que **parecerse** al que el administrador entrega en papel, sin copiarlo: así el cambio se siente natural para los vecinos, y el documento se reconoce como de DepAdmin.
 
 **La muestra** (`Documents/IMG/EjemploRecibo.jpg`, fuera del repo) es un talonario horizontal: un talón a la izquierda, que se queda el administrador, y el recibo a la derecha, que se entrega. El recibo lleva la fecha en casillas (DÍA, MES, AÑO), «No.» con el depto, un recuadro sombreado «BUENO POR $ 700.—», «RECIBÍ DEL SR.» con el nombre del dueño, «LA CANTIDAD DE» con letra y sombreada («Setecientos pesos 00/100 M.N.»), «POR CONCEPTO DE» («Mantenimiento Correspondencia 63, junio/2024, DEPÓSITO») y la firma.
