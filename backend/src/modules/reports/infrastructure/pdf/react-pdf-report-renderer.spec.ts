@@ -3,6 +3,7 @@ import { UnitNumber, YearMonth } from '../../../../shared-kernel/index.js';
 import { expense, payment, pesos } from '../../../cashbook/domain/testing.js';
 import { admin } from '../../../shifts/application/testing.js';
 import { booksFixture } from '../../application/testing.js';
+import { rendererConfig } from '../../../../../test/support/config.js';
 import { ReactPdfReportRenderer } from './react-pdf-report-renderer.js';
 
 const m = (text: string) => YearMonth.parse(text);
@@ -23,7 +24,7 @@ async function september(expenses: number) {
 }
 
 describe('ReactPdfReportRenderer', () => {
-  const renderer = new ReactPdfReportRenderer();
+  const renderer = new ReactPdfReportRenderer(rendererConfig);
 
   it('renders the month as a one-page PDF', async () => {
     const pdf = await renderer.render([await september(1)]);

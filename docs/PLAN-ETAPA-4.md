@@ -84,6 +84,14 @@ El recibo que genera la app (fase 23) tiene que **parecerse** al que el administ
 
 🔴 **Alta · Peso L**
 
+**Hecha** ([ADR-0044](adr/0044-firma-de-los-recibos.md)). La firma es PAdES B-T, con `@signpdf` y `pkijs` y el sello de tiempo gratuito de DigiCert. La huella cubre lo que el pago registra (folio, depto, fecha, importe, forma de pago y observaciones), no lo que cubrió ni el saldo, que dependen de otros pagos. Lo decidido con el administrador:
+
+- **Antes de emitirse,** el recibo se descarga marcado «SIN EMITIR», sin QR.
+- **Lo emite solo el administrador en turno del mes o su delegado, dentro de su ventana,** también con el mes cerrado. El superadmin no.
+- **La página pública** dice folio, fecha e importe, sin nombres ni depto.
+
+Un pago corregido después de emitirse se emite de nuevo, y su QR anterior dice que cambió. La llave y su renovación están en `docs/OPERACION.md` §8.
+
 Cada recibo se firma para que se pueda comprobar que es el original y que quien lo emitió fue el administrador en turno. Combina dos piezas:
 
 1. **Hash del contenido (SHA-256).** Se calcula sobre los datos del recibo. Si alguien cambia un solo dato, la huella deja de coincidir.

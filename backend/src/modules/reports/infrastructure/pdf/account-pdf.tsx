@@ -1,4 +1,5 @@
-import { Document, Page, Rect, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
+import { Document, Page, Path, Rect, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
+import qrcode from 'qrcode-generator';
 import type { ReceiptDocument, StatementDocument } from '../../application/index.js';
 import {
   balanceText,
@@ -180,8 +181,21 @@ const receipt = StyleSheet.create({
   bottom: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 'auto' },
   details: { flex: 1, fontSize: 7.5, gap: 2, paddingRight: 8 },
   open: { fontFamily: 'Helvetica-Bold', color: NAVY },
-  // Kept for the verification QR code of phase 32.
-  qr: { width: 64, height: 64, marginRight: 12 },
+  qr: { width: 72, marginRight: 12, alignItems: 'center' },
+  qrCaption: { fontSize: 5.5, color: MUTED, marginTop: 2, textAlign: 'center' },
+  unissued: {
+    width: 72,
+    marginRight: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: RED,
+    borderStyle: 'dashed',
+    color: RED,
+    fontFamily: 'Helvetica-Bold',
+    fontSize: 8,
+    textAlign: 'center',
+  },
+  unissuedNote: { fontFamily: 'Helvetica', fontSize: 5.5, marginTop: 2 },
   signature: { width: 170, alignItems: 'center' },
   signatureLine: { alignSelf: 'stretch', borderTopWidth: 0.75, borderTopColor: NAVY },
   signatureText: { fontSize: 7.5, marginTop: 3, textAlign: 'center' },
@@ -239,6 +253,59 @@ function Watermark() {
   );
 }
 
+/** QR size on paper, in points: a module of about 0.6 mm, which a phone reads printed. */
+const QR_SIZE = 72;
+
+/**
+ * The QR code of the receipt's verification page, drawn as one path of dark modules
+ * (vector, so it prints sharp). Error correction M survives a crease or a stain.
+ */
+function QrCode({ url }: { url: string }) {
+  const code = qrcode(0, 'M');
+  code.addData(url);
+  code.make();
+  const count = code.getModuleCount();
+  let path = '';
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      if (code.isDark(row, col)) path += `M${col} ${row}h1v1h-1z`;
+    }
+  }
+  // A quiet zone of two modules around it, as readers need.
+  return (
+    <Svg width={QR_SIZE} height={QR_SIZE} viewBox={`-2 -2 ${count + 4} ${count + 4}`}>
+      <Rect x={-2} y={-2} width={count + 4} height={count + 4} fill="#ffffff" />
+      <Path d={path} fill="#000000" />
+    </Svg>
+  );
+}
+
+/**
+ * Where the receipt says whether it was issued (phase 32): the QR code to its verification
+ * page once the shift administrator issued it as it reads; «SIN EMITIR» before, or when the
+ * payment changed after its issue.
+ */
+function IssueMark({ receipt: document, url }: { receipt: ReceiptDocument; url: string | null }) {
+  if (document.issue && url) {
+    return (
+      <View style={receipt.qr}>
+        <QrCode url={url} />
+        <Text style={receipt.qrCaption}>ESCANEA PARA VERIFICAR</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={receipt.unissued}>
+      <Text>SIN EMITIR</Text>
+      <Text style={receipt.unissuedNote}>
+        {document.issueState === 'CHANGED'
+          ? 'EL PAGO CAMBIÓ DESPUÉS DE EMITIRSE'
+          : 'FALTA QUE LO EMITA EL ADMINISTRADOR EN TURNO'}
+      </Text>
+    </View>
+  );
+}
+
 function DateBoxes({ date, unit }: { date: ReceiptDocument['date']; unit: number }) {
   const cells: [string, string][] = [
     ['DÍA', String(date.day).padStart(2, '0')],
@@ -267,8 +334,16 @@ function DateBoxes({ date, unit }: { date: ReceiptDocument['date']; unit: number
  * CONCEPTO DE» and a signature), without copying it, and adds what the app knows: what it
  * paid, the balance after it and who recorded it. One page, always.
  */
-export function ReceiptPdf({ receipt: document }: { receipt: ReceiptDocument }) {
+export function ReceiptPdf({
+  receipt: document,
+  verificationUrl,
+}: {
+  receipt: ReceiptDocument;
+  /** The QR code's address, when it was issued. */
+  verificationUrl: string | null;
+}) {
   const recorder = recorderText(document.recordedBy);
+  const issue = document.issue;
   const applied = document.covered.map((c) => `${coverageText(c, c.charged)} ${money(c.amount)}`);
   if (document.ahead.isPositive()) applied.push(`ADELANTO ${money(document.ahead)}`);
   return (
@@ -328,13 +403,30 @@ export function ReceiptPdf({ receipt: document }: { receipt: ReceiptDocument }) 
                   {document.description}
                 </Text>
               )}
+              {issue && recorder && (
+                <Text>
+                  <Text style={styles.muted}>REGISTRÓ: </Text>
+                  {recorder}
+                </Text>
+              )}
             </View>
-            <View style={receipt.qr} />
+            <IssueMark receipt={document} url={verificationUrl} />
             <View style={receipt.signature}>
               <View style={receipt.signatureLine} />
-              <Text style={receipt.signatureText}>
-                {recorder ? `REGISTRÓ: ${recorder}` : 'FIRMA'}
-              </Text>
+              {issue ? (
+                <>
+                  <Text style={receipt.signatureText}>EMITIÓ: DEPTO {issue.unit.value}</Text>
+                  <Text
+                    style={[receipt.signatureText, styles.muted, { fontSize: 6.5, marginTop: 1 }]}
+                  >
+                    ADMINISTRACIÓN EN TURNO · {timestamp(issue.issuedAt)}
+                  </Text>
+                </>
+              ) : (
+                <Text style={receipt.signatureText}>
+                  {recorder ? `REGISTRÓ: ${recorder}` : 'FIRMA'}
+                </Text>
+              )}
             </View>
           </View>
         </View>

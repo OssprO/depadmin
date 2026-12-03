@@ -116,6 +116,7 @@ const MESSAGES: Record<string, string> = {
   MONTH_NOT_CLOSED: 'Ese mes no está cerrado.',
   REPORT_NOT_FOUND: 'Ese mes no se ha abierto.',
   RECEIPT_NOT_FOUND: 'Ese pago ya no existe, o no es un pago de depto con recibo.',
+  RECEIPT_ALREADY_ISSUED: 'Este recibo ya está emitido tal como se lee ahora.',
   EXPORT_RANGE_INVALID: 'Elige de 1 a 120 meses, y que el último no sea anterior al primero.',
   DOCUMENT_TEXT_INVALID: 'Escribe el texto: hasta 50,000 caracteres.',
   DOCUMENT_REASON_INVALID: 'Escribe de dónde sale: hasta 300 caracteres.',

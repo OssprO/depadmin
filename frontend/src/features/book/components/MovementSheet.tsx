@@ -13,7 +13,6 @@ import {
   type MonthlyReport,
   UNIT_NUMBERS,
 } from '@depadmin/shared';
-import { ReceiptActions } from '@/features/accounts/components/AccountDocuments';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type ChangeEvent, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -58,6 +57,7 @@ import { useAttachFile } from '../attachments/api';
 import { AttachmentsSection, FilePickers } from '../attachments/AttachmentsSection';
 import { prepareUpload, UploadRefused } from '../attachments/prepare-upload';
 import { CATEGORIES, PAYMENT_METHOD_LABELS } from '../labels';
+import { ReceiptSection } from './ReceiptSection';
 
 /** The types of row, money in first and money out after, each with its accent. */
 const DIRECTIONS = [
@@ -508,7 +508,10 @@ export function MovementSheet({
             <FormError message={error} />
             {/* A recorded payment's receipt, from the same form that corrects it. */}
             {movement?.receiptNumber != null && (
-              <ReceiptActions id={movement.id} folio={movement.receiptNumber} />
+              <ReceiptSection
+                movement={{ ...movement, receiptNumber: movement.receiptNumber }}
+                canIssue={report.canIssueReceipts}
+              />
             )}
             {saved && (
               <p role="status" className="text-muted-foreground">

@@ -121,6 +121,7 @@ model User {
   reformVotes      ReformVote[]
   legalVersions    LegalDocumentVersion[]
   legalAcceptances LegalAcceptance[]
+  receiptIssues    ReceiptIssue[]
 
   @@map("app_user")
 }
@@ -257,10 +258,34 @@ model CashMovement {
 
   unit        Unit?                @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
   attachments MovementAttachment[]
+  issues      ReceiptIssue[]
 
   @@index([date])
   @@index([unitNumber, date])
   @@map("cash_movement")
+}
+
+/// A payment's receipt issued by the shift administrator (phase 32, ADR-0044): its folio and
+/// the fingerprint of what it said then. Append-only (a trigger rejects UPDATE and DELETE);
+/// a corrected payment is issued again, as a new row.
+model ReceiptIssue {
+  id           String   @id @db.Uuid
+  movementId   String   @map("movement_id") @db.Uuid
+  /// The payment's folio, copied: folios are never reused, and verification looks it up.
+  folio        Int
+  /// SHA-256 of what the receipt states, in base64url.
+  fingerprint  String   @db.Char(43)
+  issuedAt     DateTime @map("issued_at") @db.Timestamptz
+  issuedById   String   @map("issued_by") @db.Uuid
+  /// The depto that issued it: the shift administrator's, or its delegate's.
+  issuedByUnit Int      @map("issued_by_unit")
+
+  movement CashMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
+  issuedBy User         @relation(fields: [issuedById], references: [id], onDelete: Restrict)
+
+  @@unique([movementId, fingerprint])
+  @@index([folio])
+  @@map("receipt_issue")
 }
 
 /// How a depto paid (phase 31).

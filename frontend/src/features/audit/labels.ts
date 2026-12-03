@@ -83,6 +83,7 @@ const ACTIONS: Record<string, string> = {
   VOTING_RULE_WITHDRAWN: 'Regla de votación quitada',
   LEGAL_VERSION_PUBLISHED: 'Versión publicada',
   LEGAL_VERSION_ACCEPTED: 'Aceptó',
+  RECEIPT_ISSUED: 'Recibo emitido',
 };
 
 /** The kinds of entity, in the order the filter offers them. */
@@ -104,6 +105,7 @@ export const ENTITIES: Record<string, string> = {
   voting_rule_change: 'Regla de votación',
   legal_document: 'Términos y privacidad',
   legal_acceptance: 'Aceptación',
+  receipt_issue: 'Recibo',
 };
 
 const FIELDS: Record<string, Record<string, string>> = {
@@ -189,6 +191,7 @@ const FIELDS: Record<string, Record<string, string>> = {
   },
   legal_document: { version: 'Versión', summary: 'Qué cambia', text: 'Texto' },
   legal_acceptance: { document: 'Documento', version: 'Versión' },
+  receipt_issue: { folio: 'Folio', fingerprint: 'Huella', unit: 'Depto que emite' },
   voting_rule_change: {
     rule: 'Regla',
     effectiveFrom: 'Desde',

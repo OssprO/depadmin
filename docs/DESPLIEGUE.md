@@ -186,6 +186,7 @@ exit
 - **Si el puerto 8063 está ocupado** por otro experimento, cambia `WEB_PORT` aquí y el `8063` del virtual host en el paso 5.
 - **`POSTGRES_PASSWORD` se usa solo la primera vez**, cuando se crea la base. Cambiarla después en el `.env` no cambia la contraseña de la base.
 - Respalda este `.env` en tu gestor de contraseñas.
+- **La firma de los recibos** (ADR-0044) agrega dos líneas más a este `.env`, `RECEIPT_SIGNING_KEY` y `RECEIPT_SIGNING_CERT`. Cómo crearlas está en [`OPERACION.md`](OPERACION.md) §8. Sin ellas los recibos salen sin firma.
 
 ---
 

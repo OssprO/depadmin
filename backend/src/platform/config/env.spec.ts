@@ -26,6 +26,9 @@ describe('validateEnv', () => {
       EMAIL_DAILY_LIMIT: 90,
       FILES_DIR: 'var/files',
       FILES_MAX_TOTAL_MB: 2048,
+      RECEIPT_SIGNING_KEY: '',
+      RECEIPT_SIGNING_CERT: '',
+      RECEIPT_TSA_URL: 'http://timestamp.digicert.com',
       TRUST_PROXY: [],
     });
   });
