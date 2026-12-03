@@ -44,6 +44,25 @@ describe('a payment’s receipt', () => {
     expect(receipt.monthOpen).toBe(true);
   });
 
+  it('is made out to the depto’s owner, and says how it was paid', async () => {
+    const fx = booksFixture('2026-10-03', {}, { 401: 'Jorge Pérez Álvarez' });
+    await fx.setStart.execute(admin, { month: m('2026-09'), openingBalance: pesos(5000) });
+    await fx.open.execute(admin, m('2026-10'));
+    const transfer = await fx.add.execute(owner(502), {
+      ...payment('2026-10-03', 401, 700),
+      paymentMethod: 'TRANSFER',
+    });
+    const unnamed = await fx.add.execute(owner(502), payment('2026-10-03', 402, 700));
+
+    const named = await receiptOf(fx, transfer.id);
+    expect(named.ownerName).toBe('Jorge Pérez Álvarez');
+    expect(named.paymentMethod).toBe('TRANSFER');
+    // No owner captured, and the way it was paid not said.
+    const plain = await receiptOf(fx, unnamed.id);
+    expect(plain.ownerName).toBeNull();
+    expect(plain.paymentMethod).toBeNull();
+  });
+
   it('marks what a partial payment left owed', async () => {
     const fx = await october();
     const { id } = await fx.add.execute(owner(502), payment('2026-10-03', 302, 1000));

@@ -8,7 +8,11 @@ describe('movementsCsv', () => {
     const rows = [
       CashMovement.restore(
         'p',
-        { ...payment('2026-10-03', 401, 1400), description: 'Pagó, "en efectivo"' },
+        {
+          ...payment('2026-10-03', 401, 1400),
+          description: 'Pagó, "en efectivo"',
+          paymentMethod: 'TRANSFER',
+        },
         false,
         7,
       ),
@@ -23,9 +27,9 @@ describe('movementsCsv', () => {
 
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv.slice(1).split('\r\n')).toEqual([
-      'Fecha,Tipo,Depto,Descripción,Semana,Ingreso,Egreso,Folio',
-      '2026-10-03,Pago de depto,401,"Pagó, ""en efectivo""",,1400.00,,7',
-      '2026-10-09,Otro egreso,,Recibo del agua,,,520.00,',
+      'Fecha,Tipo,Depto,Descripción,Semana,Ingreso,Egreso,Folio,Forma de pago',
+      '2026-10-03,Pago de depto,401,"Pagó, ""en efectivo""",,1400.00,,7,Transferencia',
+      '2026-10-09,Otro egreso,,Recibo del agua,,,520.00,,',
       '',
     ]);
   });

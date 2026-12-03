@@ -226,6 +226,7 @@ export function booksFixture(
       cashbook,
       accounts,
       new ListAuditLog(recordedLog(audit)),
+      units,
     ),
   };
 }

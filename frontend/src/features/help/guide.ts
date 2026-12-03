@@ -399,7 +399,7 @@ export const GUIDE: readonly GuideTopic[] = [
       {
         steps: [
           {
-            text: 'Cuando un depto te pague, toca «Agregar» y elige «Pago de depto». Elige el depto, revisa la fecha y el importe (la app sugiere lo que debe) y toca «Guardar».',
+            text: 'Cuando un depto te pague, toca «Agregar» y elige «Pago de depto». Elige el depto y, si quieres, cómo pagó (efectivo, transferencia o depósito: sale en el recibo). Revisa la fecha y el importe (la app sugiere lo que debe) y toca «Guardar».',
             shot: 'payment',
             alt: 'El formulario «Agregar movimiento» con un pago de depto.',
           },

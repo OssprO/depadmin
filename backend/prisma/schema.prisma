@@ -247,6 +247,8 @@ model CashMovement {
   unitNumber    Int?             @map("unit_number")
   /// Garbage rows only: the Monday of the week the row pays for.
   coversWeek    DateTime?        @map("covers_week") @db.Date
+  /// Depto payments only (phase 31): how it was paid; null for «sin indicar».
+  paymentMethod PaymentMethod?   @map("payment_method")
   /// A live depto payment's folio, set by the trigger `cash_movement_receipt_number`.
   receiptNumber Int?             @unique @map("receipt_number")
   removedAt     DateTime?        @map("removed_at") @db.Timestamptz
@@ -259,6 +261,15 @@ model CashMovement {
   @@index([date])
   @@index([unitNumber, date])
   @@map("cash_movement")
+}
+
+/// How a depto paid (phase 31).
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  DEPOSIT
+
+  @@map("payment_method")
 }
 
 model Charge {

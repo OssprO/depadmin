@@ -63,6 +63,7 @@ const file: HistoryFile = {
           unit: 101,
           description: null,
           week: null,
+          paymentMethod: null,
         },
       ],
     },

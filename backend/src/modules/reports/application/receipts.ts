@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { type AuditActor, ListAuditLog } from '../../audit/application/index.js';
 import type { AccountStatement, PaymentCoverage } from '../../billing/application/index.js';
 import { type CashMovement, ReadCashbook } from '../../cashbook/application/index.js';
+import { ListUnits } from '../../units/application/index.js';
 import {
   CLOCK,
   type Clock,
@@ -10,6 +11,7 @@ import {
   LocalDate,
   Money,
   NotFoundError,
+  type PaymentMethod,
   type UnitNumber,
   type YearMonth,
 } from '../../../shared-kernel/index.js';
@@ -33,8 +35,12 @@ export interface Balance {
 export interface ReceiptDocument {
   readonly folio: number;
   readonly unit: UnitNumber;
+  /** Its owner's name, from _Deptos_; null when it was never captured. */
+  readonly ownerName: string | null;
   readonly date: LocalDate;
   readonly amount: Money;
+  /** How it was paid; null for «sin indicar». */
+  readonly paymentMethod: PaymentMethod | null;
   /**
    * The charges it paid, oldest first, as `allocatePayments` assigned them, each with the
    * charge's whole amount: a payment that finishes a charge already part paid covers less.
@@ -83,6 +89,7 @@ export class RenderAccountDocuments {
     private readonly cashbook: ReadCashbook,
     private readonly accounts: GetAccounts,
     private readonly auditLog: ListAuditLog,
+    private readonly units: ListUnits,
   ) {}
 
   async receipt(movementId: string): Promise<{ folio: number; pdf: Uint8Array }> {
@@ -104,10 +111,12 @@ export class RenderAccountDocuments {
     ) {
       throw new NotFoundError('RECEIPT_NOT_FOUND', `No live depto payment ${movementId}`);
     }
-    const [ledger, statement, recordedBy] = await Promise.all([
+    const unit = payment.details.unit as UnitNumber;
+    const [ledger, statement, recordedBy, units] = await Promise.all([
       this.reports.loadLedger(),
       this.accounts.afterPayment(payment),
       this.recorderOf(payment),
+      this.units.execute(),
     ]);
     const report = requireLedger(ledger).reports.find((r) => r.month.equals(payment.month));
     const charged = (c: PaymentCoverage) =>
@@ -116,9 +125,11 @@ export class RenderAccountDocuments {
     const covered = statement.coverageOf(payment.id).map((c) => ({ ...c, charged: charged(c) }));
     return {
       folio: payment.receiptNumber,
-      unit: payment.details.unit as UnitNumber,
+      unit,
+      ownerName: units.find((candidate) => candidate.number === unit)?.ownerName ?? null,
       date: payment.date,
       amount: payment.amount,
+      paymentMethod: payment.details.paymentMethod ?? null,
       covered,
       ahead: payment.amount.minus(Money.sum(covered.map((c) => c.amount))),
       description: payment.details.description,

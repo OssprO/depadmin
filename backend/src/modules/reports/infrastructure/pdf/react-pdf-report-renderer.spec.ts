@@ -70,6 +70,28 @@ describe('ReactPdfReportRenderer', () => {
     }
   }, 20_000);
 
+  it('keeps a receipt on one page, however much it paid and however long its notes', async () => {
+    const fx = booksFixture('2026-10-03');
+    await fx.setStart.execute(admin, { month: m('2026-09'), openingBalance: pesos(1000) });
+    await fx.open.execute(admin, m('2026-10'));
+    const { id } = await fx.add.execute(admin, {
+      ...payment('2026-10-03', 401, 700 * 30 + 0.5),
+      description: 'Pagó atrasos, adelantos y todo lo que debía. '.repeat(11).slice(0, 500),
+      paymentMethod: 'DEPOSIT',
+    });
+    const document = await fx.accountDocuments.receiptOf(id);
+    const pdf = await renderer.renderReceipt({
+      ...document,
+      ownerName: 'María de los Ángeles Hernández Domínguez de la Concepción',
+    });
+
+    expect(pages(pdf)).toBe(1);
+    if (process.env['RECEIPT_SAMPLE']) {
+      const { writeFileSync } = await import('node:fs');
+      writeFileSync(process.env['RECEIPT_SAMPLE'], pdf);
+    }
+  }, 20_000);
+
   it('continues on more pages when the month has many rows', async () => {
     const pdf = await renderer.render([await september(60)]);
 

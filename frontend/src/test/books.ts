@@ -19,6 +19,7 @@ export const paymentRow: Movement = {
   unit: 401,
   description: null,
   week: null,
+  paymentMethod: null,
   coverage: [
     { month: '2026-09', type: 'MAINTENANCE_FEE', amount: 70000, settles: true },
     { month: '2026-10', type: 'MAINTENANCE_FEE', amount: 70000, settles: true },
@@ -35,6 +36,7 @@ export const cleaningRow: Movement = {
   unit: null,
   description: null,
   week: null,
+  paymentMethod: null,
   coverage: [],
   receiptNumber: null,
   attachments: [],
@@ -48,6 +50,7 @@ export const garbageRow: Movement = {
   unit: null,
   description: null,
   week: '2026-09-28',
+  paymentMethod: null,
   coverage: [],
   receiptNumber: null,
   attachments: [],

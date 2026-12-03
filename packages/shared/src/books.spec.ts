@@ -12,7 +12,7 @@ const row = {
 
 describe('book contracts', () => {
   it('accepts a payment with its depto and trims descriptions', () => {
-    expect(movementRequestSchema.parse(row)).toEqual(row);
+    expect(movementRequestSchema.parse(row)).toEqual({ ...row, paymentMethod: null });
     expect(
       movementRequestSchema.parse({
         ...row,
@@ -34,6 +34,21 @@ describe('book contracts', () => {
     ]);
     expect(issues({ amount: 0 })).toEqual(['amount']);
     expect(issues({ amount: 10.5 })).toEqual(['amount']);
+  });
+
+  it('says how a depto paid, only on a payment, and «sin indicar» when left out', () => {
+    const parse = (body: object) => movementRequestSchema.safeParse({ ...row, ...body });
+    expect(parse({ paymentMethod: 'TRANSFER' }).data?.paymentMethod).toBe('TRANSFER');
+    expect(parse({ paymentMethod: null }).data?.paymentMethod).toBeNull();
+    expect(parse({ paymentMethod: 'CHEQUE' }).success).toBe(false);
+    expect(
+      parse({
+        category: 'OTHER_INCOME',
+        unit: null,
+        description: 'Renta',
+        paymentMethod: 'CASH',
+      }).error?.issues.map((issue) => issue.path[0]),
+    ).toEqual(['paymentMethod']);
   });
 
   it('names the week of a garbage row by its Monday, and only there', () => {
