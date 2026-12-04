@@ -20,6 +20,7 @@ const MESSAGES: Record<string, string> = {
   USER_ALREADY_DISABLED: 'Ese usuario ya estaba desactivado.',
   USER_NOT_DISABLED: 'Ese usuario no estaba desactivado.',
   USER_NOT_FOUND: 'Ese usuario ya no existe.',
+  SESSION_NOT_FOUND: 'Esa sesión ya estaba cerrada.',
   CANNOT_RESET_OWN_PASSWORD: 'Cambia tu propia contraseña desde tu cuenta.',
   SESSION_INVALID: 'Tu sesión terminó. Vuelve a iniciar sesión.',
   REFRESH_TOKEN_REUSED: 'Tu sesión se cerró por seguridad. Vuelve a iniciar sesión.',

@@ -37,7 +37,7 @@ export class SignIn {
    * the response never reveals which usernames exist. A deactivated or expired user with the
    * right password is told so.
    */
-  async execute({ username, password }: SignInCommand): Promise<IssuedSession> {
+  async execute({ username, password }: SignInCommand, userAgent?: string): Promise<IssuedSession> {
     const user = await this.users.findByUsername(username);
     const hash =
       user?.passwordHash ?? (await (this.dummyHash ??= this.hasher.hash('no-such-user')));
@@ -52,6 +52,6 @@ export class SignIn {
     if (user.hasExpiredOn(this.clock.today())) {
       throw new UnauthenticatedError('ACCESS_EXPIRED', `${user.username}'s access has ended`);
     }
-    return this.unitOfWork.run(() => this.sessions.start(user));
+    return this.unitOfWork.run(() => this.sessions.start(user, userAgent));
   }
 }

@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Header, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import {
   type ChangePasswordRequest,
@@ -65,9 +76,10 @@ export class AuthController {
   @UseGuards(LoginThrottlerGuard)
   async login(
     @Body(new ZodValidationPipe(loginRequestSchema)) body: LoginRequest,
+    @Headers('user-agent') userAgent: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SessionResponse> {
-    return respond(response, await this.signIn.execute(body));
+    return respond(response, await this.signIn.execute(body, userAgent));
   }
 
   /** Called by the SPA on load and whenever the access token expires. */
@@ -116,9 +128,10 @@ export class AuthController {
   async password(
     @CurrentActor() actor: Actor,
     @Body(new ZodValidationPipe(changePasswordRequestSchema)) body: ChangePasswordRequest,
+    @Headers('user-agent') userAgent: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SessionResponse> {
-    return respond(response, await this.changePassword.execute(actor, body));
+    return respond(response, await this.changePassword.execute(actor, body, userAgent));
   }
 
   /** Whether the login offers «¿Olvidaste tu contraseña?»: only with a provider to send it. */

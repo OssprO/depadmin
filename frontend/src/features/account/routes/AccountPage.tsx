@@ -9,6 +9,7 @@ import { useCurrentUser, useSessionStore } from '@/lib/use-session';
 import { ROLES, userLabel } from '@/lib/user-label';
 import { EmailCard } from '../components/EmailCard';
 import { EmailTopicsCard } from '../components/EmailTopicsCard';
+import { SessionsCard } from '../components/SessionsCard';
 
 export function AccountPage() {
   const user = useCurrentUser();
@@ -42,6 +43,7 @@ export function AccountPage() {
       </Card>
       <EmailCard />
       <EmailTopicsCard />
+      <SessionsCard />
       <Link to="/account/password" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
         <KeyIcon />
         Cambiar contraseña

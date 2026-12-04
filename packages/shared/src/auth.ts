@@ -112,3 +112,29 @@ export const createReaderResponseSchema = z.object({
   temporaryPassword: z.string().min(1),
 });
 export type CreateReaderResponse = z.infer<typeof createReaderResponseSchema>;
+
+/**
+ * One of the signed-in user's open sessions (phase 33): the browser and the system it
+ * started on (null when unknown), when it started (null if before phase 33 recorded it) and
+ * its last activity, with the caller's own marked. Never an IP address.
+ */
+export const accountSessionSchema = z.object({
+  id: z.uuid(),
+  browser: z.string().nullable(),
+  system: z.string().nullable(),
+  startedAt: z.iso.datetime().nullable(),
+  lastActiveAt: z.iso.datetime(),
+  current: z.boolean(),
+});
+export type AccountSession = z.infer<typeof accountSessionSchema>;
+
+/** `GET /api/account/sessions`: the most recently active first. */
+export const accountSessionsSchema = z.array(accountSessionSchema);
+
+/** `DELETE /api/account/sessions/:id`. */
+export const accountSessionParamsSchema = z.object({ id: z.uuid() });
+export type AccountSessionParams = z.infer<typeof accountSessionParamsSchema>;
+
+/** `POST /api/account/sessions/close-others`: how many it closed. */
+export const closedSessionsSchema = z.object({ closed: z.number().int().nonnegative() });
+export type ClosedSessions = z.infer<typeof closedSessionsSchema>;

@@ -19,6 +19,8 @@ import {
   type SecretGenerator,
   User,
   type UserRepository,
+  type UserSession,
+  type UserSessionRepository,
   UserToken,
   type UserTokenPurpose,
   type UserTokenRepository,
@@ -106,6 +108,18 @@ export class InMemoryRefreshTokenRepository implements RefreshTokenRepository {
     return Promise.resolve(expired.length);
   }
 
+  openHeadsOf(userId: string, now: Instant): Promise<RefreshToken[]> {
+    return Promise.resolve(
+      [...this.rows.values()].filter((t) => t.userId === userId && t.stateAt(now) === 'ACTIVE'),
+    );
+  }
+
+  isSessionOpen(sessionId: string, now: Instant): Promise<boolean> {
+    return Promise.resolve(
+      [...this.rows.values()].some((t) => t.sessionId === sessionId && t.stateAt(now) === 'ACTIVE'),
+    );
+  }
+
   activeSessionsOf(userId: string, now: Instant): string[] {
     return [...this.rows.values()]
       .filter((t) => t.userId === userId && t.stateAt(now) === 'ACTIVE')
@@ -119,6 +133,31 @@ export class InMemoryRefreshTokenRepository implements RefreshTokenRepository {
       }
     }
     return Promise.resolve();
+  }
+}
+
+/** Sessions beside their tokens, like the two tables. */
+export class InMemoryUserSessionRepository implements UserSessionRepository {
+  readonly rows = new Map<string, UserSession>();
+
+  constructor(private readonly tokens: InMemoryRefreshTokenRepository) {}
+
+  add(session: UserSession): Promise<void> {
+    this.rows.set(session.id, session);
+    return Promise.resolve();
+  }
+
+  findByIds(ids: readonly string[]): Promise<UserSession[]> {
+    return Promise.resolve([...this.rows.values()].filter((s) => ids.includes(s.id)));
+  }
+
+  deleteWithoutTokens(): Promise<number> {
+    const tokens = [...this.tokens.rows.values()];
+    const orphans = [...this.rows.keys()].filter(
+      (id) => !tokens.some((token) => token.sessionId === id),
+    );
+    for (const id of orphans) this.rows.delete(id);
+    return Promise.resolve(orphans.length);
   }
 }
 
@@ -159,10 +198,19 @@ export class FakeSecrets implements SecretGenerator {
   }
 }
 
+/** Tokens that read back as what was issued: `access:<sessionId>:<userId>`. */
 export const fakeAccessTokens: AccessTokenService = {
-  issue: (actor: Actor): Promise<AccessToken> =>
-    Promise.resolve({ token: `access-for-${actor.userId}`, expiresInSeconds: 900 }),
-  verify: () => Promise.resolve(null),
+  issue: (actor: Actor, sessionId: string): Promise<AccessToken> =>
+    Promise.resolve({
+      token: `access:${sessionId}:${actor.userId}`,
+      expiresInSeconds: 900,
+    }),
+  verify: (token: string) => {
+    const [, sessionId, userId] = token.split(':');
+    return Promise.resolve(
+      sessionId && userId ? { actor: { role: 'SUPERADMIN', userId }, sessionId } : null,
+    );
+  },
 };
 
 export const immediateUnitOfWork: UnitOfWork = {
@@ -177,7 +225,15 @@ export function identityFixture() {
   const secrets = new FakeSecrets();
   const clock = new FixedClock();
   const terms = new FakeTermsGate();
-  const sessions = new SessionIssuer(fakeAccessTokens, secrets, refreshTokens, clock, terms);
+  const userSessions = new InMemoryUserSessionRepository(refreshTokens);
+  const sessions = new SessionIssuer(
+    fakeAccessTokens,
+    secrets,
+    refreshTokens,
+    clock,
+    terms,
+    userSessions,
+  );
   const unitOfWork = new FakeUnitOfWork();
   const audit = new RecordingAuditTrail(unitOfWork);
   const links = new InMemoryUserTokenRepository();
@@ -185,6 +241,7 @@ export function identityFixture() {
   return {
     users,
     refreshTokens,
+    userSessions,
     secrets,
     clock,
     terms,

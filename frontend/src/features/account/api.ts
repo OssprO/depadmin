@@ -1,11 +1,13 @@
 import {
   accountEmailSchema,
+  accountSessionsSchema,
+  closedSessionsSchema,
   type ChangeEmailRequest,
   type EmailTopic,
   unsubscribeResponseSchema,
 } from '@depadmin/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getJson, sendJson } from '@/lib/http';
+import { apiFetch, getJson, sendJson } from '@/lib/http';
 
 /**
  * The signed-in user's email: the confirmed one and the one waiting (ADR-0033), and the
@@ -66,3 +68,30 @@ export function useUnsubscribe() {
       ),
   });
 }
+
+/** The signed-in user's open sessions (phase 33), the latest active first. */
+export const sessionsQueryOptions = queryOptions({
+  queryKey: ['account', 'sessions'],
+  queryFn: () => getJson('/account/sessions', accountSessionsSchema),
+});
+
+/** Closing a session changes the list and writes to the audit log. */
+function useSessionsMutation<Variables>(send: (variables: Variables) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: sessionsQueryOptions.queryKey }),
+        queryClient.invalidateQueries({ queryKey: ['audit-log'] }),
+      ]),
+  });
+}
+
+export const useCloseSession = () =>
+  useSessionsMutation((id: string) => apiFetch(`/account/sessions/${id}`, { method: 'DELETE' }));
+
+export const useCloseOtherSessions = () =>
+  useSessionsMutation(() =>
+    sendJson('POST', '/account/sessions/close-others', {}, closedSessionsSchema),
+  );

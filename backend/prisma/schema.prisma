@@ -115,6 +115,7 @@ model User {
 
   unit                 Unit?                  @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
   refreshTokens        RefreshToken[]
+  sessions             UserSession[]
   tokens               UserToken[]
   notices              Notice[]
   noticeReads          NoticeRead[]
@@ -184,6 +185,23 @@ model RefreshToken {
   @@index([sessionId])
   @@index([userId])
   @@map("refresh_token")
+}
+
+/// A sign-in's start and device (phase 33). Its refresh tokens share its id as their
+/// `session_id`, with no foreign key (an older release rolled back to does not write it);
+/// whether it is open, and its last activity, come from them. Never the IP address nor the
+/// raw user agent: only the browser and the system.
+model UserSession {
+  id        String   @id @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  startedAt DateTime @map("started_at") @db.Timestamptz
+  browser   String?
+  system    String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_session")
 }
 
 model UnitInactivePeriod {

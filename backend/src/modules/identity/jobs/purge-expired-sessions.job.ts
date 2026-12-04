@@ -21,9 +21,9 @@ export class PurgeExpiredSessionsJob {
       this.logger,
       'Could not purge expired sessions',
       async () => {
-        const { refreshTokens, links } = await this.purge.execute();
-        return refreshTokens + links > 0
-          ? `Deleted ${refreshTokens} expired refresh tokens and ${links} expired email links`
+        const { refreshTokens, links, sessions } = await this.purge.execute();
+        return refreshTokens + links + sessions > 0
+          ? `Deleted ${refreshTokens} expired refresh tokens, ${sessions} ended sessions and ${links} expired email links`
           : null;
       },
     );
