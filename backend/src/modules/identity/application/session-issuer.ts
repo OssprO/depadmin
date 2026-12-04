@@ -17,6 +17,9 @@ import {
   SECRET_GENERATOR,
   type SecretGenerator,
   type User,
+  describeDevice,
+  USER_SESSION_REPOSITORY,
+  type UserSessionRepository,
 } from '../domain/index.js';
 
 /** What a client gets when a session starts or continues. */
@@ -38,16 +41,29 @@ export class SessionIssuer {
     @Inject(REFRESH_TOKEN_REPOSITORY) private readonly refreshTokens: RefreshTokenRepository,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(TERMS_GATE) private readonly terms: TermsGate,
+    @Inject(USER_SESSION_REPOSITORY) private readonly userSessions: UserSessionRepository,
   ) {}
 
-  /** A new session (a new device, or the same one after a password change). */
-  async start(user: User): Promise<IssuedSession> {
+  /**
+   * A new session (a new device, or the same one after a password change), with when it
+   * started and the browser and system its user agent names (phase 33). Run it inside the
+   * caller's unit of work.
+   */
+  async start(user: User, userAgent?: string): Promise<IssuedSession> {
     const { token, tokenHash } = this.secrets.refreshToken();
+    const now = this.clock.now();
+    const sessionId = randomUUID();
     const refreshToken = RefreshToken.issue(
       { id: randomUUID(), tokenHash },
-      { id: randomUUID(), userId: user.id },
-      this.clock.now(),
+      { id: sessionId, userId: user.id },
+      now,
     );
+    await this.userSessions.add({
+      id: sessionId,
+      userId: user.id,
+      startedAt: now,
+      device: describeDevice(userAgent),
+    });
     await this.refreshTokens.add(refreshToken);
     return this.issue(user, token, refreshToken);
   }
@@ -61,7 +77,7 @@ export class SessionIssuer {
   async issue(user: User, token: string, refreshToken: RefreshToken): Promise<IssuedSession> {
     return {
       user,
-      accessToken: await this.accessTokens.issue(user.actor),
+      accessToken: await this.accessTokens.issue(user.actor, refreshToken.sessionId),
       mustAcceptTerms: await this.terms.mustAccept(user.actor),
       refreshToken: { token, expiresAt: refreshToken.expiresAt },
     };

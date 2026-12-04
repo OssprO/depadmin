@@ -226,7 +226,7 @@ describe('legal API', () => {
     const owner = list.accounts[0]?.userId ?? '';
     const audit = await ctx.database.client.auditLog.findMany({
       where: { OR: [{ entityId: owner }, { entity: 'legal_document' }] },
-      orderBy: { occurredAt: 'asc' },
+      orderBy: { id: 'asc' },
     });
     expect(audit.map((entry) => [entry.action, entry.entityLabel])).toEqual(
       expect.arrayContaining([

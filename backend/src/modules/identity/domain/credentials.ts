@@ -36,10 +36,19 @@ export interface AccessToken {
  * Port: short-lived, self-contained access tokens (a signed JWT). Verifying one needs no
  * database round trip, which is why they last minutes and the refresh token weeks.
  */
+/** Who a valid access token was issued to, and in which session (phase 33). */
+export interface VerifiedAccess {
+  readonly actor: Actor;
+  readonly sessionId: string;
+}
+
 export interface AccessTokenService {
-  issue(actor: Actor): Promise<AccessToken>;
-  /** The actor the token was issued to, or null if it is malformed, forged or expired. */
-  verify(token: string): Promise<Actor | null>;
+  issue(actor: Actor, sessionId: string): Promise<AccessToken>;
+  /**
+   * The actor and the session the token was issued to, or null if it is malformed, forged,
+   * expired or from before tokens named their session.
+   */
+  verify(token: string): Promise<VerifiedAccess | null>;
 }
 
 export const ACCESS_TOKEN_SERVICE = Symbol('AccessTokenService');

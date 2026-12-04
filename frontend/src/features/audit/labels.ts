@@ -14,11 +14,13 @@ import type {
 } from '@depadmin/shared';
 import { PALETTES } from '@depadmin/shared';
 import {
+  formatDay,
   formatFullDate,
   formatLocalDate,
   formatMoney,
   formatMonth,
   formatMonthShort,
+  formatTime,
   formatWeek,
 } from '@/lib/format';
 import { ROLES } from '@/lib/user-label';
@@ -44,6 +46,7 @@ const ACTIONS: Record<string, string> = {
   USER_PASSWORD_RECOVERED: 'Contraseña recuperada por correo',
   USER_EMAIL_TOPICS_CHANGED: 'Correos que recibe',
   USER_UNSUBSCRIBED: 'Dejó de recibir avisos desde el correo',
+  SESSION_CLOSED: 'Sesión cerrada desde Mi cuenta',
   UNIT_DEACTIVATED: 'Depto marcado inactivo',
   UNIT_REACTIVATED: 'Depto reactivado',
   UNIT_OWNER_RENAMED: 'Propietario actualizado',
@@ -100,6 +103,7 @@ export const ENTITIES: Record<string, string> = {
   charge: 'Cargo',
   unit: 'Depto',
   user: 'Usuario',
+  session: 'Sesión en',
   reporting_start: 'Inicio',
   opening_balance: 'Saldo inicial del depto',
   rate_change: 'Tarifa',
@@ -130,6 +134,7 @@ const FIELDS: Record<string, Record<string, string>> = {
     shiftRemindersByEmail: 'Recordatorios del turno por correo',
     votesByEmail: 'Votaciones por correo',
   },
+  session: { browser: 'Navegador', system: 'Sistema', startedAt: 'Inició' },
   unit: { ownerName: 'Propietario', inactivePeriods: 'Inactivo' },
   opening_balance: { debts: 'Adeudos', credit: 'Adelanto' },
   shift_delegation: {
@@ -261,6 +266,7 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     role: (v) => ROLES[v as Role] ?? String(v),
     expiresOn: (v) => formatFullDate(String(v)),
   },
+  session: { startedAt: (v) => `${formatDay(String(v))}, ${formatTime(String(v))}` },
   unit: { inactivePeriods: (v) => formatMonths(String(v)) },
   shift_delegation: {
     months: (v) => formatMonths(String(v)),

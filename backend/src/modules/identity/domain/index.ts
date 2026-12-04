@@ -6,3 +6,5 @@ export * from './user-repository.js';
 export * from './user-token.js';
 export * from './user-token-repository.js';
 export * from './unsubscribe-links.js';
+export * from './user-session.js';
+export * from './user-session-repository.js';

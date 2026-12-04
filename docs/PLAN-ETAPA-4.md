@@ -38,7 +38,7 @@ El modo de trabajo no cambia: **una fase por PR**, con las decisiones registrada
 | 10    | 43   | Auditoría integral: seguridad, funcionamiento, buenas prácticas y producción    | 🔴 Alta   | L    | Todas las anteriores                          |
 | 11    | 44   | Manual de usuario y manual técnico, completos y con diseño editorial            | 🟠 Media  | L    | 43 (al final, sobre la app ya auditada)       |
 
-**Hechas:** 36 (aviso de basura desde el domingo), 37 (cuenta siempre a la vista), 39 (balance de varios meses), 40 (menú), 42 (términos), 31 (recibos), 32 (firma), 35 (delegación temporal) y 41 (Inicio), más las dos ideas que pasaron a la fase 29 de la Etapa 3 (ciclo de turnos y calendario de actividades).
+**Hechas:** 36 (aviso de basura desde el domingo), 37 (cuenta siempre a la vista), 39 (balance de varios meses), 40 (menú), 42 (términos), 31 (recibos), 32 (firma), 35 (delegación temporal), 41 (Inicio) y 33 (sesiones activas), más las dos ideas que pasaron a la fase 29 de la Etapa 3 (ciclo de turnos y calendario de actividades).
 
 - **El menú va primero** porque casi todas las fases que siguen agregan pantallas (términos, contactos, sesiones), y ya tendrán su grupo.
 - **Los términos y el aviso de privacidad van justo después:** los vecinos ya usan la app desde el 1 de diciembre de 2026, así que el compromiso con sus datos no debe esperar.
@@ -115,6 +115,13 @@ Además, el administrador en turno **confirma la emisión** con su sesión. Esa 
 ### Fase 33: Sesiones activas
 
 🟠 **Media · Peso M**
+
+**Hecha** ([ADR-0047](adr/0047-sesiones-activas.md)). Como se planeó, con lo que decidió el administrador el 4 de diciembre de 2026:
+
+- **Cerrar una sesión la deja fuera al instante:** el token de acceso lleva su sesión (`sid`) y cada petición revisa que siga abierta. Lo mismo vale ahora para salir, cambiar la contraseña o desactivar a alguien.
+- **A la bitácora van solo los cierres desde _Mi cuenta_** (`SESSION_CLOSED`), no «Cerrar sesión» de siempre.
+
+La tabla `user_session` guarda solo el inicio y el navegador y el sistema; si está abierta y su última actividad se deducen de sus tokens. Las sesiones abiertas antes de esta versión aparecen como «Dispositivo desconocido».
 
 Como en WhatsApp, cada usuario ve en _Mi cuenta_ los dispositivos donde tiene la sesión abierta y puede cerrar cualquiera de ellos.
 

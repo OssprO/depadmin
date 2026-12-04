@@ -18,7 +18,7 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
  */
 export const BeforeTerms = () => SetMetadata(BEFORE_TERMS, true);
 
-export type AuthenticatedRequest = Request & { actor?: Actor };
+export type AuthenticatedRequest = Request & { actor?: Actor; sessionId?: string };
 
 /** The signed-in user, as set by the access-token guard. */
 export const CurrentActor = createParamDecorator((_data: unknown, context: ExecutionContext) => {
@@ -26,3 +26,12 @@ export const CurrentActor = createParamDecorator((_data: unknown, context: Execu
   if (!actor) throw new Error('@CurrentActor() used on a route without authentication');
   return actor;
 });
+
+/** The session the signed-in user calls from (phase 33), as set by the access-token guard. */
+export const CurrentSessionId = createParamDecorator(
+  (_data: unknown, context: ExecutionContext) => {
+    const { sessionId } = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (!sessionId) throw new Error('@CurrentSessionId() used on a route without authentication');
+    return sessionId;
+  },
+);

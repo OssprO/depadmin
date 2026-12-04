@@ -57,6 +57,21 @@ export class PrismaRefreshTokenRepository implements RefreshTokenRepository {
     });
   }
 
+  async openHeadsOf(userId: string, now: Instant): Promise<RefreshToken[]> {
+    const rows = await this.database.db.refreshToken.findMany({
+      where: { userId, ...openAt(now) },
+    });
+    return rows.map(toDomain);
+  }
+
+  async isSessionOpen(sessionId: string, now: Instant): Promise<boolean> {
+    const open = await this.database.db.refreshToken.findFirst({
+      where: { sessionId, ...openAt(now) },
+      select: { id: true },
+    });
+    return open !== null;
+  }
+
   async deleteExpired(at: Instant): Promise<number> {
     const { count } = await this.database.db.refreshToken.deleteMany({
       where: { expiresAt: { lt: toDbInstant(at) } },
@@ -71,6 +86,13 @@ export class PrismaRefreshTokenRepository implements RefreshTokenRepository {
     });
   }
 }
+
+/** The head of a session's chain: neither rotated nor revoked, and not expired. */
+const openAt = (now: Instant) => ({
+  rotatedAt: null,
+  revokedAt: null,
+  expiresAt: { gt: toDbInstant(now) },
+});
 
 function toDomain(row: TokenRow): RefreshToken {
   return RefreshToken.restore({

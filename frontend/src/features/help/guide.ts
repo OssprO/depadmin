@@ -80,7 +80,7 @@ export const GUIDE: readonly GuideTopic[] = [
           {
             text: 'Toca «Mi cuenta», en la barra de abajo (en la tableta y la computadora, en el menú de la izquierda).',
             shot: 'my-account',
-            alt: 'La pantalla «Mi cuenta», con tu correo y los botones Cambiar contraseña y Cerrar sesión.',
+            alt: 'La pantalla «Mi cuenta», con tu correo, tus sesiones abiertas y los botones Cambiar contraseña y Cerrar sesión.',
           },
           {
             text: 'Toca «Cambiar contraseña». Escribe tu contraseña actual y la nueva dos veces, y toca «Guardar contraseña».',
@@ -92,6 +92,7 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
     tips: [
       'Al cambiarla se cierra tu sesión en tus otros dispositivos.',
+      'En «Mi cuenta» → «Sesiones abiertas» ves dónde entraste con tu cuenta: el navegador y el sistema de cada dispositivo, cuándo empezó y su última actividad. Si no reconoces uno, toca «Cerrar» y cambia tu contraseña. «Cerrar las demás sesiones» deja abierta solo la de este dispositivo; los otros vuelven a pedir tu contraseña de inmediato.',
       'Si tienes un correo confirmado, te llega un aviso cada vez que tu contraseña cambia.',
     ],
   },
