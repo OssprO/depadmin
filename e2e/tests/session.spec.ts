@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { devices, expect, type Page, test } from '@playwright/test';
 import { SUPERADMIN } from '../support/accounts.js';
 import { expectAccountBadgeAccessible } from '../support/accessibility.js';
 
@@ -98,4 +98,44 @@ test('gives an owner access with a temporary password they must replace', async 
   await expect(page).toHaveURL(/actor=superadmin/);
   await expect(changed).toHaveCount(0);
   await expect(reset).toBeVisible();
+});
+
+test('closes the session of another device from Mi cuenta, which is sent to the login at once', async ({
+  page,
+  browser,
+}, testInfo) => {
+  // Phase 33: two devices with the superadmin's account.
+  const { baseURL } = testInfo.project.use;
+  const other = await browser.newContext({
+    ...devices['Pixel 7'],
+    ...(baseURL && { baseURL }),
+    locale: 'es-MX',
+    timezoneId: 'America/Mexico_City',
+  });
+  const elsewhere = await other.newPage();
+  await elsewhere.goto('/login');
+  await signIn(elsewhere, SUPERADMIN.username, SUPERADMIN.password);
+  await expect(elsewhere.getByRole('heading', { name: 'Hola, admin' })).toBeVisible();
+
+  await page.goto('/account');
+  await signIn(page, SUPERADMIN.username, SUPERADMIN.password);
+  const sessions = page.getByRole('region', { name: 'Sesiones abiertas' });
+  await expect(sessions.getByText('Este dispositivo')).toBeVisible();
+  // Earlier specs left the superadmin signed in elsewhere too: the other device is the most
+  // recently active of the rest, listed right after this one.
+  const rows = sessions.getByRole('listitem');
+  await expect(rows.first()).toContainText('Este dispositivo');
+  const before = await rows.count();
+  expect(before).toBeGreaterThanOrEqual(2);
+  await rows.nth(1).getByRole('button', { name: 'Cerrar' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(rows).toHaveCount(before - 1);
+
+  // The other device's access token has not expired, but its session is over.
+  await elsewhere
+    .getByRole('navigation', { name: 'Principal' })
+    .getByRole('link', { name: 'Libro', exact: true })
+    .click();
+  await expect(elsewhere.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await other.close();
 });

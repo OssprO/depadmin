@@ -1,4 +1,9 @@
-import { accountStatementSchema, problemDetailsSchema } from '@depadmin/shared';
+import {
+  accountStatementSchema,
+  monthlyReportSchema,
+  problemDetailsSchema,
+  receiptVerificationSchema,
+} from '@depadmin/shared';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -21,7 +26,7 @@ beforeEach(async () => {
   await new PrismaRateSettingsRepository(ctx.database).save(
     RateSettings.startingOn(LocalDate.of(2026, 8, 1)),
   );
-  await givenAccounts(ctx.database, []);
+  await givenAccounts(ctx.database, [502]);
   admin = await tokenFor(api.app, 'admin');
   await http()
     .put('/api/reporting-start')
@@ -229,5 +234,121 @@ describe('how a payment was paid (phase 31)', () => {
         data: { paymentMethod: 'CASH' },
       }),
     ).rejects.toThrow(/payment_method_only_payments|check/i);
+  });
+});
+
+describe('issuing and verifying a receipt (phase 32)', () => {
+  /** 502 holds November: its administrator. Resolves to the response. */
+  const issue = async (id: string, as = '502'): Promise<request.Response> =>
+    http()
+      .post(`/api/movements/${id}/receipt/issue`)
+      .auth(await tokenFor(api.app, as), { type: 'bearer' });
+  const verify = (folio: number, code: string) =>
+    http().get('/api/receipts/verify').query({ folio, code });
+  const stateOf = async (id: string) =>
+    monthlyReportSchema
+      .parse(
+        (await http().get('/api/months/2026-11').auth(admin, { type: 'bearer' }).expect(200)).body,
+      )
+      .movements.find((row) => row.id === id)?.receiptIssue;
+
+  it('is the shift administrator’s, audited, and then verifies by its QR code', async () => {
+    const payment = await pay(401, 70000);
+    expect(await stateOf(payment.id)).toBe('NOT_ISSUED');
+
+    const refused = await issue(payment.id, 'admin');
+    expect(refused.status).toBe(403);
+    expect(problemDetailsSchema.parse(refused.body).code).toBe('SHIFT_ADMIN_ONLY');
+    expect((await issue(payment.id)).status).toBe(204);
+    const again = await issue(payment.id);
+    expect(again.status).toBe(409);
+    expect(problemDetailsSchema.parse(again.body).code).toBe('RECEIPT_ALREADY_ISSUED');
+
+    expect(await stateOf(payment.id)).toBe('ISSUED');
+    const stored = await ctx.database.client.receiptIssue.findFirstOrThrow({
+      where: { movementId: payment.id },
+    });
+    expect(stored).toMatchObject({ folio: payment.receiptNumber, issuedByUnit: 502 });
+    const entry = await ctx.database.client.auditLog.findFirstOrThrow({
+      where: { entityId: payment.id, action: 'RECEIPT_ISSUED' },
+    });
+    expect(entry.changes).toContainEqual({
+      field: 'fingerprint',
+      before: null,
+      after: stored.fingerprint,
+    });
+
+    const valid = await verify(payment.receiptNumber!, stored.fingerprint).expect(200);
+    expect(receiptVerificationSchema.parse(valid.body)).toEqual({
+      status: 'VALID',
+      folio: payment.receiptNumber,
+      date: '2026-11-10',
+      amount: 70000,
+      issuedAt: '2026-11-17T18:00:00.000Z',
+    });
+    // Nothing about the depto or who paid.
+    expect(JSON.stringify(valid.body)).not.toMatch(/401|502|unit/);
+  }, 20_000);
+
+  it('answers a folio that does not exist as an altered fingerprint', async () => {
+    const payment = await pay(401, 70000);
+    expect((await issue(payment.id)).status).toBe(204);
+    const { fingerprint } = await ctx.database.client.receiptIssue.findFirstOrThrow({
+      where: { movementId: payment.id },
+    });
+    const altered = (fingerprint.startsWith('A') ? 'B' : 'A') + fingerprint.slice(1);
+
+    const answers = await Promise.all([
+      verify(payment.receiptNumber!, altered),
+      verify(payment.receiptNumber! + 1000, fingerprint),
+    ]);
+
+    expect(answers.map((answer): unknown[] => [answer.status, answer.body])).toEqual([
+      [200, { status: 'NOT_VALID' }],
+      [200, { status: 'NOT_VALID' }],
+    ]);
+    expect((await verify(1, 'not-a-fingerprint')).status).toBe(400);
+  });
+
+  it('limits the verifications an IP makes', async () => {
+    const code = 'A'.repeat(43);
+    for (let i = 0; i < 10; i++) await verify(1, code).expect(200);
+
+    const limited = await verify(1, code);
+
+    expect(limited.status).toBe(429);
+    expect(problemDetailsSchema.parse(limited.body).code).toBe('TOO_MANY_REQUESTS');
+  });
+
+  it('keeps the issues as they were: the database refuses changing or deleting one', async () => {
+    const payment = await pay(401, 70000);
+    expect((await issue(payment.id)).status).toBe(204);
+    const { id } = await ctx.database.client.receiptIssue.findFirstOrThrow({
+      where: { movementId: payment.id },
+    });
+
+    await expect(
+      ctx.database.client.receiptIssue.update({
+        where: { id },
+        data: { fingerprint: 'x'.repeat(43) },
+      }),
+    ).rejects.toThrow(/append-only/);
+    await expect(ctx.database.client.receiptIssue.delete({ where: { id } })).rejects.toThrow(
+      /append-only/,
+    );
+    // Nor takes an issue under another payment's folio.
+    await expect(
+      ctx.database.client.receiptIssue.create({
+        data: {
+          id: randomUUID(),
+          movementId: payment.id,
+          folio: payment.receiptNumber! + 1,
+          fingerprint: 'y'.repeat(43),
+          issuedAt: new Date(),
+          issuedById: (await ctx.database.client.user.findFirstOrThrow()).id,
+          issuedByUnit: 502,
+        },
+      }),
+    ).rejects.toThrow(/receipt_issue_folio_matches|folio/);
   });
 });

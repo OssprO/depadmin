@@ -57,9 +57,9 @@ export const GUIDE: readonly GuideTopic[] = [
             alt: 'La pantalla «Elige tu contraseña», con la contraseña temporal y la nueva dos veces.',
           },
           {
-            text: 'Listo: llegas a «Inicio», con el dinero en caja, de quién es el turno y qué deptos deben.',
+            text: 'Listo: llegas a «Inicio». Lo primero depende de ti: si te toca administrar, lo que hay que hacer y lo que viene esta semana en el edificio; si no, «Tu depto» (lo que debes, tu próximo turno y cómo pagaste cada mes) y la cobranza del mes. Más abajo están la caja, con su saldo mes por mes y para cuántos meses alcanza, de quién es el turno, los gastos por tipo, los mayores gastos del año y las tarifas.',
             shot: 'home',
-            alt: 'La pantalla de inicio de un dueño.',
+            alt: 'La pantalla de inicio del depto que administra: esta semana en el edificio y el turno actual.',
           },
         ],
       },
@@ -80,7 +80,7 @@ export const GUIDE: readonly GuideTopic[] = [
           {
             text: 'Toca «Mi cuenta», en la barra de abajo (en la tableta y la computadora, en el menú de la izquierda).',
             shot: 'my-account',
-            alt: 'La pantalla «Mi cuenta», con tu correo y los botones Cambiar contraseña y Cerrar sesión.',
+            alt: 'La pantalla «Mi cuenta», con tu correo, tus sesiones abiertas y los botones Cambiar contraseña y Cerrar sesión.',
           },
           {
             text: 'Toca «Cambiar contraseña». Escribe tu contraseña actual y la nueva dos veces, y toca «Guardar contraseña».',
@@ -92,6 +92,7 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
     tips: [
       'Al cambiarla se cierra tu sesión en tus otros dispositivos.',
+      'En «Mi cuenta» → «Sesiones abiertas» ves dónde entraste con tu cuenta: el navegador y el sistema de cada dispositivo, cuándo empezó y su última actividad. Si no reconoces uno, toca «Cerrar» y cambia tu contraseña. «Cerrar las demás sesiones» deja abierta solo la de este dispositivo; los otros vuelven a pedir tu contraseña de inmediato.',
       'Si tienes un correo confirmado, te llega un aviso cada vez que tu contraseña cambia.',
     ],
   },
@@ -297,8 +298,9 @@ export const GUIDE: readonly GuideTopic[] = [
       },
     ],
     tips: [
-      'Si tu depto debe algo, en «Inicio» aparece «Tu depto», con lo del mes y lo de antes. El día 1 también te llega por correo, si lo tienes confirmado.',
+      'En «Inicio», «Tu depto» dice lo que debes, lo del mes y lo de antes, y marca cada mes del último año: a tiempo, tarde o pendiente. El día 1 también te llega por correo, si lo tienes confirmado.',
       'Abajo de tus cuotas están tus pagos, cada uno con su folio y su «Recibo» en PDF, y tu estado de cuenta en PDF, al día de hoy o al cierre de un mes. Los puedes ver antes con «Vista previa» y compartir por WhatsApp.',
+      'Un recibo dice «SIN EMITIR» hasta que la administración en turno lo emite; desde entonces lleva un código QR. Al escanearlo, una página pública dice si es auténtico, con su folio, fecha e importe, sin datos de nadie: así lo puede comprobar también quien rente tu depto.',
     ],
   },
   {
@@ -329,6 +331,31 @@ export const GUIDE: readonly GuideTopic[] = [
     tips: [
       'No escribas importes ni nombres en un aviso: el correo pasa por un servicio externo.',
       'Para no recibir los avisos por correo, apaga «Avisos del edificio» en «Mi cuenta», o toca «Dejar de recibir estos correos» al final del correo. Los sigues viendo en la app.',
+    ],
+  },
+  {
+    slug: 'contacts',
+    title: 'Llamar a un vecino o a un servicio',
+    summary: 'La agenda de los deptos y de los servicios del edificio',
+    intro:
+      'La agenda tiene los contactos que dio cada depto y los servicios del edificio: la limpieza, la basura, las cámaras, la pintura y los portones. Solo la ven los dueños.',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'Toca «Más» → «Agenda» y busca el depto o el servicio. Toca «Llamar» para marcarle, o «WhatsApp» para abrir su chat.',
+            shot: 'contacts',
+            alt: 'El depto 401 en la agenda, con su contacto, su teléfono y los botones «Llamar» y «WhatsApp».',
+          },
+          {
+            text: 'Si llevas la administración del mes, toca «Agregar contacto» en el depto, escribe el nombre y el teléfono, y toca «Guardar». Con «Editar» y «Quitar» la mantienes al día, y con «Agregar servicio» sumas un servicio.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      'Los teléfonos y correos de la agenda no salen de la app: no van en los PDF ni en los correos, y la bitácora solo dice que cambiaron.',
+      'Quien tiene una cuenta de solo lectura, como un inquilino, no ve la agenda.',
     ],
   },
   {
@@ -404,6 +431,9 @@ export const GUIDE: readonly GuideTopic[] = [
             alt: 'El formulario «Agregar movimiento» con un pago de depto.',
           },
           {
+            text: 'Luego emite su recibo: toca el pago, después «Emitir recibo» y «Sí, emitir». Así confirmas que lo recibiste, y el recibo lleva un código QR con el que cualquiera comprueba que es auténtico. Si después corriges el pago, emítelo de nuevo. Lo puedes hacer hasta 5 días después de que termine tu turno.',
+          },
+          {
             text: 'Al recolector se le paga el sábado. Ese mismo día, toca «Agregar» y elige «Basura»: la app propone la semana y la fecha. Si se te pasa, desde el domingo la semana aparece en «Basura por confirmar»: toca «Confirmar» y queda registrada el sábado. Si cambió el importe o la fecha, toca la semana para ajustarla antes.',
             shot: 'garbage',
             alt: 'La lista «Basura por confirmar», con una semana y su botón Confirmar.',
@@ -423,6 +453,9 @@ export const GUIDE: readonly GuideTopic[] = [
           },
           {
             text: 'Si te equivocas, toca el renglón para corregirlo, mientras el mes siga abierto.',
+          },
+          {
+            text: 'Si tienes una emergencia y debes dejar la administración unos días, en «Turnos» toca «Pedir que me cubran»: elige el depto, desde qué día y hasta cuándo, y toca «Enviar solicitud». Ese depto acepta en sus «Pendientes»; mientras te cubre administra igual que tú, sin multa, y tú sigues pudiendo escribir. Con «Avisar por WhatsApp» le avisas al momento, y con «Retomar la administración» vuelves cuando quieras.',
           },
         ],
       },

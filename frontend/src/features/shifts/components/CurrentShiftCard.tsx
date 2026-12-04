@@ -8,6 +8,7 @@ import { useCurrentUser } from '@/lib/use-session';
 import { currentShiftQueryOptions } from '../api';
 import { administratorsOf, describeDelegation } from '../labels';
 import { Blueprint } from './Blueprint';
+import { CoverSection } from './CoverSection';
 
 /** The dashboard's view of who administers the building this month. */
 export function CurrentShiftCard() {
@@ -49,6 +50,7 @@ export function CurrentShiftCard() {
       <CardContent className="flex flex-col gap-3">
         <Blueprint month={current} inactiveUnits={inactiveUnits} ownUnit={user.unit} />
         {current.delegation && <p>{describeDelegation(current.delegation)}.</p>}
+        <CoverSection answerElsewhere />
         {current.responsibleUnits.length === 0 && (
           <p className="text-destructive">
             Este mes no tiene responsable: lo asigna el depto saliente en su entrega, o el

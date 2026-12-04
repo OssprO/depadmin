@@ -3,7 +3,7 @@ import { fromDbInstant, toDbInstant } from '../../../platform/prisma/db-values.j
 import type { EmailOutbox as OutboxRow } from '../../../platform/prisma/generated/client.js';
 import { PrismaDatabase } from '../../../platform/prisma/prisma-database.js';
 import type { Instant } from '../../../shared-kernel/index.js';
-import { OutboxMessage, type OutboxRepository } from '../domain/index.js';
+import { type OutboxHealth, OutboxMessage, type OutboxRepository } from '../domain/index.js';
 
 /** A row as the raw claim query returns it: the columns' own names. */
 interface RawOutboxRow {
@@ -99,6 +99,28 @@ export class PrismaOutboxRepository implements OutboxRepository {
 
   countPending(): Promise<number> {
     return this.database.db.emailOutbox.count({ where: { status: 'PENDING' } });
+  }
+
+  async healthSince(since: Instant): Promise<OutboxHealth> {
+    const { emailOutbox } = this.database.db;
+    const gaveUp = (status: 'FAILED' | 'EXPIRED') =>
+      emailOutbox.count({ where: { status, finishedAt: { gte: toDbInstant(since) } } });
+    const [pending, oldest, failed, expired] = await Promise.all([
+      emailOutbox.count({ where: { status: 'PENDING' } }),
+      emailOutbox.findFirst({
+        where: { status: 'PENDING' },
+        orderBy: { createdAt: 'asc' },
+        select: { createdAt: true },
+      }),
+      gaveUp('FAILED'),
+      gaveUp('EXPIRED'),
+    ]);
+    return {
+      pending,
+      oldestPendingAt: oldest ? fromDbInstant(oldest.createdAt) : null,
+      failed,
+      expired,
+    };
   }
 
   async deleteFinishedBefore(at: Instant): Promise<number> {

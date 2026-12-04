@@ -54,7 +54,7 @@ export function toAccountStatement(
   };
 }
 
-function toMovement({ movement, coverage, attachments }: ReportRow): Movement {
+function toMovement({ movement, coverage, attachments, receiptIssue }: ReportRow): Movement {
   const { details } = movement;
   return {
     id: movement.id,
@@ -72,6 +72,7 @@ function toMovement({ movement, coverage, attachments }: ReportRow): Movement {
       settles: c.settles,
     })),
     receiptNumber: movement.receiptNumber,
+    receiptIssue,
     attachments: attachments.map((file) => ({
       id: file.id,
       name: file.name,
@@ -110,6 +111,7 @@ export function toMonthlyReport(view: MonthlyReportView): MonthlyReport {
     movements: view.rows.map(toMovement),
     canWrite: view.canWrite,
     canOpen: view.canOpen,
+    canIssueReceipts: view.canIssueReceipts,
     canClose: view.canClose,
     canReopen: view.canReopen,
     suggestions: suggestions && {

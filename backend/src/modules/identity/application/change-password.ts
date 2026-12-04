@@ -47,7 +47,11 @@ export class ChangePassword {
     private readonly sessions: SessionIssuer,
   ) {}
 
-  async execute(actor: Actor, command: ChangePasswordCommand): Promise<IssuedSession> {
+  async execute(
+    actor: Actor,
+    command: ChangePasswordCommand,
+    userAgent?: string,
+  ): Promise<IssuedSession> {
     const user = await findUser(this.users, actor.userId);
     const { currentPassword, newPassword } = command;
     if (!user.passwordHash || !(await this.hasher.verify(user.passwordHash, currentPassword))) {
@@ -64,7 +68,7 @@ export class ChangePassword {
       await this.audit.record(actor, tracked.change(UserAuditAction.PASSWORD_CHANGED));
       await this.refreshTokens.revokeAllOf(user.id, this.clock.now());
       await notifyPasswordChange(this.outbox, user, this.clock.now());
-      return this.sessions.start(user);
+      return this.sessions.start(user, userAgent);
     });
   }
 }

@@ -13,6 +13,7 @@ const payment = (coverage: Movement['coverage'], amount = 140000): Movement => (
   paymentMethod: null,
   coverage,
   receiptNumber: null,
+  receiptIssue: null,
   attachments: [],
 });
 

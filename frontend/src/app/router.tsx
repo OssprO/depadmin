@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { UNIT_NUMBERS, yearMonthSchema } from '@depadmin/shared';
+import { receiptVerificationQuerySchema, UNIT_NUMBERS, yearMonthSchema } from '@depadmin/shared';
 import {
   createRootRouteWithContext,
   createRoute,
@@ -118,6 +118,10 @@ const OpeningBalancesPage = lazyRouteComponent(
   () => import('@/features/admin/routes/OpeningBalancesPage'),
   'OpeningBalancesPage',
 );
+const ContactsPage = lazyRouteComponent(
+  () => import('@/features/contacts/routes/ContactsPage'),
+  'ContactsPage',
+);
 const ParametersPage = lazyRouteComponent(
   () => import('@/features/parameters/routes/ParametersPage'),
   'ParametersPage',
@@ -153,6 +157,10 @@ const UnitsPage = lazyRouteComponent(
 const UsersPage = lazyRouteComponent(
   () => import('@/features/admin/routes/UsersPage'),
   'UsersPage',
+);
+const VerifyReceiptPage = lazyRouteComponent(
+  () => import('@/features/receipts/routes/VerifyReceiptPage'),
+  'VerifyReceiptPage',
 );
 const LegalPage = lazyRouteComponent(
   () => import('@/features/legal/routes/LegalPage'),
@@ -276,6 +284,27 @@ const legalDocumentRoute = createRoute({
     const { slug } = legalDocumentRoute.useParams();
     const { version } = legalDocumentRoute.useSearch();
     return <LegalPage document={documentBySlug(slug)!} version={version} />;
+  },
+});
+
+/**
+ * Where a receipt's QR code leads (ADR-0044): public, for whoever holds the paper. The folio
+ * and the fingerprint travel in the path; the API checks them.
+ */
+const verifyReceiptRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verificar/$folio/$code',
+  params: {
+    parse: ({ folio, code }) => {
+      const parsed = receiptVerificationQuerySchema.safeParse({ folio, code });
+      if (!parsed.success) throw notFound();
+      return parsed.data;
+    },
+    stringify: ({ folio, code }) => ({ folio: String(folio), code }),
+  },
+  component: function VerifyReceiptRoute() {
+    const { folio, code } = verifyReceiptRoute.useParams();
+    return <VerifyReceiptPage folio={folio} code={code} />;
   },
 });
 
@@ -507,6 +536,16 @@ const parametersRoute = createRoute({
   component: ParametersPage,
 });
 
+/** The agenda (phase 34): the owners and the superadmin; a read-only user goes home. */
+const contactsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/contacts',
+  beforeLoad: ({ context }) => {
+    if (context.user.role === 'READER') throw redirect({ to: '/' });
+  },
+  component: ContactsPage,
+});
+
 /** Utilities for everyone, apart from the books. */
 const toolsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -613,6 +652,7 @@ const routeTree = rootRoute.addChildren([
   unsubscribeRoute,
   helpRoute.addChildren([helpIndexRoute, helpPrintRoute, helpTopicRoute]),
   legalRoute.addChildren([legalDocumentRoute]),
+  verifyReceiptRoute,
   appRoute.addChildren([
     homeRoute,
     bookIndexRoute,
@@ -632,6 +672,7 @@ const routeTree = rootRoute.addChildren([
     activityCalendarRoute,
     auditRoute,
     parametersRoute,
+    contactsRoute,
     toolsRoute,
     cashCounterRoute,
     accountRoute,

@@ -50,6 +50,21 @@ const envSchema = z.object({
   /** The most all the kept files may add up to, in MB, so the VPS's disk never fills. */
   FILES_MAX_TOTAL_MB: z.coerce.number().int().min(1).max(100_000).default(2048),
   /**
+   * The key the receipts are signed with (phase 32, ADR-0044): a PKCS#8 RSA private key in
+   * PEM, or that file in base64 on one line. A secret: only in the VPS's `.env`. Empty (the
+   * default) leaves the receipts unsigned. `docs/OPERACION.md` says how to make and renew it.
+   */
+  RECEIPT_SIGNING_KEY: z.string().trim().default(''),
+  /** The key's X.509 certificate, in PEM or base64 like the key. */
+  RECEIPT_SIGNING_CERT: z.string().trim().default(''),
+  /**
+   * The RFC 3161 timestamp authority that dates each signature. It receives only a hash.
+   * Empty signs without a timestamp.
+   */
+  RECEIPT_TSA_URL: z
+    .union([z.literal(''), z.url({ protocol: /^https?$/ })])
+    .default('http://timestamp.digicert.com'),
+  /**
    * The reverse proxies in front of the API, as Express' `trust proxy` list (addresses,
    * subnets or `loopback`, `linklocal`, `uniquelocal`), comma separated. The client's IP is
    * then the last address in X-Forwarded-For that none of them owns, which the login limit

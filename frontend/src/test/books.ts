@@ -25,6 +25,7 @@ export const paymentRow: Movement = {
     { month: '2026-10', type: 'MAINTENANCE_FEE', amount: 70000, settles: true },
   ],
   receiptNumber: 1,
+  receiptIssue: 'NOT_ISSUED',
   attachments: [],
 };
 
@@ -39,6 +40,7 @@ export const cleaningRow: Movement = {
   paymentMethod: null,
   coverage: [],
   receiptNumber: null,
+  receiptIssue: null,
   attachments: [],
 };
 
@@ -53,6 +55,7 @@ export const garbageRow: Movement = {
   paymentMethod: null,
   coverage: [],
   receiptNumber: null,
+  receiptIssue: null,
   attachments: [],
 };
 
@@ -79,6 +82,7 @@ export function octoberReport(overrides: Partial<MonthlyReport> = {}): MonthlyRe
     movements: [paymentRow, cleaningRow],
     canWrite: true,
     canOpen: false,
+    canIssueReceipts: false,
     canClose: false,
     canReopen: false,
     suggestions: { maintenanceFee: 70000, cleaningPerVisit: 27000, garbageWeekly: 15000 },

@@ -21,6 +21,8 @@ import {
   CashbookAccess,
   ImportMovements,
   ReadCashbook,
+  RemoveMovement,
+  ReviseMovement,
 } from '../../cashbook/application/index.js';
 import { ListAuditLog } from '../../audit/application/index.js';
 import {
@@ -34,20 +36,28 @@ import {
   LoadShiftCalendar,
   type ShiftSchedule,
 } from '../../shifts/application/index.js';
-import { InMemoryShiftDelegationRepository } from '../../shifts/application/testing.js';
+import {
+  InMemoryShiftDelegationRepository,
+  InMemoryTemporaryDelegationRepository,
+} from '../../shifts/application/testing.js';
 import { ListUnits } from '../../units/application/index.js';
 import { buildingWith } from '../../units/application/testing.js';
 import {
   MonthlyReport,
+  type ReceiptIssue,
+  type ReceiptIssueRepository,
   type ReportingStart,
   ReportLedger,
   type ReportRepository,
 } from '../domain/index.js';
+import { ConflictError } from '../../../shared-kernel/index.js';
 import { GetAccounts } from './accounts.js';
 import { GetActivityCalendar } from './activity-calendar.js';
 import { CloseMonth } from './close-month.js';
 import { GetMonthlyReport } from './get-monthly-report.js';
+import { IssueReceipt, VerifyReceipt } from './issue-receipt.js';
 import { GetMonthHistory } from './month-history.js';
+import type { PdfSigner } from './pdf-signer.js';
 import { MonthOpening, OpenCurrentMonth, OpenMonth } from './open-month.js';
 import { GetOpeningBalances, SetOpeningBalance } from './opening-balances.js';
 import { ReopenMonth } from './reopen-month.js';
@@ -94,6 +104,38 @@ export class InMemoryReportRepository implements ReportRepository {
       this.reports.set(String(report.month), MonthlyReport.restore(report.month, report.snapshot));
     }
     return Promise.resolve();
+  }
+}
+
+export class InMemoryReceiptIssueRepository implements ReceiptIssueRepository {
+  readonly issues: ReceiptIssue[] = [];
+
+  ofMovements(movementIds: readonly string[]): Promise<ReceiptIssue[]> {
+    return Promise.resolve(this.issues.filter((i) => movementIds.includes(i.movementId)));
+  }
+
+  ofFolio(folio: number): Promise<ReceiptIssue[]> {
+    return Promise.resolve(this.issues.filter((i) => i.folio === folio));
+  }
+
+  add(issue: ReceiptIssue): Promise<void> {
+    const same = (i: ReceiptIssue) =>
+      i.movementId === issue.movementId && i.fingerprint === issue.fingerprint;
+    if (this.issues.some(same)) {
+      return Promise.reject(new ConflictError('RECEIPT_ALREADY_ISSUED', 'Already issued'));
+    }
+    this.issues.push(issue);
+    return Promise.resolve();
+  }
+}
+
+/** Marks what it signs, so a spec sees the receipt went through it. */
+export class RecordingPdfSigner implements PdfSigner {
+  readonly reasons: string[] = [];
+
+  sign(pdf: Uint8Array, reason: string): Promise<Uint8Array> {
+    this.reasons.push(reason);
+    return Promise.resolve(new Uint8Array([...pdf, ...new TextEncoder().encode(' signed')]));
   }
 }
 
@@ -152,7 +194,8 @@ export function booksFixture(
   const rateSettings = initialRateSettings();
   const rates = new GetRates(rateSettings);
   const delegations = new InMemoryShiftDelegationRepository();
-  const calendars = new LoadShiftCalendar(delegations, units);
+  const temporaryDelegations = new InMemoryTemporaryDelegationRepository();
+  const calendars = new LoadShiftCalendar(delegations, units, temporaryDelegations);
   const files = new FakeFileStore(unitOfWork);
   const attachments = new InMemoryAttachmentRepository(movements);
   const cashbook = new ReadCashbook(movements, ledger, attachments, files);
@@ -165,6 +208,8 @@ export function booksFixture(
     new ChargeMaintenanceFees(charges, unitOfWork, audit, rates, units),
   );
   const renderer = new RecordingReportRenderer();
+  const receiptIssues = new InMemoryReceiptIssueRepository();
+  const signer = new RecordingPdfSigner();
   const paper = new FakePaperRecord();
   const access = new CashbookAccess(movements, ledger, clock, calendars);
   const pdf = new RenderMonthlyReport(
@@ -183,6 +228,9 @@ export function booksFixture(
     audit,
     reports,
     ledger,
+    cashbook,
+    calendars,
+    rates,
     unitRepository,
     rateSettings,
     access,
@@ -192,8 +240,13 @@ export function booksFixture(
     paper,
     movements,
     delegations,
+    temporaryDelegations,
     files,
     attachments,
+    receiptIssues,
+    signer,
+    issueReceipt: new IssueReceipt(receiptIssues, unitOfWork, audit, clock, cashbook, calendars),
+    verifyReceipt: new VerifyReceipt(receiptIssues, cashbook),
     setStart: new SetReportingStart(reports, unitOfWork, audit, openingBalances),
     startWithHistory: new StartBooksWithHistory(reports, unitOfWork, clock),
     earlierRates: new RecordEarlierRates(rateSettings, unitOfWork),
@@ -218,7 +271,9 @@ export function booksFixture(
       renderer,
     ),
     add: new AddMovement(movements, unitOfWork, audit, access),
-    view: new GetMonthlyReport(reports, clock, cashbook, accounts, calendars, rates),
+    revise: new ReviseMovement(movements, unitOfWork, audit, access),
+    remove: new RemoveMovement(movements, unitOfWork, audit, access),
+    view: new GetMonthlyReport(reports, clock, cashbook, accounts, calendars, rates, receiptIssues),
     accountDocuments: new RenderAccountDocuments(
       reports,
       renderer,
@@ -227,6 +282,8 @@ export function booksFixture(
       accounts,
       new ListAuditLog(recordedLog(audit)),
       units,
+      receiptIssues,
+      signer,
     ),
   };
 }

@@ -119,6 +119,48 @@ describe('concurrent requests', () => {
     expect(codeOf(responses, 409)).toBe('DELEGATIONS_OVERLAP');
   });
 
+  it('keeps one temporary delegation per period when two requests race', async () => {
+    const owner502 = await tokenFor(api.app, '502');
+    const ask = () =>
+      http()
+        .post('/api/shifts/temporary-delegations')
+        .auth(owner502, { type: 'bearer' })
+        .send({ delegateUnit: 501, startsOn: '2026-10-03', endsOn: '2026-10-06' });
+
+    const responses = await Promise.all([ask(), ask()]);
+
+    expect(statuses(responses)).toEqual([204, 409]);
+    expect(codeOf(responses, 409)).toBe('TEMPORARY_DELEGATION_EXISTS');
+    expect(await ctx.database.client.temporaryDelegation.count()).toBe(1);
+  });
+
+  it('lets only one of accepting and withdrawing a temporary delegation win', async () => {
+    const [owner501, owner502] = await Promise.all([
+      tokenFor(api.app, '501'),
+      tokenFor(api.app, '502'),
+    ]);
+    await http()
+      .post('/api/shifts/temporary-delegations')
+      .auth(owner502, { type: 'bearer' })
+      .send({ delegateUnit: 501, startsOn: '2026-10-03', endsOn: null })
+      .expect(204);
+    const { id } = await ctx.database.client.temporaryDelegation.findFirstOrThrow();
+
+    const responses = await Promise.all([
+      http()
+        .post(`/api/shifts/temporary-delegations/${id}/accept`)
+        .auth(owner501, { type: 'bearer' }),
+      http()
+        .post(`/api/shifts/temporary-delegations/${id}/withdraw`)
+        .auth(owner502, { type: 'bearer' }),
+    ]);
+
+    expect(statuses(responses)).toEqual([204, 409]);
+    expect(codeOf(responses, 409)).toBe('TEMPORARY_DELEGATION_ANSWERED');
+    const { status } = await ctx.database.client.temporaryDelegation.findFirstOrThrow();
+    expect(status).toBe(responses[0]?.status === 204 ? 'ACCEPTED' : 'WITHDRAWN');
+  });
+
   it('closes the month only after a row being written commits, and counts it', async () => {
     const unitOfWork = api.app.get<UnitOfWork>(UNIT_OF_WORK);
     const add = api.app.get(AddMovement);

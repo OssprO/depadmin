@@ -100,6 +100,11 @@ export class RefreshToken {
     return this.props.revokedAt;
   }
 
+  /** When it was issued: at sign-in, or at the refresh that made it (its session's last activity). */
+  get issuedAt(): Instant {
+    return this.props.expiresAt.plusDays(-REFRESH_TOKEN_LIFETIME_DAYS);
+  }
+
   /** Revocation wins over rotation, which wins over expiry. */
   stateAt(now: Instant): RefreshTokenState {
     if (this.props.revokedAt) return 'REVOKED';

@@ -92,6 +92,7 @@ describe('navigation and session', () => {
       'Bitácora',
       'Reglamento',
       'Parámetros',
+      'Agenda',
       'Herramientas',
       'Mi cuenta',
       'Ayuda',

@@ -80,9 +80,12 @@ model Unit {
   movements        CashMovement[]
   charges          Charge[]
   openingCredit    OpeningCredit?
-  delegationsGiven ShiftDelegation[]    @relation("original")
-  delegationsTaken ShiftDelegation[]    @relation("delegate")
+  delegationsGiven ShiftDelegation[]     @relation("original")
+  delegationsTaken ShiftDelegation[]     @relation("delegate")
+  coversAsked      TemporaryDelegation[] @relation("temporary_administrator")
+  coversGiven      TemporaryDelegation[] @relation("temporary_delegate")
   users            User[]
+  contacts         UnitContact[]
 
   @@map("unit")
 }
@@ -111,16 +114,19 @@ model User {
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
-  unit             Unit?                  @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
-  refreshTokens    RefreshToken[]
-  tokens           UserToken[]
-  notices          Notice[]
-  noticeReads      NoticeRead[]
-  documentVersions DocumentVersion[]
-  reforms          Reform[]
-  reformVotes      ReformVote[]
-  legalVersions    LegalDocumentVersion[]
-  legalAcceptances LegalAcceptance[]
+  unit                 Unit?                  @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
+  refreshTokens        RefreshToken[]
+  sessions             UserSession[]
+  tokens               UserToken[]
+  notices              Notice[]
+  noticeReads          NoticeRead[]
+  documentVersions     DocumentVersion[]
+  reforms              Reform[]
+  reformVotes          ReformVote[]
+  legalVersions        LegalDocumentVersion[]
+  legalAcceptances     LegalAcceptance[]
+  receiptIssues        ReceiptIssue[]
+  temporaryDelegations TemporaryDelegation[]
 
   @@map("app_user")
 }
@@ -182,6 +188,23 @@ model RefreshToken {
   @@map("refresh_token")
 }
 
+/// A sign-in's start and device (phase 33). Its refresh tokens share its id as their
+/// `session_id`, with no foreign key (an older release rolled back to does not write it);
+/// whether it is open, and its last activity, come from them. Never the IP address nor the
+/// raw user agent: only the browser and the system.
+model UserSession {
+  id        String   @id @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  startedAt DateTime @map("started_at") @db.Timestamptz
+  browser   String?
+  system    String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_session")
+}
+
 model UnitInactivePeriod {
   id         String    @id @db.Uuid
   unitNumber Int       @map("unit_number")
@@ -209,6 +232,59 @@ model ShiftDelegation {
 
   @@index([fromMonth])
   @@map("shift_delegation")
+}
+
+/// Where a temporary delegation stands, as stored (phase 35, ADR-0045). An expired request
+/// and a finished delegation are told by the date until something needs them stored.
+enum TemporaryDelegationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+  ENDED
+
+  @@map("temporary_delegation_status")
+}
+
+enum DelegationEnder {
+  DATE
+  ADMINISTRATOR
+  DELEGATE
+  SUPERADMIN
+
+  @@map("delegation_ender")
+}
+
+/// For an emergency, the shift administrator asks another depto's owner to administer some
+/// days, and the owner accepts (ADR-0045). It does not change whose shift it is. One open
+/// (pending or accepted) per shift period, by a partial unique index.
+model TemporaryDelegation {
+  id                String                    @id @db.Uuid
+  /// The first month of the shift period it belongs to.
+  periodStart       DateTime                  @map("period_start") @db.Date
+  administratorUnit Int                       @map("administrator_unit")
+  delegateUnit      Int                       @map("delegate_unit")
+  requestedBy       String                    @map("requested_by") @db.Uuid
+  requestedAt       DateTime                  @map("requested_at") @db.Timestamptz
+  startsOn          DateTime                  @map("starts_on") @db.Date
+  /// Null for «hasta que la retome».
+  endsOn            DateTime?                 @map("ends_on") @db.Date
+  /// The last day of the administrator's period: it never goes past it.
+  lastDay           DateTime                  @map("last_day") @db.Date
+  status            TemporaryDelegationStatus
+  respondedAt       DateTime?                 @map("responded_at") @db.Timestamptz
+  acceptedOn        DateTime?                 @map("accepted_on") @db.Date
+  endedAt           DateTime?                 @map("ended_at") @db.Timestamptz
+  endedBy           DelegationEnder?          @map("ended_by")
+
+  administrator Unit @relation("temporary_administrator", fields: [administratorUnit], references: [number])
+  delegate      Unit @relation("temporary_delegate", fields: [delegateUnit], references: [number])
+  requester     User @relation(fields: [requestedBy], references: [id], onDelete: Restrict)
+
+  @@index([periodStart])
+  @@index([status, startsOn])
+  @@map("temporary_delegation")
 }
 
 model RateChange {
@@ -257,10 +333,34 @@ model CashMovement {
 
   unit        Unit?                @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
   attachments MovementAttachment[]
+  issues      ReceiptIssue[]
 
   @@index([date])
   @@index([unitNumber, date])
   @@map("cash_movement")
+}
+
+/// A payment's receipt issued by the shift administrator (phase 32, ADR-0044): its folio and
+/// the fingerprint of what it said then. Append-only (a trigger rejects UPDATE and DELETE);
+/// a corrected payment is issued again, as a new row.
+model ReceiptIssue {
+  id           String   @id @db.Uuid
+  movementId   String   @map("movement_id") @db.Uuid
+  /// The payment's folio, copied: folios are never reused, and verification looks it up.
+  folio        Int
+  /// SHA-256 of what the receipt states, in base64url.
+  fingerprint  String   @db.Char(43)
+  issuedAt     DateTime @map("issued_at") @db.Timestamptz
+  issuedById   String   @map("issued_by") @db.Uuid
+  /// The depto that issued it: the shift administrator's, or its delegate's.
+  issuedByUnit Int      @map("issued_by_unit")
+
+  movement CashMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
+  issuedBy User         @relation(fields: [issuedById], references: [id], onDelete: Restrict)
+
+  @@unique([movementId, fingerprint])
+  @@index([folio])
+  @@map("receipt_issue")
 }
 
 /// How a depto paid (phase 31).
@@ -694,4 +794,61 @@ model LegalAcceptance {
   @@id([userId, document, version])
   @@index([document, version])
   @@map("legal_acceptance")
+}
+
+/// The last run of each scheduled job (phase 41), one row per job, for the superadmin's
+/// home. Written by `JobRunner` after every run, best effort.
+model JobRun {
+  name          String    @id
+  lastRunAt     DateTime  @map("last_run_at") @db.Timestamptz
+  failed        Boolean
+  /// What the run did, or why it failed; cut short.
+  note          String
+  lastSuccessAt DateTime? @map("last_success_at") @db.Timestamptz
+
+  @@map("job_run")
+}
+
+/// A backup that finished (phase 41). `infra/backup.sh` writes it with psql once restic has
+/// the copy: `nightly` also copied it to B2, `local` (from deploy.sh) only kept it on the VPS.
+model BackupRun {
+  id         BigInt   @id @default(autoincrement())
+  mode       String
+  finishedAt DateTime @default(now()) @map("finished_at") @db.Timestamptz
+  /// restic's short id of the database's snapshot.
+  snapshot   String?
+
+  @@index([finishedAt])
+  @@map("backup_run")
+}
+
+/// Phase 34: someone a depto gave for the agenda. Its phone and email never leave the app.
+model UnitContact {
+  id         String   @id @db.Uuid
+  unitNumber Int      @map("unit_number")
+  name       String
+  /// The 10 digits of a Mexican number.
+  phone      String
+  email      String?
+  /// Who they are to the depto: «Dueña», «Inquilino».
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  unit Unit @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
+
+  @@index([unitNumber])
+  @@map("unit_contact")
+}
+
+/// Phase 34: a service the building hires, in the agenda.
+model BuildingService {
+  id          String   @id @db.Uuid
+  name        String
+  contactName String?  @map("contact_name")
+  /// The 10 digits of a Mexican number.
+  phone       String?
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("building_service")
 }

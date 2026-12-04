@@ -12,7 +12,7 @@ import {
   ValidationError,
   type YearMonth,
 } from '../../../shared-kernel/index.js';
-import type { AccountStatement } from '../../billing/application/index.js';
+import type { AccountStatement, StatementLine } from '../../billing/application/index.js';
 import { type CashMovement, ReadCashbook, totalsOf } from '../../cashbook/application/index.js';
 import { REPORT_REPOSITORY, type ReportRepository, type ReportStatus } from '../domain/index.js';
 import { GetAccounts } from './accounts.js';
@@ -58,13 +58,23 @@ export interface FeeCollection {
   readonly owed: Money;
 }
 
-/** A depto's debt as each month ended: the months of fee it owed, and what it owed in all. */
+/**
+ * How a depto paid one month's fee: in full by the month's end (or ahead), in full after
+ * it, not in full yet, or it had no fee that month (inactive).
+ */
+export type FeeStatus = 'ON_TIME' | 'LATE' | 'OWED' | 'NONE';
+
+/**
+ * A depto's debt as each month ended: the months of fee it owed, and what it owed in all;
+ * and how it paid that month's fee, as of today.
+ */
 export interface UnitArrears {
   readonly unit: UnitNumber;
   readonly months: readonly {
     readonly month: YearMonth;
     readonly monthsOwed: number;
     readonly owed: Money;
+    readonly fee: FeeStatus;
   }[];
 }
 
@@ -171,7 +181,7 @@ export class GetYearlySummary {
       expense: Money.sum(months.map((month) => month.expense)),
       closingBalance: months.at(-1)!.closingBalance,
       byCategory: sumBy(months),
-      biggestExpenses: biggest(rows),
+      biggestExpenses: biggestExpenses(rows),
       cutover,
       fees: liveMonths.map(({ month }, index) => {
         const byEnd = feeLines(asOfMonthEnd[index] ?? [], month);
@@ -197,6 +207,7 @@ export class GetYearlySummary {
                 (line) => line.charge.type === 'MAINTENANCE_FEE' && line.outstanding.isPositive(),
               ).length ?? 0,
             owed: atEnd?.outstandingBalance ?? Money.ZERO,
+            fee: feeStatus(feeLines([statement], month)[0], atEnd && feeLines([atEnd], month)[0]),
           };
         }),
       })),
@@ -205,12 +216,25 @@ export class GetYearlySummary {
   }
 }
 
-/** The period's other expenses, the biggest first; the earlier first among equals. */
-function biggest(rows: readonly CashMovement[]): ExpenseLine[] {
+/** A month's fee line today and as the month ended, as a status. */
+function feeStatus(today?: StatementLine, atEnd?: StatementLine): FeeStatus {
+  if (!today) return 'NONE';
+  if (today.outstanding.isPositive()) return 'OWED';
+  return atEnd && !atEnd.outstanding.isPositive() ? 'ON_TIME' : 'LATE';
+}
+
+/**
+ * The rows' other expenses, the biggest first; the earlier first among equals. The summary
+ * lists ten; the home, three (phase 41).
+ */
+export function biggestExpenses(
+  rows: readonly CashMovement[],
+  count = BIGGEST_EXPENSES,
+): ExpenseLine[] {
   return rows
     .filter((row) => row.category === 'OTHER_EXPENSE')
     .sort((a, b) => b.amount.compareTo(a.amount) || a.date.compareTo(b.date))
-    .slice(0, BIGGEST_EXPENSES)
+    .slice(0, count)
     .map((row) => ({ date: row.date, description: row.details.description, amount: row.amount }));
 }
 

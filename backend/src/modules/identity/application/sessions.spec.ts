@@ -36,10 +36,21 @@ describe('sessions', () => {
 
   describe('SignIn', () => {
     it('starts a session with an access token and a refresh token', async () => {
-      const session = await signIn.execute({ username: '501', password: 'correct horse' });
+      const session = await signIn.execute(
+        { username: '501', password: 'correct horse' },
+        'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      );
 
       expect(session.user.username).toBe('501');
-      expect(session.accessToken.token).toBe('access-for-u-501');
+      const [sessionId] = fx.refreshTokens.activeSessionsOf('u-501', fx.clock.now());
+      expect(session.accessToken.token).toBe(`access:${sessionId}:u-501`);
+      // Phase 33: when it started and on what, never the user agent itself.
+      expect(fx.userSessions.rows.get(sessionId!)).toEqual({
+        id: sessionId,
+        userId: 'u-501',
+        startedAt: fx.clock.now(),
+        device: { browser: 'Chrome', system: 'Android' },
+      });
       expect(session.refreshToken.expiresAt).toEqual(
         fx.clock.now().plusDays(REFRESH_TOKEN_LIFETIME_DAYS),
       );
@@ -189,8 +200,8 @@ describe('sessions', () => {
   });
 
   describe('PurgeExpiredSessions', () => {
-    it('deletes only the refresh tokens and email links that have expired', async () => {
-      const purge = new PurgeExpiredSessions(fx.refreshTokens, fx.links, fx.clock);
+    it('deletes only the refresh tokens, email links and sessions that have expired', async () => {
+      const purge = new PurgeExpiredSessions(fx.refreshTokens, fx.links, fx.clock, fx.userSessions);
       await signIn.execute({ username: '501', password: 'correct horse' });
       await fx.links.add(
         UserToken.passwordRecovery({ id: 'l-1', tokenHash: 'sha:l-1' }, 'u-501', fx.clock.now()),
@@ -198,10 +209,11 @@ describe('sessions', () => {
       fx.clock.advanceDays(REFRESH_TOKEN_LIFETIME_DAYS - 1);
       await signIn.execute({ username: '501', password: 'correct horse' });
 
-      expect(await purge.execute()).toEqual({ refreshTokens: 0, links: 1 });
+      expect(await purge.execute()).toEqual({ refreshTokens: 0, links: 1, sessions: 0 });
       fx.clock.advanceDays(2);
-      expect(await purge.execute()).toEqual({ refreshTokens: 1, links: 0 });
+      expect(await purge.execute()).toEqual({ refreshTokens: 1, links: 0, sessions: 1 });
       expect(fx.refreshTokens.rows.size).toBe(1);
+      expect(fx.userSessions.rows.size).toBe(1);
     });
   });
 });

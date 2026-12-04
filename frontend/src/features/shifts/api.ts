@@ -4,6 +4,8 @@ import {
   currentShiftResponseSchema,
   shiftCalendarResponseSchema,
   shiftDelegationSchema,
+  type TemporaryDelegationRequest,
+  temporaryDelegationResponseSchema,
 } from '@depadmin/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, getJson, sendJson } from '@/lib/http';
@@ -48,6 +50,45 @@ export function useCancelDelegation() {
   return useMutation({
     mutationFn: (id: string) =>
       sendJson('POST', `/shifts/delegations/${id}/cancel`, undefined, shiftDelegationSchema),
+    onSuccess: refresh,
+  });
+}
+
+/** The current period's temporary delegation (phase 35, ADR-0045), for everyone. */
+export const temporaryDelegationQueryOptions = queryOptions({
+  queryKey: ['shifts', 'temporary-delegation'],
+  queryFn: () => getJson('/shifts/temporary-delegation', temporaryDelegationResponseSchema),
+});
+
+/** Who covers changes who may write the book and govern, so every screen asks again. */
+function useRefreshAfterCover() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all(
+      [['shifts'], ['months'], ['history'], ['audit-log'], ['reforms'], ['notices']].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
+      ),
+    );
+}
+
+export function useRequestCover() {
+  const refresh = useRefreshAfterCover();
+  return useMutation({
+    mutationFn: async (body: TemporaryDelegationRequest) => {
+      await apiFetch('/shifts/temporary-delegations', { method: 'POST', body });
+    },
+    onSuccess: refresh,
+  });
+}
+
+export type CoverStep = 'accept' | 'reject' | 'withdraw' | 'end';
+
+export function useCoverStep() {
+  const refresh = useRefreshAfterCover();
+  return useMutation({
+    mutationFn: async ({ id, step }: { id: string; step: CoverStep }) => {
+      await apiFetch(`/shifts/temporary-delegations/${id}/${step}`, { method: 'POST' });
+    },
     onSuccess: refresh,
   });
 }

@@ -1,8 +1,9 @@
-import type { AccountStatement, CurrentUser } from '@depadmin/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import type { CurrentUser, Dashboard } from '@depadmin/shared';
+import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectSession } from '@/lib/http';
 import { historyOf } from '@/test/books';
+import { dashboardOf } from '@/test/dashboard';
 import { fakeApi, owner501, sessionFor, superadmin } from '@/test/fake-api';
 import { renderApp } from '@/test/render-app';
 import { currentShift, shiftMonth } from '@/test/shifts';
@@ -16,21 +17,28 @@ const owner = (unit: number): CurrentUser => ({
   unit,
 });
 
-const fee = (month: string, paid = 0): AccountStatement['lines'][number] => ({
-  month,
-  type: 'MAINTENANCE_FEE',
-  amount: 70000,
-  paid,
-  outstanding: 70000 - paid,
-  status: paid === 0 ? 'UNPAID' : paid < 70000 ? 'PARTIAL' : 'PAID',
-});
+type MyUnit = Extract<NonNullable<Dashboard['myUnit']>, { ok: true }>['data'];
 
-const statementOf401 = (lines: AccountStatement['lines']): AccountStatement => ({
-  unit: 401,
-  outstanding: lines.reduce((total, line) => total + line.outstanding, 0),
-  credit: 0,
-  payments: [],
-  lines,
+/** 401's widget: it owes $1,900, of which December's $700; its shift is the current one. */
+const myUnit = (changes: Partial<MyUnit> = {}): Dashboard => ({
+  ...dashboardOf({ today: '2026-12-02', month: '2026-12' }),
+  myUnit: {
+    ok: true,
+    data: {
+      unit: 401,
+      outstanding: 190000,
+      thisMonth: 70000,
+      earlier: 120000,
+      nextShift: { start: '2026-12', end: '2027-01', current: true },
+      payments: [
+        { month: '2026-09', fee: 'ON_TIME' },
+        { month: '2026-10', fee: 'LATE' },
+        { month: '2026-11', fee: 'OWED' },
+        { month: '2026-12', fee: 'OWED' },
+      ],
+      ...changes,
+    },
+  },
 });
 
 describe('the reminders on the home', () => {
@@ -48,15 +56,7 @@ describe('the reminders on the home', () => {
     fakeApi({
       'POST /api/auth/refresh': sessionFor(owner(401)),
       'GET /api/months': () => Response.json(historyOf()),
-      'GET /api/accounts/401': () =>
-        Response.json(
-          statementOf401([
-            fee('2026-09', 70000),
-            fee('2026-10'),
-            fee('2026-11', 20000),
-            fee('2026-12'),
-          ]),
-        ),
+      'GET /api/dashboard': () => Response.json(myUnit()),
     });
     renderApp('/');
 
@@ -66,23 +66,39 @@ describe('the reminders on the home', () => {
     expect(link).toHaveTextContent('Depto 401: $1,900.00 por pagar');
     expect(link).toHaveTextContent('De diciembre 2026: $700.00');
     expect(link).toHaveTextContent('De antes: $1,200.00');
+    // Phase 41: its shift, and how it paid each month, in words.
+    expect(card).toHaveTextContent('Tu turno es el actual: diciembre 2026 y enero 2027.');
+    expect(
+      within(card)
+        .getAllByRole('listitem')
+        .map((month) => month.getAttribute('aria-label')),
+    ).toEqual([
+      'septiembre 2026: a tiempo',
+      'octubre 2026: tarde',
+      'noviembre 2026: pendiente',
+      'diciembre 2026: pendiente',
+    ]);
   });
 
-  it('shows nothing when the depto is paid up, and never asks for an account of none', async () => {
+  it('says when the depto owes nothing, and shows no depto to an account of none', async () => {
     fakeApi({
       'POST /api/auth/refresh': sessionFor(owner(401)),
-      'GET /api/accounts/401': () => Response.json(statementOf401([fee('2026-12', 70000)])),
+      'GET /api/dashboard': () =>
+        Response.json(myUnit({ outstanding: 0, thisMonth: 0, earlier: 0, payments: [] })),
     });
     const { unmount } = renderApp('/');
-    expect(await screen.findByRole('heading', { name: /^Hola/ })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Tu depto' })).toBeNull());
+    const card = await screen.findByRole('region', { name: 'Tu depto' });
+    expect(card).toHaveTextContent('Al corriente: no debe nada.');
     unmount();
     connectSession(null);
 
-    const api = fakeApi({ 'POST /api/auth/refresh': sessionFor(superadmin) });
+    fakeApi({
+      'POST /api/auth/refresh': sessionFor(superadmin),
+      'GET /api/dashboard': () => Response.json(dashboardOf({ audience: 'SUPERADMIN' })),
+    });
     renderApp('/');
-    expect(await screen.findByRole('heading', { name: /^Hola/ })).toBeInTheDocument();
-    expect(api.calls.some(({ route }) => route.startsWith('GET /api/accounts/'))).toBe(false);
+    expect(await screen.findByRole('region', { name: 'Cobranza' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Tu depto' })).toBeNull();
   });
 
   it('tells the depto that takes the next shift', async () => {

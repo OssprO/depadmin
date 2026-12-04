@@ -4,6 +4,8 @@ import { LocalDate } from './local-date.js';
 import type { UnitNumber } from './unit-number.js';
 import type { YearMonth } from './year-month.js';
 
+type OwnerActor = Extract<Actor, { readonly role: 'OWNER' }>;
+
 /** Calendar days after a shift ends during which the outgoing depto can still act on it. */
 export const WRITE_GRACE_DAYS = 5;
 
@@ -16,6 +18,20 @@ const MAX_STREAK_MONTHS = 120;
  */
 export interface ShiftResponsibility {
   isResponsible(unit: UnitNumber, month: YearMonth): boolean;
+  /**
+   * The depto whose administration `unit` covers on `date` by a temporary delegation
+   * (phase 35, ADR-0045), or null. Optional: a responsibility that never says it has none.
+   */
+  coveredBy?(unit: UnitNumber, date: LocalDate): UnitNumber | null;
+}
+
+/**
+ * Whether a check counts a temporary delegation: whoever covers may do what the shift
+ * administrator does those days, except delegating again and recording the next shift's
+ * handover, which may charge another depto a penalty (ADR-0045).
+ */
+export interface CoverOption {
+  readonly countCover?: boolean;
 }
 
 /**
@@ -93,14 +109,28 @@ export class WriteAccessPolicy {
     };
   }
 
-  decide(request: MonthAccessRequest): AccessDecision {
+  /**
+   * Whether the actor may act on the month today. An owner covering the shift administrator
+   * by a temporary delegation may act on whatever the administrator may that day (ADR-0045),
+   * unless `countCover` is false.
+   */
+  decide(request: MonthAccessRequest, { countCover = true }: CoverOption = {}): AccessDecision {
     const { actor, today } = request;
     if (actor.role === 'SUPERADMIN') return { allowed: true };
     if (actor.role === 'READER') return { allowed: false, reason: 'READ_ONLY' };
 
-    const window = this.windowFor(actor.unit, request.month, request.responsibility);
+    const own = this.decideFor(actor.unit, request);
+    if (own.allowed || !countCover) return own;
+    const covered = request.responsibility.coveredBy?.(actor.unit, today) ?? null;
+    if (covered && this.decideFor(covered, request).allowed) return { allowed: true };
+    return own;
+  }
+
+  /** Whether the owner of `unit` may act on the month today, by their own responsibility. */
+  private decideFor(unit: UnitNumber, request: MonthAccessRequest): AccessDecision {
+    const window = this.windowFor(unit, request.month, request.responsibility);
     if (!window) return { allowed: false, reason: 'NOT_RESPONSIBLE' };
-    if (today.isBefore(window.from) || today.isAfter(window.to)) {
+    if (request.today.isBefore(window.from) || request.today.isAfter(window.to)) {
       return { allowed: false, reason: 'OUTSIDE_WRITE_WINDOW' };
     }
     return { allowed: true };
@@ -122,7 +152,32 @@ export class WriteAccessPolicy {
    */
   assertCanHandOver(request: Omit<MonthAccessRequest, 'month'> & { firstMonth: YearMonth }): void {
     const { firstMonth, ...rest } = request;
-    this.assertAccess({ ...rest, month: firstMonth.previous() }, 'hand over after');
+    // Whoever covers by a temporary delegation does not decide it (ADR-0045).
+    this.assertAccess({ ...rest, month: firstMonth.previous() }, 'hand over after', {
+      countCover: false,
+    });
+  }
+
+  /**
+   * Issuing the receipt of a payment of the month (phase 32): its shift administrator or
+   * their delegate, within their window, as for writing it, but never the superadmin. The
+   * issue vouches that the month's administration received the money, so an auxiliary who
+   * did not administer it cannot give it.
+   */
+  mayIssueReceipt(request: MonthAccessRequest): boolean {
+    return request.actor.role === 'OWNER' && this.decide(request).allowed;
+  }
+
+  assertCanIssueReceipt(
+    request: MonthAccessRequest,
+  ): asserts request is MonthAccessRequest & { readonly actor: OwnerActor } {
+    if (request.actor.role === 'SUPERADMIN') {
+      throw new ForbiddenError(
+        'SHIFT_ADMIN_ONLY',
+        `The superadmin does not issue receipts of ${request.month}`,
+      );
+    }
+    this.assertAccess(request, 'issue the receipts of');
   }
 
   /**
@@ -131,15 +186,23 @@ export class WriteAccessPolicy {
    * (rates, and the proposals that go to a vote) are theirs; the superadmin is an auxiliary
    * and does not take them.
    */
-  governs({ actor, today, responsibility }: GovernRequest): boolean {
-    return actor.role === 'OWNER' && responsibility.isResponsible(actor.unit, today.yearMonth);
+  governs(
+    { actor, today, responsibility }: GovernRequest,
+    { countCover = true }: CoverOption = {},
+  ): boolean {
+    if (actor.role !== 'OWNER') return false;
+    if (responsibility.isResponsible(actor.unit, today.yearMonth)) return true;
+    if (!countCover) return false;
+    // Covering the administrator for the day governs too (ADR-0045).
+    const covered = responsibility.coveredBy?.(actor.unit, today) ?? null;
+    return covered !== null && responsibility.isResponsible(covered, today.yearMonth);
   }
 
-  assertGoverns(request: GovernRequest): void {
+  assertGoverns(request: GovernRequest, options: CoverOption = {}): void {
     if (request.actor.role === 'READER') {
       throw new ForbiddenError('READ_ONLY', `User ${request.actor.userId} can only read`);
     }
-    if (!this.governs(request)) {
+    if (!this.governs(request, options)) {
       throw new ForbiddenError(
         'SHIFT_ADMIN_ONLY',
         `User ${request.actor.userId} does not hold the shift of ${request.today.yearMonth}`,
@@ -157,8 +220,12 @@ export class WriteAccessPolicy {
     }
   }
 
-  private assertAccess(request: MonthAccessRequest, action: string): void {
-    const decision = this.decide(request);
+  private assertAccess(
+    request: MonthAccessRequest,
+    action: string,
+    options: CoverOption = {},
+  ): void {
+    const decision = this.decide(request, options);
     if (!decision.allowed) {
       throw new ForbiddenError(
         decision.reason,

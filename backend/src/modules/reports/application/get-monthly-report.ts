@@ -22,11 +22,20 @@ import {
 } from '../../cashbook/application/index.js';
 import { GetRates } from '../../settings/application/index.js';
 import { LoadShiftCalendar } from '../../shifts/application/index.js';
-import { REPORT_REPOSITORY, type ReportRepository } from '../domain/index.js';
+import {
+  issueStateOf,
+  RECEIPT_ISSUE_REPOSITORY,
+  type ReceiptIssue,
+  type ReceiptIssueRepository,
+  type ReceiptIssueState,
+  REPORT_REPOSITORY,
+  type ReportRepository,
+} from '../domain/index.js';
 import { GetAccounts } from './accounts.js';
 import { mayClose } from './close-month.js';
 import { liveTotalsOf } from './live-totals.js';
 import { openingBlocker } from './open-month.js';
+import { fingerprintOf } from './receipt-fingerprint.js';
 import { mayReopen } from './reopen-month.js';
 
 export interface ReportRow {
@@ -35,6 +44,8 @@ export interface ReportRow {
   readonly coverage: readonly PaymentCoverage[];
   /** Its files (ADR-0036), oldest first. */
   readonly attachments: readonly StoredFile[];
+  /** For a live depto payment, where its receipt stands (phase 32); null for any other row. */
+  readonly receiptIssue: ReceiptIssueState | null;
 }
 
 /** The month as its report will read: the turn admin's main screen. */
@@ -64,6 +75,8 @@ export interface MonthlyReportView {
   /** What the caller can do now. */
   readonly canWrite: boolean;
   readonly canOpen: boolean;
+  /** The caller administers the month within their window: never the superadmin. */
+  readonly canIssueReceipts: boolean;
   /** Over, open, the month before it closed, and the caller may close it. */
   readonly canClose: boolean;
   /** Closed, and the caller is the superadmin. */
@@ -97,6 +110,7 @@ export class GetMonthlyReport {
     private readonly accounts: GetAccounts,
     private readonly calendars: LoadShiftCalendar,
     private readonly rates: GetRates,
+    @Inject(RECEIPT_ISSUE_REPOSITORY) private readonly issues: ReceiptIssueRepository,
   ) {}
 
   async execute(actor: Actor, month: YearMonth): Promise<MonthlyReportView> {
@@ -133,6 +147,8 @@ export class GetMonthlyReport {
     const historical = ledger?.isHistory(month) ?? false;
     const assignment = calendar.assignmentFor(month);
 
+    const receipts = await this.receiptIssuesOf(cashbook.movements);
+
     const coverage = (movement: CashMovement) => {
       const unit = movement.details.unit;
       const statement = unit && accounts.find((account) => account.unit === unit);
@@ -157,6 +173,7 @@ export class GetMonthlyReport {
         movement,
         coverage: coverage(movement),
         attachments: attachments.get(movement.id) ?? ([] as StoredFile[]),
+        receiptIssue: receipts.get(movement.id) ?? null,
       })),
       canWrite: status === 'OPEN' && this.policy.decide(access).allowed,
       canOpen:
@@ -164,6 +181,7 @@ export class GetMonthlyReport {
         ledger !== null &&
         openingBlocker(ledger, month, today.yearMonth) === null &&
         this.policy.decide(access).allowed,
+      canIssueReceipts: this.policy.mayIssueReceipt(access),
       canClose: ledger !== null && mayClose(ledger, access),
       canReopen: mayReopen(actor, status),
       suggestions,
@@ -171,6 +189,16 @@ export class GetMonthlyReport {
       garbageWeeks: ledger ? weeksWithinBooks(garbageWeeks, ledger.start.month) : garbageWeeks,
       cleaningPayouts,
     };
+  }
+
+  /** Where each live depto payment's receipt stands, by the payment's id. */
+  private async receiptIssuesOf(
+    movements: readonly CashMovement[],
+  ): Promise<Map<string, ReceiptIssueState>> {
+    const payments = movements.filter((m) => !m.isRemoved && m.receiptNumber !== null);
+    const issues = await this.issues.ofMovements(payments.map((p) => p.id));
+    const of = (id: string): ReceiptIssue[] => issues.filter((i) => i.movementId === id);
+    return new Map(payments.map((p) => [p.id, issueStateOf(of(p.id), fingerprintOf(p))]));
   }
 
   private async suggestionsFor(month: YearMonth): Promise<MonthlyReportView['suggestions']> {

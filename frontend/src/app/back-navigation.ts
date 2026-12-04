@@ -19,6 +19,7 @@ export function parentOf(pathname: string, currentMonth: string): string | null 
       '/admin',
       '/tools',
       '/parameters',
+      '/contacts',
       '/rules',
       '/about',
     ].includes(path)

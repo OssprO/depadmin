@@ -38,7 +38,7 @@ El modo de trabajo no cambia: **una fase por PR**, con las decisiones registrada
 | 10    | 43   | Auditoría integral: seguridad, funcionamiento, buenas prácticas y producción    | 🔴 Alta   | L    | Todas las anteriores                          |
 | 11    | 44   | Manual de usuario y manual técnico, completos y con diseño editorial            | 🟠 Media  | L    | 43 (al final, sobre la app ya auditada)       |
 
-**Hechas:** 36 (aviso de basura desde el domingo), 37 (cuenta siempre a la vista), 39 (balance de varios meses) y las dos ideas que pasaron a la fase 29 de la Etapa 3 (ciclo de turnos y calendario de actividades).
+**Hechas:** 36 (aviso de basura desde el domingo), 37 (cuenta siempre a la vista), 39 (balance de varios meses), 40 (menú), 42 (términos), 31 (recibos), 32 (firma), 35 (delegación temporal), 41 (Inicio) y 33 (sesiones activas), más las dos ideas que pasaron a la fase 29 de la Etapa 3 (ciclo de turnos y calendario de actividades).
 
 - **El menú va primero** porque casi todas las fases que siguen agregan pantallas (términos, contactos, sesiones), y ya tendrán su grupo.
 - **Los términos y el aviso de privacidad van justo después:** los vecinos ya usan la app desde el 1 de diciembre de 2026, así que el compromiso con sus datos no debe esperar.
@@ -84,6 +84,14 @@ El recibo que genera la app (fase 23) tiene que **parecerse** al que el administ
 
 🔴 **Alta · Peso L**
 
+**Hecha** ([ADR-0044](adr/0044-firma-de-los-recibos.md)). La firma es PAdES B-T, con `@signpdf` y `pkijs` y el sello de tiempo gratuito de DigiCert. La huella cubre lo que el pago registra (folio, depto, fecha, importe, forma de pago y observaciones), no lo que cubrió ni el saldo, que dependen de otros pagos. Lo decidido con el administrador:
+
+- **Antes de emitirse,** el recibo se descarga marcado «SIN EMITIR», sin QR.
+- **Lo emite solo el administrador en turno del mes o su delegado, dentro de su ventana,** también con el mes cerrado. El superadmin no.
+- **La página pública** dice folio, fecha e importe, sin nombres ni depto.
+
+Un pago corregido después de emitirse se emite de nuevo, y su QR anterior dice que cambió. La llave y su renovación están en `docs/OPERACION.md` §8.
+
 Cada recibo se firma para que se pueda comprobar que es el original y que quien lo emitió fue el administrador en turno. Combina dos piezas:
 
 1. **Hash del contenido (SHA-256).** Se calcula sobre los datos del recibo. Si alguien cambia un solo dato, la huella deja de coincidir.
@@ -108,6 +116,13 @@ Además, el administrador en turno **confirma la emisión** con su sesión. Esa 
 
 🟠 **Media · Peso M**
 
+**Hecha** ([ADR-0047](adr/0047-sesiones-activas.md)). Como se planeó, con lo que decidió el administrador el 4 de diciembre de 2026:
+
+- **Cerrar una sesión la deja fuera al instante:** el token de acceso lleva su sesión (`sid`) y cada petición revisa que siga abierta. Lo mismo vale ahora para salir, cambiar la contraseña o desactivar a alguien.
+- **A la bitácora van solo los cierres desde _Mi cuenta_** (`SESSION_CLOSED`), no «Cerrar sesión» de siempre.
+
+La tabla `user_session` guarda solo el inicio y el navegador y el sistema; si está abierta y su última actividad se deducen de sus tokens. Las sesiones abiertas antes de esta versión aparecen como «Dispositivo desconocido».
+
 Como en WhatsApp, cada usuario ve en _Mi cuenta_ los dispositivos donde tiene la sesión abierta y puede cerrar cualquiera de ellos.
 
 - **Qué se muestra:** el dispositivo y el navegador (por ejemplo, «Chrome en Android»), cuándo se inició la sesión y su última actividad. La sesión actual aparece marcada como «Este dispositivo».
@@ -129,6 +144,13 @@ Como en WhatsApp, cada usuario ve en _Mi cuenta_ los dispositivos donde tiene la
 
 🟠 **Media · Peso M**
 
+**Hecha** ([ADR-0048](adr/0048-agenda-de-contactos.md)). Como se planeó, con lo que decidió el administrador el 4 de diciembre de 2026:
+
+- **Cada depto puede dar varios contactos** (hasta 5), cada uno con su nombre, su teléfono, un correo opcional y quién es («Dueña», «Inquilino»).
+- **La bitácora registra cada cambio sin los teléfonos ni los correos:** solo dice que cambiaron. Las notas de un servicio tampoco.
+- **Los teléfonos son de México,** los 10 dígitos; «Llamar» abre `tel:+52…` y «WhatsApp», `wa.me/52…`.
+- **La migración trae los cinco servicios** de la lista, sin datos.
+
 Una sección **Agenda** con dos partes:
 
 - **Contactos por depto:** el contacto que cada depto dio (nombre, teléfono y, si lo quiere, correo). Es un dato por depto, no por usuario.
@@ -148,6 +170,13 @@ Una sección **Agenda** con dos partes:
 ### Fase 35: Delegación temporal de la administración
 
 🔴 **Alta · Peso L**
+
+**Hecha** ([ADR-0045](adr/0045-delegacion-temporal.md)). Como se planeó. Detalles:
+
+- **La regla por día:** el puerto `ShiftResponsibility` suma `coveredBy(unit, date)`, y la opción `countCover: false` deja fuera la entrega del turno siguiente y pedir otra delegación.
+- **Quien cubre puede también emitir recibos** (fase 32), como el administrador.
+- **«Pendientes» tiene «Aceptar» y «Rechazar»;** la tarjeta del turno en Inicio y _Turnos_ dicen quién cubre y hasta cuándo, con «Pedir que me cubran», «Retirar la solicitud», «Retomar la administración» o «Devolver la administración».
+- **Los correos** van bajo la preferencia de los recordatorios del turno.
 
 Para una emergencia: el administrador en turno tiene que dejar su puesto unos días y le pide a otro dueño que lo cubra. El otro dueño acepta en la app y, mientras dura, administra el edificio. No genera multa.
 
@@ -372,6 +401,13 @@ El menú creció: el lateral tiene 13 entradas sueltas, y «Más» en el celular
 ### Fase 41: Inicio con más información
 
 🟠 **Media · Peso M**
+
+**Hecha** ([ADR-0046](adr/0046-inicio-con-widgets.md)). `GetDashboard` quedó en un módulo propio, `dashboard`, arriba del grafo y no en `reports`: el estado del sistema necesita a `identity` y a `mail`. Cada cifra sale del caso de uso que ya la calcula (el resumen, las cuentas, el calendario de actividades), así que Inicio y esas pantallas cuadran. Lo decidido con el administrador el 4 de diciembre de 2026:
+
+- **«Al corriente» es no deber nada de meses anteriores:** el día 2 nadie aparece atrasado por no haber pagado el mes todavía. La barra muestra lo cobrado de las cuotas del mes.
+- **El último respaldo lo anota `backup.sh`** en la tabla `backup_run`, con psql, sin fallar el respaldo si no puede. Los trabajos programados guardan su última corrida en `job_run`.
+
+Otros detalles: «Deptos con adeudo» quedó dentro de «Cobranza»; «para cuántos meses alcanza» promedia los meses ya terminados de los últimos 12; «Esta semana» no lista las visitas de limpieza, que son lo ya anotado. Las cuentas por vencer son las de los próximos 14 días.
 
 Inicio hoy muestra los avisos, los pendientes, tu depto, la caja, el turno actual y quién debe. Con esta fase muestra también cómo va el dinero del edificio.
 

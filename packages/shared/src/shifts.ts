@@ -74,3 +74,64 @@ export const createDelegationRequestSchema = z
     message: 'El último mes no puede ser anterior al primero',
   });
 export type CreateDelegationRequest = z.infer<typeof createDelegationRequestSchema>;
+
+/**
+ * `POST /api/shifts/temporary-delegations` (phase 35, ADR-0045): the shift administrator
+ * asks another depto to cover some days. `endsOn` null is «hasta que la retome».
+ */
+export const temporaryDelegationRequestSchema = z
+  .object({
+    delegateUnit: unitNumberSchema,
+    startsOn: localDateSchema,
+    endsOn: localDateSchema.nullable(),
+  })
+  .refine((body) => body.endsOn === null || body.startsOn <= body.endsOn, {
+    path: ['endsOn'],
+    message: 'El último día no puede ser anterior al primero',
+  });
+export type TemporaryDelegationRequest = z.infer<typeof temporaryDelegationRequestSchema>;
+
+/**
+ * Where an open temporary delegation stands today: waiting for an answer, accepted and
+ * still to start, or in force.
+ */
+export const temporaryDelegationStateSchema = z.enum(['PENDING', 'SCHEDULED', 'ACTIVE']);
+export type TemporaryDelegationState = z.infer<typeof temporaryDelegationStateSchema>;
+
+export const temporaryDelegationSchema = z.object({
+  id: z.uuid(),
+  administratorUnit: unitNumberSchema,
+  delegateUnit: unitNumberSchema,
+  startsOn: localDateSchema,
+  /** Null for «hasta que la retome». */
+  endsOn: localDateSchema.nullable(),
+  /** The last day it may run: the end of the administrator's period. */
+  lastDay: localDateSchema,
+  /** Once accepted, the first day it counts: the later of `startsOn` and the day accepted. */
+  coversFrom: localDateSchema.nullable(),
+  state: temporaryDelegationStateSchema,
+  /** Until when an answer is awaited (48 hours after the request). */
+  expiresAt: z.iso.datetime(),
+  /** What the caller may do with it now. */
+  actions: z.object({
+    accept: z.boolean(),
+    reject: z.boolean(),
+    withdraw: z.boolean(),
+    end: z.boolean(),
+  }),
+});
+export type TemporaryDelegation = z.infer<typeof temporaryDelegationSchema>;
+
+/** `GET /api/shifts/temporary-delegation`: the current period's, for everyone. */
+export const temporaryDelegationResponseSchema = z.object({
+  today: localDateSchema,
+  /** The open one of the current period, if any. */
+  current: temporaryDelegationSchema.nullable(),
+  /** The caller administers in their own right and may ask now. */
+  canRequest: z.boolean(),
+  /** The last day a request may reach, for the caller. */
+  lastDay: localDateSchema.nullable(),
+  /** The deptos it may be asked to: active, with an owner who can sign in. */
+  candidates: z.array(unitNumberSchema),
+});
+export type TemporaryDelegationResponse = z.infer<typeof temporaryDelegationResponseSchema>;

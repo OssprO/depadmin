@@ -7,13 +7,31 @@ import {
   shiftCalendarQuerySchema,
   type ShiftDelegation,
   type ShiftMonth,
+  type TemporaryDelegationRequest,
+  temporaryDelegationRequestSchema,
+  type TemporaryDelegationResponse,
 } from '@depadmin/shared';
 import { z } from 'zod';
 import { CurrentActor } from '../../../platform/http/auth.js';
 import { ZodValidationPipe } from '../../../platform/http/zod-validation.pipe.js';
-import { type Actor, UnitNumber, YearMonth } from '../../../shared-kernel/index.js';
-import { CancelDelegation, DelegateShift, GetShiftCalendar } from '../application/index.js';
-import { toCurrentShift, toDelegation, toShiftMonth } from './presenters.js';
+import { type Actor, LocalDate, UnitNumber, YearMonth } from '../../../shared-kernel/index.js';
+import {
+  AnswerTemporaryDelegation,
+  CancelDelegation,
+  DelegateShift,
+  GetShiftCalendar,
+  GetTemporaryDelegation,
+  RequestTemporaryDelegation,
+} from '../application/index.js';
+import {
+  toCurrentShift,
+  toDelegation,
+  toShiftMonth,
+  toTemporaryDelegationResponse,
+} from './presenters.js';
+
+const idParam = new ZodValidationPipe(z.uuid());
+const STEPS = z.enum(['accept', 'reject', 'withdraw', 'end']);
 
 @Controller('shifts')
 export class ShiftsController {
@@ -21,6 +39,9 @@ export class ShiftsController {
     private readonly calendar: GetShiftCalendar,
     private readonly delegateShift: DelegateShift,
     private readonly cancelDelegation: CancelDelegation,
+    private readonly getTemporary: GetTemporaryDelegation,
+    private readonly requestTemporary: RequestTemporaryDelegation,
+    private readonly answerTemporary: AnswerTemporaryDelegation,
   ) {}
 
   @Get('calendar')
@@ -59,8 +80,38 @@ export class ShiftsController {
   @HttpCode(200)
   async cancel(
     @CurrentActor() actor: Actor,
-    @Param('id', new ZodValidationPipe(z.uuid())) id: string,
+    @Param('id', idParam) id: string,
   ): Promise<ShiftDelegation> {
     return toDelegation(await this.cancelDelegation.execute(actor, id));
+  }
+
+  /** The current period's temporary delegation and what the caller may do (ADR-0045). */
+  @Get('temporary-delegation')
+  async temporary(@CurrentActor() actor: Actor): Promise<TemporaryDelegationResponse> {
+    return toTemporaryDelegationResponse(await this.getTemporary.execute(actor));
+  }
+
+  @Post('temporary-delegations')
+  @HttpCode(204)
+  async requestCover(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodValidationPipe(temporaryDelegationRequestSchema)) body: TemporaryDelegationRequest,
+  ): Promise<void> {
+    await this.requestTemporary.execute(actor, {
+      delegateUnit: UnitNumber.of(body.delegateUnit),
+      startsOn: LocalDate.parse(body.startsOn),
+      endsOn: body.endsOn === null ? null : LocalDate.parse(body.endsOn),
+    });
+  }
+
+  /** Accept, reject, withdraw, or end before its last day. */
+  @Post('temporary-delegations/:id/:step')
+  @HttpCode(204)
+  async step(
+    @CurrentActor() actor: Actor,
+    @Param('id', idParam) id: string,
+    @Param('step', new ZodValidationPipe(STEPS)) step: z.infer<typeof STEPS>,
+  ): Promise<void> {
+    await this.answerTemporary[step](actor, id);
   }
 }

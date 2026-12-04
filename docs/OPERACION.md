@@ -14,6 +14,7 @@ Aquí no va ningún secreto, solo dónde vive cada uno. **El gestor de contrase�
 | -------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | VPS (usuario propio y `deploy`)        | Corre la app                                               | La llave SSH en la computadora del superadmin; la de `deploy`, en los secretos de GitHub                          |
 | `/opt/depadmin/.env`                   | Contraseñas de la base, `JWT_SECRET`, `restic`, B2, Resend | En el VPS (`chmod 600`) y en el gestor de contraseñas                                                             |
+| La llave de los recibos                | Firma los recibos en PDF (ADR-0044)                        | En el `.env` (`RECEIPT_SIGNING_KEY`, `RECEIPT_SIGNING_CERT`) y en el gestor de contraseñas. Sección 8             |
 | GitHub (repositorio `OssprO/depadmin`) | El código, CI, los despliegues y las versiones             | Cuenta del superadmin. _Settings → Secrets_: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` |
 | Backblaze B2                           | La copia cifrada de los respaldos fuera del VPS            | Cuenta del superadmin. La llave `depadmin-restic` está en el `.env` (`B2_KEY_ID`, `B2_APPLICATION_KEY`)           |
 | healthchecks.io                        | Avisa si un respaldo o un job falla o no llega             | Cuenta del superadmin. La URL con la llave está en el `.env` (`HEALTHCHECKS_PING_URL`)                            |
@@ -25,6 +26,16 @@ Aquí no va ningún secreto, solo dónde vive cada uno. **El gestor de contrase�
 ---
 
 ## 2. Llegó un correo de aviso
+
+Antes de que llegue un correo, la tarjeta «Sistema», en el Inicio del superadmin (fase 41, ADR-0046), muestra:
+
+- **Versión:** la que corre.
+- **Último respaldo con copia en B2:** `backup.sh` lo anota en la tabla `backup_run`. Pasadas 26 horas, la tarjeta lo marca. El de antes del último deploy aparece aparte.
+- **Trabajos programados:** los que fallaron en su última corrida o no han corrido a tiempo, desde la tabla `job_run`.
+- **Correos:** los que esperan en la cola, y los fallidos y vencidos de los últimos 7 días.
+- **Cuentas por vencer:** las temporales que vencen en las próximas 2 semanas.
+
+Es lo mismo que vigila healthchecks.io, visto desde la app. Si `backup.sh` dice `backup: could not write it down in the database`, el respaldo sí se hizo. Solo faltó anotarlo, lo que es normal en el respaldo local del primer deploy con la fase 41, que corre antes de crear la tabla.
 
 | Aviso                                     | Qué significa y qué hacer                                                                                                                                                                                                                                         |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -173,3 +184,47 @@ Mientras no lo haya:
 | La app, el VPS, los datos | El superadmin                                              |
 | El turno del mes          | El depto que lo tiene (en la app, **Turnos**)              |
 | El suplente               | _Pendiente: se escribe aquí cuando se elija (pregunta 25)_ |
+
+---
+
+## 8. La firma de los recibos
+
+La app firma cada recibo con su propia llave (ADR-0044). El certificado es autofirmado y dura 5 años. Sin llave, los recibos salen sin firma; el QR de los emitidos sigue funcionando, porque no depende de ella.
+
+### Crear la llave y el certificado
+
+En la computadora del superadmin, no en el VPS:
+
+```bash
+openssl req -x509 -newkey rsa:3072 -nodes -days 1826 \
+  -keyout recibos-llave.pem -out recibos-certificado.pem \
+  -subj "/CN=DepAdmin Recibos/O=Edificio Correspondencia 63/C=MX" \
+  -addext "keyUsage=critical,digitalSignature,nonRepudiation"
+base64 -w0 recibos-llave.pem; echo          # va en RECEIPT_SIGNING_KEY
+base64 -w0 recibos-certificado.pem; echo    # va en RECEIPT_SIGNING_CERT
+```
+
+1. Guarda los dos archivos en el gestor de contraseñas.
+2. Pon las dos líneas en `/opt/depadmin/.env` **(como deploy)**.
+3. Corre `docker compose up -d api`.
+4. Borra los archivos de la computadora.
+
+Si la llave no es la del certificado, la API no arranca: revisa que copiaste las dos líneas del mismo par.
+
+### Comprobar que firma
+
+Descarga un recibo desde la app y revísalo con `pdfsig recibo-0001.pdf` (paquete `poppler-utils`). Debe decir `Signature is Valid` y `ETSI.CAdES.detached`. «Certificate issuer is unknown» es lo esperado con un certificado propio. Acrobat dice lo mismo con otras palabras.
+
+Si el log de la API dice `Receipt signed without a timestamp`, el sello de tiempo de DigiCert no respondió. El recibo salió firmado igual. Si pasa seguido, prueba otra autoridad en `RECEIPT_TSA_URL` (por ejemplo `http://timestamp.sectigo.com`).
+
+### Renovarlos
+
+La API avisa en su log 60 días antes de que venza el certificado (`The receipts' certificate expires in …`). Para renovar:
+
+1. Crea un par nuevo, como arriba.
+2. Cambia las dos líneas del `.env` y reinicia la API.
+3. Guarda el par viejo en el gestor de contraseñas, marcado como vencido.
+
+Los recibos ya descargados conservan la firma con la que salieron. Los que se descarguen después llevan la nueva. Cambiar la llave no cambia las huellas ni los QR, así que la verificación de los recibos emitidos no se toca.
+
+Si la llave se filtra, cámbiala igual, sin esperar al vencimiento, y avisa al edificio: los recibos firmados con la llave filtrada no prueban nada por su firma, pero su QR sigue valiendo.

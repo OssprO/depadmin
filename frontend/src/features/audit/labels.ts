@@ -14,11 +14,13 @@ import type {
 } from '@depadmin/shared';
 import { PALETTES } from '@depadmin/shared';
 import {
+  formatDay,
   formatFullDate,
   formatLocalDate,
   formatMoney,
   formatMonth,
   formatMonthShort,
+  formatTime,
   formatWeek,
 } from '@/lib/format';
 import { ROLES } from '@/lib/user-label';
@@ -44,6 +46,7 @@ const ACTIONS: Record<string, string> = {
   USER_PASSWORD_RECOVERED: 'Contraseña recuperada por correo',
   USER_EMAIL_TOPICS_CHANGED: 'Correos que recibe',
   USER_UNSUBSCRIBED: 'Dejó de recibir avisos desde el correo',
+  SESSION_CLOSED: 'Sesión cerrada desde Mi cuenta',
   UNIT_DEACTIVATED: 'Depto marcado inactivo',
   UNIT_REACTIVATED: 'Depto reactivado',
   UNIT_OWNER_RENAMED: 'Propietario actualizado',
@@ -83,6 +86,18 @@ const ACTIONS: Record<string, string> = {
   VOTING_RULE_WITHDRAWN: 'Regla de votación quitada',
   LEGAL_VERSION_PUBLISHED: 'Versión publicada',
   LEGAL_VERSION_ACCEPTED: 'Aceptó',
+  RECEIPT_ISSUED: 'Recibo emitido',
+  TEMPORARY_DELEGATION_REQUESTED: 'Pidió que lo cubran',
+  TEMPORARY_DELEGATION_ACCEPTED: 'Aceptó cubrir',
+  TEMPORARY_DELEGATION_REJECTED: 'Rechazó cubrir',
+  TEMPORARY_DELEGATION_WITHDRAWN: 'Retiró la solicitud',
+  TEMPORARY_DELEGATION_ENDED: 'Terminó la cobertura',
+  UNIT_CONTACT_ADDED: 'Contacto agregado',
+  UNIT_CONTACT_REVISED: 'Contacto corregido',
+  UNIT_CONTACT_REMOVED: 'Contacto quitado',
+  SERVICE_ADDED: 'Servicio agregado',
+  SERVICE_REVISED: 'Servicio corregido',
+  SERVICE_REMOVED: 'Servicio quitado',
 };
 
 /** The kinds of entity, in the order the filter offers them. */
@@ -94,6 +109,7 @@ export const ENTITIES: Record<string, string> = {
   charge: 'Cargo',
   unit: 'Depto',
   user: 'Usuario',
+  session: 'Sesión en',
   reporting_start: 'Inicio',
   opening_balance: 'Saldo inicial del depto',
   rate_change: 'Tarifa',
@@ -104,6 +120,10 @@ export const ENTITIES: Record<string, string> = {
   voting_rule_change: 'Regla de votación',
   legal_document: 'Términos y privacidad',
   legal_acceptance: 'Aceptación',
+  receipt_issue: 'Recibo',
+  temporary_delegation: 'Cobertura temporal',
+  unit_contact: 'Contacto del depto',
+  building_service: 'Servicio',
 };
 
 const FIELDS: Record<string, Record<string, string>> = {
@@ -122,6 +142,7 @@ const FIELDS: Record<string, Record<string, string>> = {
     shiftRemindersByEmail: 'Recordatorios del turno por correo',
     votesByEmail: 'Votaciones por correo',
   },
+  session: { browser: 'Navegador', system: 'Sistema', startedAt: 'Inició' },
   unit: { ownerName: 'Propietario', inactivePeriods: 'Inactivo' },
   opening_balance: { debts: 'Adeudos', credit: 'Adelanto' },
   shift_delegation: {
@@ -164,6 +185,19 @@ const FIELDS: Record<string, Record<string, string>> = {
     agreement: 'Acuerdo',
   },
   notice: { title: 'Título', body: 'Texto', expiresOn: 'Vigente hasta', withdrawn: 'Retirado' },
+  unit_contact: {
+    unit: 'Depto',
+    name: 'Nombre',
+    phone: 'Teléfono',
+    email: 'Correo',
+    note: 'Quién es',
+  },
+  building_service: {
+    name: 'Servicio',
+    contactName: 'Contacto',
+    phone: 'Teléfono',
+    notes: 'Notas',
+  },
   palette_schedule: { palette: 'Paleta', from: 'Desde', to: 'Hasta' },
   governing_document: {
     version: 'Versión',
@@ -189,6 +223,15 @@ const FIELDS: Record<string, Record<string, string>> = {
   },
   legal_document: { version: 'Versión', summary: 'Qué cambia', text: 'Texto' },
   legal_acceptance: { document: 'Documento', version: 'Versión' },
+  receipt_issue: { folio: 'Folio', fingerprint: 'Huella', unit: 'Depto que emite' },
+  temporary_delegation: {
+    administratorUnit: 'Administra',
+    delegateUnit: 'Cubre',
+    startsOn: 'Desde',
+    endsOn: 'Hasta',
+    status: 'Estado',
+    endedBy: 'La terminó',
+  },
   voting_rule_change: {
     rule: 'Regla',
     effectiveFrom: 'Desde',
@@ -244,6 +287,7 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     role: (v) => ROLES[v as Role] ?? String(v),
     expiresOn: (v) => formatFullDate(String(v)),
   },
+  session: { startedAt: (v) => `${formatDay(String(v))}, ${formatTime(String(v))}` },
   unit: { inactivePeriods: (v) => formatMonths(String(v)) },
   shift_delegation: {
     months: (v) => formatMonths(String(v)),
@@ -297,6 +341,12 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
   },
   legal_document: { text: longText },
   legal_acceptance: { document: (v) => LEGAL_TITLES[v as LegalDocument] ?? String(v) },
+  temporary_delegation: {
+    startsOn: (v) => formatFullDate(String(v)),
+    endsOn: (v) => formatFullDate(String(v)),
+    status: (v) => COVER_STATUS[String(v)] ?? String(v),
+    endedBy: (v) => COVER_ENDERS[String(v)] ?? String(v),
+  },
   voting_rule_change: {
     rule: (v) => PARAMETERS[v as ParameterName]?.title ?? String(v),
     effectiveFrom: (v) => formatMonth(String(v).slice(0, 7)),
@@ -306,6 +356,22 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     mediaType: (v) => (v === 'application/pdf' ? 'PDF' : 'Foto'),
     size: (v) => `${(Number(v) / 1024).toLocaleString('es-MX', { maximumFractionDigits: 0 })} KB`,
   },
+};
+
+const COVER_STATUS: Record<string, string> = {
+  PENDING: 'Pendiente',
+  ACCEPTED: 'Aceptada',
+  REJECTED: 'Rechazada',
+  WITHDRAWN: 'Retirada',
+  EXPIRED: 'Vencida',
+  ENDED: 'Terminada',
+};
+
+const COVER_ENDERS: Record<string, string> = {
+  DATE: 'La fecha',
+  ADMINISTRATOR: 'Quien administra',
+  DELEGATE: 'Quien cubre',
+  SUPERADMIN: 'El superadmin',
 };
 
 /** Entity labels that read better than their stored form. */
@@ -320,6 +386,16 @@ const SUBJECTS: Record<string, (label: string) => string> = {
   legal_document: (label) => `«${LEGAL_TITLES[label as LegalDocument] ?? label}»`,
   legal_acceptance: (label) => `«${LEGAL_TITLES[label as LegalDocument] ?? label}»`,
   attachment: (label) => `«${label}»`,
+  building_service: (label) => `«${label}»`,
+};
+
+/**
+ * What a hidden field says: a password «cambiada»; the agenda's phones, emails and notes
+ * (phase 34) only that they are there, since readers, who do not see the agenda, read the log.
+ */
+const REDACTED: Record<string, string> = {
+  unit_contact: '(oculto)',
+  building_service: '(oculto)',
 };
 
 export interface ChangeLine {
@@ -358,7 +434,7 @@ export function describeEntry(entry: AuditLogEntry): EntryText {
 
 function describeChange(entity: string, change: FieldChange): ChangeLine {
   const field = FIELDS[entity]?.[change.field] ?? change.field;
-  if ('redacted' in change) return { field, text: 'cambiada' };
+  if ('redacted' in change) return { field, text: REDACTED[entity] ?? 'cambiada' };
   const format = (value: AuditValue) => formatValue(value, VALUES[entity]?.[change.field]);
   // A creation or removal has nothing on one side: show just the value.
   if (change.before === null) return { field, text: format(change.after) };
