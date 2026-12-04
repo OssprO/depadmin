@@ -32,6 +32,8 @@ pnpm test:e2e         # backend/test/*.e2e-spec.ts (supertest, no database)
 pnpm test:browser     # e2e/: Playwright on a Pixel 7 viewport against the built stack (run pnpm build first)
 pnpm guide            # e2e/guide/: retakes the user guide's screenshots and PDF (after pnpm build; not in CI)
 pnpm --filter @depadmin/backend test:cov   # domain coverage; fails under 90% (CI runs it)
+pnpm --filter @depadmin/frontend test:cov  # frontend coverage; fails under its floor in vitest.config.ts (CI runs it)
+pnpm --filter @depadmin/backend test:mutation  # Stryker over the domain and shared kernel (~1 h; by hand, not in CI)
 pnpm build
 
 # database (from backend/, or with pnpm --filter @depadmin/backend)
@@ -48,7 +50,7 @@ pnpm --filter @depadmin/backend test -- src/platform/config/env.spec.ts
 pnpm --filter @depadmin/frontend test -- -t "offers a retry"
 ```
 
-CI (`.github/workflows/ci.yml`) runs format:check, lint, typecheck, test, domain and application coverage, test:int, test:e2e, build and test:browser, and builds both production images. `.github/workflows/deploy.yml` publishes them to GHCR and deploys them over SSH when CI passes on `main`; each deploy is a release with a semantic version computed from the Conventional Commits (ADR-0027), tagged `vX.Y.Z` in GitHub Releases once it runs, so `feat` and `fix` decide the number. Husky runs lint-staged on commit, and commitlint enforces Conventional Commits.
+CI (`.github/workflows/ci.yml`) runs format:check, lint, typecheck, the unit tests with the backend's and the frontend's coverage floors, test:int, test:e2e, build and test:browser, and builds both production images. `.github/workflows/deploy.yml` publishes them to GHCR and deploys them over SSH when CI passes on `main`; each deploy is a release with a semantic version computed from the Conventional Commits (ADR-0027), tagged `vX.Y.Z` in GitHub Releases once it runs, so `feat` and `fix` decide the number. Husky runs lint-staged on commit, and commitlint enforces Conventional Commits.
 
 ### Gotchas
 
@@ -59,6 +61,7 @@ CI (`.github/workflows/ci.yml`) runs format:check, lint, typecheck, test, domain
 - **Frontend build tools are `devDependencies`** (Vite, its plugins, Tailwind): the frontend ships as static files, but CI's `pnpm audit --prod` counts the frontend's `dependencies`, so a build tool there fails the audit over code that never runs in production.
 - **Dependencies with install scripts:** pnpm 11 fails the install until the package is listed under `allowBuilds` in `pnpm-workspace.yaml`.
 - **Shared HTTP setup:** `configureApp()` in `backend/src/platform/http/` holds the global prefix and other HTTP setup, and e2e tests use it too. Put new global HTTP setup there, not in `main.ts`.
+- **Property and mutation tests** (phase 43, `docs/AUDITORIA-ETAPA-4.md`): money and allocation rules also get `fast-check` properties (`*.property.spec.ts`, e.g. `payment-allocation.property.spec.ts`); a domain change worth guarding can be checked with `test:mutation`, whose score is recorded in the audit.
 - **Domain tests:** assert errors by code with `toThrow(withCode('MONTH_CLOSED'))` from `backend/test/support/domain-error.ts`. Shared test builders for a module go in `domain/testing.ts`, which is excluded from the build and from coverage. `*.spec.ts` files are exempt from the boundary rule so they can import vitest.
 - **Domain dates:** use `LocalDate` and `YearMonth` from the shared kernel, never `Date`. Calendar math in `shared-kernel/calendar.ts` doesn't depend on the host time zone, and "today" comes from the `Clock` port.
 - **Prisma 7:** the config is in `backend/prisma.config.ts` (it loads `.env` itself). The client is generated into `backend/src/platform/prisma/generated/`, which is gitignored and excluded from lint, so run `pnpm db:generate` after editing `schema.prisma`. CHECKs, exclusion constraints and the audit triggers live as hand-written SQL in the migration, and Prisma's diff ignores them, so add new ones by hand (`prisma migrate dev --create-only`, then edit). Prisma refuses `migrate reset` when an AI agent runs it, so ask the user to run it.
