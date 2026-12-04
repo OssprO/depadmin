@@ -84,6 +84,11 @@ const ACTIONS: Record<string, string> = {
   LEGAL_VERSION_PUBLISHED: 'Versión publicada',
   LEGAL_VERSION_ACCEPTED: 'Aceptó',
   RECEIPT_ISSUED: 'Recibo emitido',
+  TEMPORARY_DELEGATION_REQUESTED: 'Pidió que lo cubran',
+  TEMPORARY_DELEGATION_ACCEPTED: 'Aceptó cubrir',
+  TEMPORARY_DELEGATION_REJECTED: 'Rechazó cubrir',
+  TEMPORARY_DELEGATION_WITHDRAWN: 'Retiró la solicitud',
+  TEMPORARY_DELEGATION_ENDED: 'Terminó la cobertura',
 };
 
 /** The kinds of entity, in the order the filter offers them. */
@@ -106,6 +111,7 @@ export const ENTITIES: Record<string, string> = {
   legal_document: 'Términos y privacidad',
   legal_acceptance: 'Aceptación',
   receipt_issue: 'Recibo',
+  temporary_delegation: 'Cobertura temporal',
 };
 
 const FIELDS: Record<string, Record<string, string>> = {
@@ -192,6 +198,14 @@ const FIELDS: Record<string, Record<string, string>> = {
   legal_document: { version: 'Versión', summary: 'Qué cambia', text: 'Texto' },
   legal_acceptance: { document: 'Documento', version: 'Versión' },
   receipt_issue: { folio: 'Folio', fingerprint: 'Huella', unit: 'Depto que emite' },
+  temporary_delegation: {
+    administratorUnit: 'Administra',
+    delegateUnit: 'Cubre',
+    startsOn: 'Desde',
+    endsOn: 'Hasta',
+    status: 'Estado',
+    endedBy: 'La terminó',
+  },
   voting_rule_change: {
     rule: 'Regla',
     effectiveFrom: 'Desde',
@@ -300,6 +314,12 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
   },
   legal_document: { text: longText },
   legal_acceptance: { document: (v) => LEGAL_TITLES[v as LegalDocument] ?? String(v) },
+  temporary_delegation: {
+    startsOn: (v) => formatFullDate(String(v)),
+    endsOn: (v) => formatFullDate(String(v)),
+    status: (v) => COVER_STATUS[String(v)] ?? String(v),
+    endedBy: (v) => COVER_ENDERS[String(v)] ?? String(v),
+  },
   voting_rule_change: {
     rule: (v) => PARAMETERS[v as ParameterName]?.title ?? String(v),
     effectiveFrom: (v) => formatMonth(String(v).slice(0, 7)),
@@ -309,6 +329,22 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     mediaType: (v) => (v === 'application/pdf' ? 'PDF' : 'Foto'),
     size: (v) => `${(Number(v) / 1024).toLocaleString('es-MX', { maximumFractionDigits: 0 })} KB`,
   },
+};
+
+const COVER_STATUS: Record<string, string> = {
+  PENDING: 'Pendiente',
+  ACCEPTED: 'Aceptada',
+  REJECTED: 'Rechazada',
+  WITHDRAWN: 'Retirada',
+  EXPIRED: 'Vencida',
+  ENDED: 'Terminada',
+};
+
+const COVER_ENDERS: Record<string, string> = {
+  DATE: 'La fecha',
+  ADMINISTRATOR: 'Quien administra',
+  DELEGATE: 'Quien cubre',
+  SUPERADMIN: 'El superadmin',
 };
 
 /** Entity labels that read better than their stored form. */

@@ -9,6 +9,7 @@ import { LoadShiftCalendar } from '../../shifts/application/index.js';
 import {
   admin,
   InMemoryShiftDelegationRepository,
+  InMemoryTemporaryDelegationRepository,
   owner,
 } from '../../shifts/application/testing.js';
 import { ListUnits } from '../../units/application/index.js';
@@ -39,6 +40,7 @@ function setup() {
   const calendars = new LoadShiftCalendar(
     new InMemoryShiftDelegationRepository(),
     new ListUnits(buildingWith()),
+    new InMemoryTemporaryDelegationRepository(),
   );
   const access = new CashbookAccess(movements, ledger, clock, calendars);
   const links = new InMemoryAttachmentRepository(movements);

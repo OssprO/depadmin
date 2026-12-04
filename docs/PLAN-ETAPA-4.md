@@ -157,6 +157,13 @@ Una sección **Agenda** con dos partes:
 
 🔴 **Alta · Peso L**
 
+**Hecha** ([ADR-0045](adr/0045-delegacion-temporal.md)). Como se planeó. Detalles:
+
+- **La regla por día:** el puerto `ShiftResponsibility` suma `coveredBy(unit, date)`, y la opción `countCover: false` deja fuera la entrega del turno siguiente y pedir otra delegación.
+- **Quien cubre puede también emitir recibos** (fase 32), como el administrador.
+- **«Pendientes» tiene «Aceptar» y «Rechazar»;** la tarjeta del turno en Inicio y _Turnos_ dicen quién cubre y hasta cuándo, con «Pedir que me cubran», «Retirar la solicitud», «Retomar la administración» o «Devolver la administración».
+- **Los correos** van bajo la preferencia de los recordatorios del turno.
+
 Para una emergencia: el administrador en turno tiene que dejar su puesto unos días y le pide a otro dueño que lo cubra. El otro dueño acepta en la app y, mientras dura, administra el edificio. No genera multa.
 
 **Por qué no basta una delegación de hoy (`ShiftDelegation`):**

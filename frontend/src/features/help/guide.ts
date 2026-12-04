@@ -428,6 +428,9 @@ export const GUIDE: readonly GuideTopic[] = [
           {
             text: 'Si te equivocas, toca el renglón para corregirlo, mientras el mes siga abierto.',
           },
+          {
+            text: 'Si tienes una emergencia y debes dejar la administración unos días, en «Turnos» toca «Pedir que me cubran»: elige el depto, desde qué día y hasta cuándo, y toca «Enviar solicitud». Ese depto acepta en sus «Pendientes»; mientras te cubre administra igual que tú, sin multa, y tú sigues pudiendo escribir. Con «Avisar por WhatsApp» le avisas al momento, y con «Retomar la administración» vuelves cuando quieras.',
+          },
         ],
       },
     ],

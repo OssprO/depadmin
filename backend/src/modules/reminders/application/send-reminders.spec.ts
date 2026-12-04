@@ -38,7 +38,11 @@ async function building(today: string, open: string[] = []) {
   const links = new HmacUnsubscribeLinks('a-secret-of-at-least-thirty-two-characters');
   const send = new SendReminders(
     fx.ledger,
-    new LoadShiftCalendar(fx.delegations, new ListUnits(fx.unitRepository)),
+    new LoadShiftCalendar(
+      fx.delegations,
+      new ListUnits(fx.unitRepository),
+      fx.temporaryDelegations,
+    ),
     fx.accounts,
     new EmailRecipients(users, links, fx.clock),
     outbox,
@@ -186,7 +190,11 @@ describe('SendReminders (ADR-0035)', () => {
     const fx = booksFixture('2026-11-25');
     const send = new SendReminders(
       fx.ledger,
-      new LoadShiftCalendar(fx.delegations, new ListUnits(fx.unitRepository)),
+      new LoadShiftCalendar(
+        fx.delegations,
+        new ListUnits(fx.unitRepository),
+        fx.temporaryDelegations,
+      ),
       fx.accounts,
       new EmailRecipients(
         new InMemoryUserRepository(),

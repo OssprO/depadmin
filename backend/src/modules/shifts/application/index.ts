@@ -9,4 +9,7 @@ export type {
   ShiftAssignment,
   ShiftDelegation,
   ShiftPeriod,
+  TemporaryDelegation,
+  TemporaryDelegationState,
 } from '../domain/index.js';
+export * from './temporary-delegations.js';

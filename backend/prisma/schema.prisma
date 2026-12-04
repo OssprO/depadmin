@@ -80,8 +80,10 @@ model Unit {
   movements        CashMovement[]
   charges          Charge[]
   openingCredit    OpeningCredit?
-  delegationsGiven ShiftDelegation[]    @relation("original")
-  delegationsTaken ShiftDelegation[]    @relation("delegate")
+  delegationsGiven ShiftDelegation[]     @relation("original")
+  delegationsTaken ShiftDelegation[]     @relation("delegate")
+  coversAsked      TemporaryDelegation[] @relation("temporary_administrator")
+  coversGiven      TemporaryDelegation[] @relation("temporary_delegate")
   users            User[]
 
   @@map("unit")
@@ -111,17 +113,18 @@ model User {
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 
-  unit             Unit?                  @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
-  refreshTokens    RefreshToken[]
-  tokens           UserToken[]
-  notices          Notice[]
-  noticeReads      NoticeRead[]
-  documentVersions DocumentVersion[]
-  reforms          Reform[]
-  reformVotes      ReformVote[]
-  legalVersions    LegalDocumentVersion[]
-  legalAcceptances LegalAcceptance[]
-  receiptIssues    ReceiptIssue[]
+  unit                 Unit?                  @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
+  refreshTokens        RefreshToken[]
+  tokens               UserToken[]
+  notices              Notice[]
+  noticeReads          NoticeRead[]
+  documentVersions     DocumentVersion[]
+  reforms              Reform[]
+  reformVotes          ReformVote[]
+  legalVersions        LegalDocumentVersion[]
+  legalAcceptances     LegalAcceptance[]
+  receiptIssues        ReceiptIssue[]
+  temporaryDelegations TemporaryDelegation[]
 
   @@map("app_user")
 }
@@ -210,6 +213,59 @@ model ShiftDelegation {
 
   @@index([fromMonth])
   @@map("shift_delegation")
+}
+
+/// Where a temporary delegation stands, as stored (phase 35, ADR-0045). An expired request
+/// and a finished delegation are told by the date until something needs them stored.
+enum TemporaryDelegationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+  ENDED
+
+  @@map("temporary_delegation_status")
+}
+
+enum DelegationEnder {
+  DATE
+  ADMINISTRATOR
+  DELEGATE
+  SUPERADMIN
+
+  @@map("delegation_ender")
+}
+
+/// For an emergency, the shift administrator asks another depto's owner to administer some
+/// days, and the owner accepts (ADR-0045). It does not change whose shift it is. One open
+/// (pending or accepted) per shift period, by a partial unique index.
+model TemporaryDelegation {
+  id                String                    @id @db.Uuid
+  /// The first month of the shift period it belongs to.
+  periodStart       DateTime                  @map("period_start") @db.Date
+  administratorUnit Int                       @map("administrator_unit")
+  delegateUnit      Int                       @map("delegate_unit")
+  requestedBy       String                    @map("requested_by") @db.Uuid
+  requestedAt       DateTime                  @map("requested_at") @db.Timestamptz
+  startsOn          DateTime                  @map("starts_on") @db.Date
+  /// Null for «hasta que la retome».
+  endsOn            DateTime?                 @map("ends_on") @db.Date
+  /// The last day of the administrator's period: it never goes past it.
+  lastDay           DateTime                  @map("last_day") @db.Date
+  status            TemporaryDelegationStatus
+  respondedAt       DateTime?                 @map("responded_at") @db.Timestamptz
+  acceptedOn        DateTime?                 @map("accepted_on") @db.Date
+  endedAt           DateTime?                 @map("ended_at") @db.Timestamptz
+  endedBy           DelegationEnder?          @map("ended_by")
+
+  administrator Unit @relation("temporary_administrator", fields: [administratorUnit], references: [number])
+  delegate      Unit @relation("temporary_delegate", fields: [delegateUnit], references: [number])
+  requester     User @relation(fields: [requestedBy], references: [id], onDelete: Restrict)
+
+  @@index([periodStart])
+  @@index([status, startsOn])
+  @@map("temporary_delegation")
 }
 
 model RateChange {

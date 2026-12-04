@@ -16,6 +16,9 @@ import {
   type ShiftDelegationRepository,
   ShiftRotation,
   ShiftScheduler,
+  TEMPORARY_DELEGATION_REPOSITORY,
+  type TemporaryDelegation,
+  type TemporaryDelegationRepository,
 } from '../domain/index.js';
 
 /** Months loaded past the requested range, so a write window can be followed to its end. */
@@ -39,6 +42,8 @@ export class ShiftCalendar implements ShiftResponsibility {
     readonly scheduler: ShiftScheduler,
     readonly delegations: readonly ShiftDelegation[],
     readonly units: UnitStatuses,
+    /** The accepted temporary delegations of the range (ADR-0045). */
+    readonly temporaryDelegations: readonly TemporaryDelegation[] = [],
   ) {}
 
   /** The first month with a shift: the rotation's anchor. */
@@ -52,6 +57,40 @@ export class ShiftCalendar implements ShiftResponsibility {
 
   isResponsible(unit: UnitNumber, month: YearMonth): boolean {
     return this.assignmentFor(month).responsibleUnits.includes(unit);
+  }
+
+  /**
+   * The temporary delegation in force on `date`, if any (ADR-0045): accepted, within its
+   * days, its administrator still answering for the month and its delegate still active.
+   * A delegate whose depto became inactive stops counting, as a delegate of a shift does.
+   */
+  temporaryCoverOn(date: LocalDate): TemporaryDelegation | null {
+    const month = date.yearMonth;
+    return (
+      this.temporaryDelegations.find(
+        (cover) =>
+          cover.coversOn(date) &&
+          this.units.isActive(cover.delegateUnit, month) &&
+          this.isResponsible(cover.administratorUnit, month),
+      ) ?? null
+    );
+  }
+
+  coveredBy(unit: UnitNumber, date: LocalDate): UnitNumber | null {
+    const cover = this.temporaryCoverOn(date);
+    return cover?.delegateUnit === unit ? cover.administratorUnit : null;
+  }
+
+  /**
+   * The last day the depto administers the period that holds `month`: the period's end, or
+   * earlier if its responsibility stops before (a delegation of part of it). A temporary
+   * delegation never goes past it (question 9).
+   */
+  lastDayAdministered(unit: UnitNumber, month: YearMonth): LocalDate {
+    const { period } = this.assignmentFor(month);
+    let last = month;
+    while (last.isBefore(period.end) && this.isResponsible(unit, last.next())) last = last.next();
+    return LocalDate.lastOf(last);
   }
 
   /**
@@ -105,15 +144,21 @@ export class LoadShiftCalendar implements ShiftRoster {
   constructor(
     @Inject(SHIFT_DELEGATION_REPOSITORY) private readonly delegations: ShiftDelegationRepository,
     private readonly units: ListUnits,
+    @Inject(TEMPORARY_DELEGATION_REPOSITORY)
+    private readonly temporary: TemporaryDelegationRepository,
   ) {}
 
   /** Loads what is needed to answer for `from`..`to` (and the months that follow). */
   async execute(from: YearMonth, to: YearMonth = from): Promise<ShiftCalendar> {
-    const [delegations, units] = await Promise.all([
+    const [delegations, units, temporary] = await Promise.all([
       this.delegations.findOverlapping(from.previous(), to.plus(LOOKAHEAD_MONTHS)),
       this.units.execute(),
+      this.temporary.acceptedBetween(
+        LocalDate.firstOf(from.previous()),
+        LocalDate.lastOf(to.plus(LOOKAHEAD_MONTHS)),
+      ),
     ]);
-    return new ShiftCalendar(this.scheduler, delegations, new UnitStatuses(units));
+    return new ShiftCalendar(this.scheduler, delegations, new UnitStatuses(units), temporary);
   }
 
   responsibilityFor(month: YearMonth): Promise<ShiftResponsibility> {

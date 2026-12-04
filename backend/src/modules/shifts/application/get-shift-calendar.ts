@@ -153,13 +153,19 @@ export class GetShiftCalendar {
     return this.canHandOver(actor, from, calendar);
   }
 
-  /** Whether the actor can still act on the month before `firstMonth` (their window). */
+  /**
+   * Whether the actor can still act on the month before `firstMonth` (their window), in
+   * their own right: whoever covers by a temporary delegation does not (ADR-0045).
+   */
   private canHandOver(actor: Actor, firstMonth: YearMonth, calendar: ShiftCalendar): boolean {
-    return this.policy.decide({
-      actor,
-      month: firstMonth.previous(),
-      today: this.clock.today(),
-      responsibility: calendar,
-    }).allowed;
+    return this.policy.decide(
+      {
+        actor,
+        month: firstMonth.previous(),
+        today: this.clock.today(),
+        responsibility: calendar,
+      },
+      { countCover: false },
+    ).allowed;
   }
 }
