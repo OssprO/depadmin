@@ -98,7 +98,7 @@ describe('a temporary delegation, through the API', () => {
     );
     const log = await ctx.database.client.auditLog.findMany({
       where: { entity: 'temporary_delegation', entityId: incoming.current!.id },
-      orderBy: { occurredAt: 'asc' },
+      orderBy: { id: 'asc' },
     });
     expect(log.map((entry) => entry.action)).toEqual([
       'TEMPORARY_DELEGATION_REQUESTED',
