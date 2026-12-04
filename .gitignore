@@ -155,3 +155,7 @@ e2e/playwright-report/
 
 # Files uploaded to the API in development (FILES_DIR)
 backend/var/
+
+# Mutation tests (phase 43): Stryker's sandbox and reports
+.stryker-tmp/
+backend/reports/
