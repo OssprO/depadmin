@@ -34,6 +34,9 @@ const NOTICE = {
 test.describe.configure({ mode: 'serial' });
 
 /** A short house rules for the guide's building, with no one's name. */
+/** A made-up neighbor, for the agenda's screenshots. */
+const CONTACT = { name: 'Laura Gómez', phone: '55 1234 5678', note: 'Dueña' };
+
 const HOUSE_RULES = {
   text: [
     '## Áreas comunes',
@@ -112,6 +115,35 @@ async function adminApi(request: APIRequestContext) {
         amount: pesos(row.amount),
       }),
   };
+}
+
+/**
+ * Adds 401's contact to the agenda as whoever holds the shift the day the guide runs: 401
+ * itself (with its password by then), or another owner, through a password reset.
+ */
+async function addContactTo401(request: APIRequestContext) {
+  const api = await adminApi(request);
+  const shift = (await api.get('/api/shifts/current')) as {
+    current: { responsibleUnits: number[] };
+  };
+  const unit = String(shift.current.responsibleUnits[0]);
+  let password = OWNER.password;
+  if (unit !== OWNER.username) {
+    const users = (await api.get('/api/users')) as { id: string; username: string }[];
+    const id = users.find((user) => user.username === unit)?.id ?? '';
+    ({ temporaryPassword: password } = (await api.send(
+      'POST',
+      `/api/users/${id}/password-reset`,
+    )) as { temporaryPassword: string });
+  }
+  const login = await request.post('/api/auth/login', { data: { username: unit, password } });
+  expect(login.ok()).toBe(true);
+  const { accessToken } = (await login.json()) as { accessToken: string };
+  const added = await request.post('/api/contacts/units', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: { unit: 401, email: null, ...CONTACT },
+  });
+  expect(added.ok(), await added.text()).toBe(true);
 }
 
 test('takes the screenshots, step by step', async ({ page, request }) => {
@@ -359,6 +391,14 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await phone.getByRole('link', { name: /^Reglamento interno/ }).click();
   await expect(phone.getByRole('navigation', { name: 'Índice' })).toBeVisible();
   await shoot(phone, 'rules');
+
+  // The agenda, as 401 reads it, with a contact the shift administrator added (phase 34).
+  await addContactTo401(request);
+  await phone.getByRole('link', { name: 'Más' }).click();
+  await phone.getByRole('link', { name: /^Agenda/ }).click();
+  const contactCard = phone.getByRole('region', { name: 'Depto 401' });
+  await expect(contactCard).toContainText(CONTACT.name);
+  await shoot(contactCard, 'contacts');
 
   // A forgotten password, recovered from the email.
   await phone.goto('/account');

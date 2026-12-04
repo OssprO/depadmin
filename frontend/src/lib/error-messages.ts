@@ -55,6 +55,16 @@ const MESSAGES: Record<string, string> = {
   DELEGATION_MONTH_CLOSED:
     'Ese mes ya está cerrado, y con él quién lo cubrió. El superadmin tendría que reabrirlo.',
   CALENDAR_RANGE_INVALID: 'Ese rango de meses no es válido.',
+  // The agenda (phase 34)
+  OWNERS_ONLY: 'Solo los dueños ven la agenda.',
+  PHONE_INVALID: 'Escribe los 10 dígitos del teléfono.',
+  CONTACT_NAME_INVALID: 'El nombre lleva de 1 a 80 caracteres.',
+  CONTACT_NOTE_INVALID: '«Quién es» lleva hasta 60 caracteres.',
+  SERVICE_NAME_INVALID: 'El servicio lleva de 1 a 80 caracteres.',
+  SERVICE_NOTES_INVALID: 'Las notas llevan hasta 500 caracteres.',
+  UNIT_CONTACTS_FULL: 'Ese depto ya tiene 5 contactos. Quita uno antes de agregar otro.',
+  CONTACT_NOT_FOUND: 'Ese contacto ya no está en la agenda.',
+  SERVICE_NOT_FOUND: 'Ese servicio ya no está en la agenda.',
   // Notices
   NOTICE_TITLE_INVALID: 'El título lleva de 1 a 100 caracteres.',
   NOTICE_BODY_INVALID: 'El aviso lleva de 1 a 2,000 caracteres.',

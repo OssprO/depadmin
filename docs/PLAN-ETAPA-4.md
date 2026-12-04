@@ -144,6 +144,13 @@ Como en WhatsApp, cada usuario ve en _Mi cuenta_ los dispositivos donde tiene la
 
 🟠 **Media · Peso M**
 
+**Hecha** ([ADR-0048](adr/0048-agenda-de-contactos.md)). Como se planeó, con lo que decidió el administrador el 4 de diciembre de 2026:
+
+- **Cada depto puede dar varios contactos** (hasta 5), cada uno con su nombre, su teléfono, un correo opcional y quién es («Dueña», «Inquilino»).
+- **La bitácora registra cada cambio sin los teléfonos ni los correos:** solo dice que cambiaron. Las notas de un servicio tampoco.
+- **Los teléfonos son de México,** los 10 dígitos; «Llamar» abre `tel:+52…` y «WhatsApp», `wa.me/52…`.
+- **La migración trae los cinco servicios** de la lista, sin datos.
+
 Una sección **Agenda** con dos partes:
 
 - **Contactos por depto:** el contacto que cada depto dio (nombre, teléfono y, si lo quiere, correo). Es un dato por depto, no por usuario.

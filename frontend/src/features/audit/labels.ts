@@ -92,6 +92,12 @@ const ACTIONS: Record<string, string> = {
   TEMPORARY_DELEGATION_REJECTED: 'Rechazó cubrir',
   TEMPORARY_DELEGATION_WITHDRAWN: 'Retiró la solicitud',
   TEMPORARY_DELEGATION_ENDED: 'Terminó la cobertura',
+  UNIT_CONTACT_ADDED: 'Contacto agregado',
+  UNIT_CONTACT_REVISED: 'Contacto corregido',
+  UNIT_CONTACT_REMOVED: 'Contacto quitado',
+  SERVICE_ADDED: 'Servicio agregado',
+  SERVICE_REVISED: 'Servicio corregido',
+  SERVICE_REMOVED: 'Servicio quitado',
 };
 
 /** The kinds of entity, in the order the filter offers them. */
@@ -116,6 +122,8 @@ export const ENTITIES: Record<string, string> = {
   legal_acceptance: 'Aceptación',
   receipt_issue: 'Recibo',
   temporary_delegation: 'Cobertura temporal',
+  unit_contact: 'Contacto del depto',
+  building_service: 'Servicio',
 };
 
 const FIELDS: Record<string, Record<string, string>> = {
@@ -177,6 +185,19 @@ const FIELDS: Record<string, Record<string, string>> = {
     agreement: 'Acuerdo',
   },
   notice: { title: 'Título', body: 'Texto', expiresOn: 'Vigente hasta', withdrawn: 'Retirado' },
+  unit_contact: {
+    unit: 'Depto',
+    name: 'Nombre',
+    phone: 'Teléfono',
+    email: 'Correo',
+    note: 'Quién es',
+  },
+  building_service: {
+    name: 'Servicio',
+    contactName: 'Contacto',
+    phone: 'Teléfono',
+    notes: 'Notas',
+  },
   palette_schedule: { palette: 'Paleta', from: 'Desde', to: 'Hasta' },
   governing_document: {
     version: 'Versión',
@@ -365,6 +386,16 @@ const SUBJECTS: Record<string, (label: string) => string> = {
   legal_document: (label) => `«${LEGAL_TITLES[label as LegalDocument] ?? label}»`,
   legal_acceptance: (label) => `«${LEGAL_TITLES[label as LegalDocument] ?? label}»`,
   attachment: (label) => `«${label}»`,
+  building_service: (label) => `«${label}»`,
+};
+
+/**
+ * What a hidden field says: a password «cambiada»; the agenda's phones, emails and notes
+ * (phase 34) only that they are there, since readers, who do not see the agenda, read the log.
+ */
+const REDACTED: Record<string, string> = {
+  unit_contact: '(oculto)',
+  building_service: '(oculto)',
 };
 
 export interface ChangeLine {
@@ -403,7 +434,7 @@ export function describeEntry(entry: AuditLogEntry): EntryText {
 
 function describeChange(entity: string, change: FieldChange): ChangeLine {
   const field = FIELDS[entity]?.[change.field] ?? change.field;
-  if ('redacted' in change) return { field, text: 'cambiada' };
+  if ('redacted' in change) return { field, text: REDACTED[entity] ?? 'cambiada' };
   const format = (value: AuditValue) => formatValue(value, VALUES[entity]?.[change.field]);
   // A creation or removal has nothing on one side: show just the value.
   if (change.before === null) return { field, text: format(change.after) };

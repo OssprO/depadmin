@@ -1,4 +1,5 @@
 import {
+  AddressBookIcon,
   ArchiveIcon,
   BookOpenTextIcon,
   BuildingsIcon,
@@ -35,6 +36,8 @@ export interface NavEntry {
   readonly sections?: readonly string[];
   /** It shows how many notices wait to be read. */
   readonly unreadNotices?: boolean;
+  /** Who sees it; everyone in its group when absent. */
+  readonly roles?: readonly Role[];
 }
 
 /** A group of the menu: a title, or none for the top (Inicio and Libro). */
@@ -130,6 +133,14 @@ export const NAVIGATION: readonly NavGroup[] = [
         description: 'Cuota y tarifas que acordó el edificio',
         icon: SlidersHorizontalIcon,
       }),
+      entry({
+        to: '/contacts',
+        label: 'Agenda',
+        description: 'Contactos de cada depto y de los servicios',
+        icon: AddressBookIcon,
+        // Phase 34: the neighbors' phones are for the owners.
+        roles: ['SUPERADMIN', 'OWNER'],
+      }),
     ],
   },
   {
@@ -216,7 +227,12 @@ export const TABS: readonly NavEntry[] = [HOME, BOOK, SHIFTS, ACCOUNT];
 
 /** The groups a role sees. */
 export const navigationFor = (role: Role): NavGroup[] =>
-  NAVIGATION.filter((group) => !group.roles || group.roles.includes(role));
+  NAVIGATION.filter((group) => !group.roles || group.roles.includes(role))
+    .map((group) => ({
+      ...group,
+      entries: group.entries.filter((item) => !item.roles || item.roles.includes(role)),
+    }))
+    .filter((group) => group.entries.length > 0);
 
 /** Every screen the menu opens, for any role. */
 export const MENU_PATHS: readonly string[] = NAVIGATION.flatMap((group) =>

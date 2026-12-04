@@ -33,6 +33,38 @@ describe('describeEntry', () => {
     expect(describeEntry(entry({ actor: { role: 'SYSTEM', unit: null } })).actor).toBe('Sistema');
   });
 
+  it('describes a change to the agenda without its phone or email (phase 34)', () => {
+    expect(
+      describeEntry(
+        entry({
+          actor: { role: 'OWNER', unit: 401 },
+          action: 'UNIT_CONTACT_ADDED',
+          entity: 'unit_contact',
+          entityLabel: '302 · Ana Pérez',
+          changes: [
+            { field: 'name', before: null, after: 'Ana Pérez' },
+            { field: 'phone', redacted: true },
+            { field: 'email', redacted: true },
+          ],
+        }),
+      ),
+    ).toEqual({
+      title: 'Contacto agregado',
+      actor: 'Depto 401',
+      subject: 'Contacto del depto 302 · Ana Pérez',
+      changes: [
+        { field: 'Nombre', text: 'Ana Pérez' },
+        { field: 'Teléfono', text: '(oculto)' },
+        { field: 'Correo', text: '(oculto)' },
+      ],
+    });
+    expect(
+      describeEntry(
+        entry({ action: 'SERVICE_REMOVED', entity: 'building_service', entityLabel: 'Gas' }),
+      ).subject,
+    ).toBe('Servicio «Gas»');
+  });
+
   it('describes a month closing with its frozen figures', () => {
     const text = describeEntry(
       entry({
