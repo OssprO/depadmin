@@ -334,6 +334,34 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
   {
+    slug: 'cash-count',
+    title: 'Contar la caja',
+    summary: 'El efectivo y tu cuenta, comparados con el libro',
+    intro:
+      'Al administrar, a veces recibes las cuotas por transferencia en tu propia cuenta. El contador suma el efectivo y lo que tienes en tu cuenta, y lo compara con la caja del libro.',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'Toca «Más» → «Herramientas» → «Contador de efectivo». Escribe cuántos billetes y monedas hay de cada uno, y en «En cuenta del administrador» lo que tienes en tu cuenta.',
+          },
+          {
+            text: 'Abajo ves el total, la «Caja según el libro» y si «Cuadra», o cuánto sobra o falta.',
+            shot: 'cash-count',
+            alt: 'El total del contador, la caja según el libro y la diferencia.',
+          },
+          {
+            text: 'Para seguirlo después, toca «Guardar». Al volver, el contador abre con lo guardado y te dice cuánto era la caja entonces y cuánto es hoy. «Borrar lo guardado» lo quita.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      'Lo que guardas solo lo ves tú, en tu celular o en la computadora; no va a la bitácora. Se guarda solo el último conteo.',
+      '«Limpiar» borra la pantalla, no lo guardado.',
+    ],
+  },
+  {
     slug: 'contacts',
     title: 'Llamar a un vecino o a un servicio',
     summary: 'La agenda de los deptos y de los servicios del edificio',

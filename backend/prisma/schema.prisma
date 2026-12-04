@@ -127,6 +127,7 @@ model User {
   legalAcceptances     LegalAcceptance[]
   receiptIssues        ReceiptIssue[]
   temporaryDelegations TemporaryDelegation[]
+  cashCount            CashCount?
 
   @@map("app_user")
 }
@@ -851,4 +852,20 @@ model BuildingService {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@map("building_service")
+}
+
+/// Phase 38: the last cash count a user kept, private to them. Not audited (ADR-0049).
+model CashCount {
+  userId     String   @id @map("user_id") @db.Uuid
+  /// Pieces by denomination id, only those with some: {"bill-500": 3}.
+  pieces     Json
+  /// In the administrator's own account, in centavos.
+  account    Int
+  /// The book's cash when it was saved; null before the books started.
+  cashAtSave Int?     @map("cash_at_save")
+  savedAt    DateTime @map("saved_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("cash_count")
 }

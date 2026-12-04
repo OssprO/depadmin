@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { cashCountTotal } from '@depadmin/shared';
 import {
   type CashCount,
+  countFrom,
   DENOMINATIONS,
   denominationLabel,
+  differenceOf,
+  piecesFrom,
   piecesInput,
   subtotalOf,
   totalOf,
@@ -50,5 +54,22 @@ describe('the cash count', () => {
 
   it('stays exact with many coins of 50¢', () => {
     expect(totalOf({ 'coin-50': '99999' })).toBe(4999950);
+  });
+
+  it('adds the administrator’s account to the pieces (phase 38)', () => {
+    const count: CashCount = { 'bill-1000': '2', 'coin-50': '3' };
+    expect(cashCountTotal(piecesFrom(count), 123456)).toBe(200000 + 150 + 123456);
+  });
+
+  it('sends only the denominations with pieces, and reads them back', () => {
+    const count: CashCount = { 'bill-500': '3', 'bill-20': '', 'coin-50': '0', 'coin-100': '7' };
+    expect(piecesFrom(count)).toEqual({ 'bill-500': 3, 'coin-100': 7 });
+    expect(countFrom({ 'bill-500': 3 })).toEqual({ 'bill-500': '3' });
+  });
+
+  it('says whether the count squares with the book', () => {
+    expect(differenceOf(425000, 425000)).toEqual({ kind: 'EVEN', amount: 0 });
+    expect(differenceOf(437000, 425000)).toEqual({ kind: 'OVER', amount: 12000 });
+    expect(differenceOf(413000, 425000)).toEqual({ kind: 'SHORT', amount: 12000 });
   });
 });
