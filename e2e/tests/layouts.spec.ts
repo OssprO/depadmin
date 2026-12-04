@@ -130,11 +130,12 @@ test('adapts the menu, the book and the forms to the size of the screen', async 
   await expect(form).toBeVisible();
   await expect(form).toHaveAttribute('data-side', project === 'mobile-chrome' ? 'bottom' : 'right');
 
-  // The cash counter: bills and coins side by side on a desktop, one under the other elsewhere.
+  // The cash counter: bills and coins side by side on a desktop, one under the other
+  // elsewhere, and the administrator's account (phase 38) below them, the totals after it.
   await page.goto('/tools/cash');
   await expect(page.getByLabel('Billetes de $1,000')).toBeVisible();
-  const [bills, coins] = await Promise.all(
-    ['Billetes', 'Monedas'].map((name) =>
+  const [bills, coins, account] = await Promise.all(
+    ['Billetes', 'Monedas', 'En cuenta del administrador'].map((name) =>
       page
         .getByRole('heading', { name, exact: true })
         .locator('xpath=ancestor::*[@data-slot="card"][1]')
@@ -143,4 +144,8 @@ test('adapts the menu, the book and the forms to the size of the screen', async 
   );
   if (project === 'desktop') expect(coins!.x).toBeGreaterThan(bills!.x + bills!.width);
   else expect(coins!.y).toBeGreaterThan(bills!.y + bills!.height);
+  expect(account!.y).toBeGreaterThan(Math.min(bottom(bills!), bottom(coins!)));
+  for (const card of [bills!, coins!]) expect(overlap(account!, card)).toBe(false);
+  const total = await page.getByText('Total', { exact: true }).boundingBox();
+  expect(total!.y).toBeGreaterThan(bottom(account!));
 });

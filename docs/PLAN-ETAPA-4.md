@@ -309,6 +309,12 @@ El administrador es el depto 501 y también tiene la cuenta del superadmin. Nece
 
 🟠 **Media · Peso M**
 
+**Hecha** ([ADR-0049](adr/0049-contador-guardado.md)). Como se planeó. Detalles:
+
+- **La caja al guardar la lee la API** (`GetMonthHistory`), no la manda el navegador.
+- **Al volver, el contador se llena con lo guardado** solo si no se ha escrito nada todavía.
+- **La guía de usuario** tiene un tema nuevo, «Contar la caja».
+
 A veces el administrador en turno presta su propia cuenta bancaria para recibir las cuotas por transferencia, y el dinero se queda ahí hasta que lo saca. Para cuadrar, necesita sumar el efectivo y lo que está en su cuenta, compararlo con la caja del libro y guardar lo que contó para seguirlo después.
 
 **Hoy:** el contador (_Herramientas → Contador de efectivo_) suma billetes y monedas en centavos (`cash-count.ts`, funciones puras), no guarda nada y no llama a la API. Según `CLAUDE.md`, las herramientas nunca llaman a la API ni tocan los libros.

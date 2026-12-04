@@ -17,6 +17,7 @@ import { RemindersModule } from './modules/reminders/reminders.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { ShiftsModule } from './modules/shifts/shifts.module.js';
+import { ToolsModule } from './modules/tools/tools.module.js';
 import { UnitsModule } from './modules/units/units.module.js';
 import { ClientErrorsModule } from './platform/client-errors/client-errors.module.js';
 import { ClockModule } from './platform/clock/clock.module.js';
@@ -57,6 +58,7 @@ import { PrismaModule } from './platform/prisma/prisma.module.js';
     RemindersModule,
     GovernanceModule,
     DashboardModule,
+    ToolsModule,
   ],
 })
 export class AppModule {}

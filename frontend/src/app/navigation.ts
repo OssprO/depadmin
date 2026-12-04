@@ -149,7 +149,7 @@ export const NAVIGATION: readonly NavGroup[] = [
       entry({
         to: '/tools',
         label: 'Herramientas',
-        description: 'Para contar el efectivo de la caja',
+        description: 'Para contar la caja y compararla con el libro',
         icon: ToolboxIcon,
       }),
     ],
