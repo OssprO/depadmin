@@ -5,6 +5,7 @@ export * from './audit.js';
 export * from './auth.js';
 export * from './books.js';
 export * from './client-errors.js';
+export * from './dashboard.js';
 export * from './email.js';
 export * from './health.js';
 export * from './governance.js';

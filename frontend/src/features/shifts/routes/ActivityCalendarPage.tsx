@@ -1,36 +1,14 @@
-import type { ActivityCalendar, ActivityEvent, ActivityEventKind } from '@depadmin/shared';
-import {
-  BroomIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-  FlagIcon,
-  HandshakeIcon,
-  LockKeyIcon,
-  TrashIcon,
-} from '@phosphor-icons/react';
+import type { ActivityCalendar } from '@depadmin/shared';
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import { MonthGrid } from '@/components/MonthGrid';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { addMonths, formatLocalDate, formatMonth } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { activityCalendarQueryOptions } from '../api';
+import { KINDS, needsAttention } from '../components/activity-kinds';
 import { describeEvent } from '../labels';
-
-/** Each kind of event: its mark in the grid and its name in the legend. */
-const KINDS: Record<ActivityEventKind, { icon: ReactNode; label: string }> = {
-  SHIFT_START: { icon: <FlagIcon />, label: 'Empieza un turno' },
-  HANDOVER: { icon: <HandshakeIcon />, label: 'Días de entrega' },
-  CLOSE_DEADLINE: { icon: <LockKeyIcon />, label: 'Último día para cerrar' },
-  GARBAGE: { icon: <TrashIcon />, label: 'Pago de basura' },
-  CLEANING: { icon: <BroomIcon />, label: 'Limpieza' },
-};
-
-/** A garbage week still to confirm, or a month left to close, needs someone's attention. */
-const needsAttention = (event: ActivityEvent) =>
-  (event.kind === 'GARBAGE' && event.status === 'PENDING') ||
-  (event.kind === 'CLOSE_DEADLINE' && event.months.some(({ closed }) => !closed));
 
 function Grid({ calendar }: { calendar: ActivityCalendar }) {
   const events = new Map(calendar.days.map((day) => [day.date, day.events]));

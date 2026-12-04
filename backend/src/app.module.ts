@@ -4,6 +4,7 @@ import { AppearanceModule } from './modules/appearance/appearance.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { BillingModule } from './modules/billing/billing.module.js';
 import { CashbookModule } from './modules/cashbook/cashbook.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { FilesModule } from './modules/files/files.module.js';
 import { GovernanceModule } from './modules/governance/governance.module.js';
 import { HistoryModule } from './modules/history/history.module.js';
@@ -53,6 +54,7 @@ import { PrismaModule } from './platform/prisma/prisma.module.js';
     NoticesModule,
     RemindersModule,
     GovernanceModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}

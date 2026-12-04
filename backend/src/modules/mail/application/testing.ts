@@ -4,6 +4,7 @@ import {
   DeliveryFailure,
   type EmailSender,
   type EmailToSend,
+  type OutboxHealth,
   OutboxMessage,
   type OutboxRepository,
 } from '../domain/index.js';
@@ -65,6 +66,21 @@ export class InMemoryOutboxRepository implements OutboxRepository {
 
   countPending(): Promise<number> {
     return Promise.resolve([...this.rows.values()].filter((m) => m.status === 'PENDING').length);
+  }
+
+  healthSince(since: Instant): Promise<OutboxHealth> {
+    const rows = [...this.rows.values()];
+    const pending = rows
+      .filter((m) => m.status === 'PENDING')
+      .sort((a, b) => a.props.createdAt.epochMillis - b.props.createdAt.epochMillis);
+    const gaveUp = (status: 'FAILED' | 'EXPIRED') =>
+      rows.filter((m) => m.status === status && !m.props.finishedAt?.isBefore(since)).length;
+    return Promise.resolve({
+      pending: pending.length,
+      oldestPendingAt: pending[0]?.props.createdAt ?? null,
+      failed: gaveUp('FAILED'),
+      expired: gaveUp('EXPIRED'),
+    });
   }
 
   deleteFinishedBefore(at: Instant): Promise<number> {

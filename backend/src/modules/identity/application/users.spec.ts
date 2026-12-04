@@ -4,6 +4,7 @@ import { type Actor, LocalDate, UnitNumber } from '../../../shared-kernel/index.
 import { ChangeUserAccess, CreateReader, DisableUser, EnableUser } from './manage-users.js';
 import { RefreshSession } from './refresh-session.js';
 import { SignIn } from './sign-in.js';
+import { ListExpiringAccounts } from './user-queries.js';
 import {
   fakeHasher,
   givenOwner,
@@ -150,5 +151,32 @@ describe('managing who can get in', () => {
     await expect(
       changeAccess.execute(admin, 'nobody', { unit: null, expiresOn: null }),
     ).rejects.toThrow(withCode('USER_NOT_FOUND'));
+  });
+
+  it('lists for the superadmin the accounts that expire within two weeks, soonest first', async () => {
+    const today = fx.clock.today();
+    const on = (days: number) => String(today.plusDays(days));
+    const make = (username: string, expiresOn: string | null) =>
+      create.execute(admin, {
+        username,
+        unit: null,
+        expiresOn: expiresOn === null ? null : d(expiresOn),
+      });
+    await make('hoy', on(0));
+    await make('en.dos.semanas', on(14));
+    await make('en.tres.semanas', on(15));
+    await make('sin.vencer', null);
+    await make('en.una.semana', on(7));
+    const { user: off } = await make('apagado', on(3));
+    await disable.execute(admin, off.id);
+
+    const expiring = new ListExpiringAccounts(fx.users, fx.clock);
+    expect((await expiring.execute(admin)).map((user) => user.username)).toEqual([
+      'hoy',
+      'en.una.semana',
+      'en.dos.semanas',
+    ]);
+    const owner = (await fx.users.findByUsername('501'))!.actor;
+    await expect(expiring.execute(owner)).rejects.toThrow(withCode('SUPERADMIN_ONLY'));
   });
 });

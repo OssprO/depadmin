@@ -181,7 +181,9 @@ test('keeps last month’s books, closes them, downloads the PDF and shows the h
   await page.getByRole('link', { name: 'Inicio' }).click();
   await expect(page.getByRole('region', { name: 'Caja' })).toContainText('$5,280.00');
   // It paid last month; this month's fee is still due.
-  await expect(page.getByRole('region', { name: 'Deptos con adeudo' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Cobranza' })).toContainText(
     `Depto ${unit}debe $700.00`,
   );
+  // Phase 41: the year's expenses by type, as the summary adds them up.
+  await expect(page.getByRole('region', { name: 'Gastos', exact: true })).toBeVisible();
 });

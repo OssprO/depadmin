@@ -2,7 +2,12 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../platform/config/env.js';
 import { OUTBOX } from '../../shared-kernel/index.js';
-import { DeliverEmails, EmailCourier, OutboxService } from './application/index.js';
+import {
+  DeliverEmails,
+  EmailCourier,
+  GetOutboxStatus,
+  OutboxService,
+} from './application/index.js';
 import {
   EMAIL_SENDER,
   MAIL_SETTINGS,
@@ -15,7 +20,7 @@ import { DeliverEmailsJob } from './jobs/deliver-emails.job.js';
 
 /**
  * Global, like the audit trail: any module's use cases inject `OUTBOX` (a shared-kernel port)
- * without importing this module (ADR-0033).
+ * without importing this module (ADR-0033). The superadmin's home reads `GetOutboxStatus`.
  */
 @Global()
 @Module({
@@ -34,7 +39,8 @@ import { DeliverEmailsJob } from './jobs/deliver-emails.job.js';
     OutboxService,
     { provide: OUTBOX, useExisting: OutboxService },
     DeliverEmailsJob,
+    GetOutboxStatus,
   ],
-  exports: [OUTBOX],
+  exports: [OUTBOX, GetOutboxStatus],
 })
 export class MailModule {}
