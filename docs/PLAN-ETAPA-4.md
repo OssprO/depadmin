@@ -38,7 +38,7 @@ El modo de trabajo no cambia: **una fase por PR**, con las decisiones registrada
 | 10    | 43   | Auditoría integral: seguridad, funcionamiento, buenas prácticas y producción    | 🔴 Alta   | L    | Todas las anteriores                          |
 | 11    | 44   | Manual de usuario y manual técnico, completos y con diseño editorial            | 🟠 Media  | L    | 43 (al final, sobre la app ya auditada)       |
 
-**Hechas:** 36 (aviso de basura desde el domingo), 37 (cuenta siempre a la vista), 39 (balance de varios meses) y las dos ideas que pasaron a la fase 29 de la Etapa 3 (ciclo de turnos y calendario de actividades).
+**Hechas:** 36 (aviso de basura desde el domingo), 37 (cuenta siempre a la vista), 39 (balance de varios meses), 40 (menú), 42 (términos), 31 (recibos), 32 (firma), 35 (delegación temporal) y 41 (Inicio), más las dos ideas que pasaron a la fase 29 de la Etapa 3 (ciclo de turnos y calendario de actividades).
 
 - **El menú va primero** porque casi todas las fases que siguen agregan pantallas (términos, contactos, sesiones), y ya tendrán su grupo.
 - **Los términos y el aviso de privacidad van justo después:** los vecinos ya usan la app desde el 1 de diciembre de 2026, así que el compromiso con sus datos no debe esperar.
@@ -387,6 +387,13 @@ El menú creció: el lateral tiene 13 entradas sueltas, y «Más» en el celular
 ### Fase 41: Inicio con más información
 
 🟠 **Media · Peso M**
+
+**Hecha** ([ADR-0046](adr/0046-inicio-con-widgets.md)). `GetDashboard` quedó en un módulo propio, `dashboard`, arriba del grafo y no en `reports`: el estado del sistema necesita a `identity` y a `mail`. Cada cifra sale del caso de uso que ya la calcula (el resumen, las cuentas, el calendario de actividades), así que Inicio y esas pantallas cuadran. Lo decidido con el administrador el 4 de diciembre de 2026:
+
+- **«Al corriente» es no deber nada de meses anteriores:** el día 2 nadie aparece atrasado por no haber pagado el mes todavía. La barra muestra lo cobrado de las cuotas del mes.
+- **El último respaldo lo anota `backup.sh`** en la tabla `backup_run`, con psql, sin fallar el respaldo si no puede. Los trabajos programados guardan su última corrida en `job_run`.
+
+Otros detalles: «Deptos con adeudo» quedó dentro de «Cobranza»; «para cuántos meses alcanza» promedia los meses ya terminados de los últimos 12; «Esta semana» no lista las visitas de limpieza, que son lo ya anotado. Las cuentas por vencer son las de los próximos 14 días.
 
 Inicio hoy muestra los avisos, los pendientes, tu depto, la caja, el turno actual y quién debe. Con esta fase muestra también cómo va el dinero del edificio.
 

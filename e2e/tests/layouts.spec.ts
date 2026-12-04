@@ -21,27 +21,34 @@ test('adapts the menu, the book and the forms to the size of the screen', async 
   await page.getByLabel('Usuario').fill(SUPERADMIN.username);
   await page.getByLabel('Contraseña').fill(SUPERADMIN.password);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  const cash = page.getByRole('region', { name: 'Caja' });
-  const owing = page.getByRole('region', { name: 'Deptos con adeudo' });
+  // Phase 41: the superadmin's home puts the system first. On the phone, one column in its
+  // order (the system, the cash, the shift, the collection); wider, the system and the shift on the left, the cash and the collection on the
+  // right, each column packed.
+  const system = page.getByRole('region', { name: 'Sistema', exact: true });
+  const cash = page.getByRole('region', { name: 'Caja', exact: true });
+  const collection = page.getByRole('region', { name: 'Cobranza', exact: true });
   const shift = page
     .getByText('Turno actual', { exact: true })
     .locator('xpath=ancestor::*[@data-slot="card"][1]');
+  await expect(system).toBeVisible();
   await expect(cash).toBeVisible();
-  await expect(owing).toBeVisible();
-  const [cashBox, owingBox, shiftBox] = [
+  await expect(collection).toBeVisible();
+  const [systemBox, cashBox, collectionBox, shiftBox] = [
+    (await system.boundingBox())!,
     (await cash.boundingBox())!,
-    (await owing.boundingBox())!,
+    (await collection.boundingBox())!,
     (await shift.boundingBox())!,
   ];
   if (project === 'mobile-chrome') {
+    expect(cashBox.y).toBeGreaterThan(bottom(systemBox));
     expect(shiftBox.y).toBeGreaterThan(bottom(cashBox));
-    expect(owingBox.y).toBeGreaterThan(bottom(shiftBox));
+    expect(collectionBox.y).toBeGreaterThan(bottom(shiftBox));
   } else {
-    // The shift on the left, the cash on the right, and its debts right below it.
-    expect(cashBox.x).toBeGreaterThan(right(shiftBox));
-    expect(cashBox.y).toBeCloseTo(shiftBox.y, -1);
-    expect(owingBox.x).toBeCloseTo(cashBox.x, 0);
-    expect(owingBox.y - bottom(cashBox)).toBeLessThan(32);
+    expect(cashBox.x).toBeGreaterThan(right(systemBox));
+    expect(shiftBox.x).toBeCloseTo(systemBox.x, 0);
+    expect(shiftBox.y - bottom(systemBox)).toBeLessThan(32);
+    expect(collectionBox.x).toBeCloseTo(cashBox.x, 0);
+    expect(collectionBox.y - bottom(cashBox)).toBeLessThan(32);
   }
 
   const menu = page.getByRole('navigation', { name: 'Principal' });

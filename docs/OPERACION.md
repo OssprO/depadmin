@@ -27,6 +27,16 @@ Aquí no va ningún secreto, solo dónde vive cada uno. **El gestor de contrase�
 
 ## 2. Llegó un correo de aviso
 
+Antes de que llegue un correo, la tarjeta «Sistema», en el Inicio del superadmin (fase 41, ADR-0046), muestra:
+
+- **Versión:** la que corre.
+- **Último respaldo con copia en B2:** `backup.sh` lo anota en la tabla `backup_run`. Pasadas 26 horas, la tarjeta lo marca. El de antes del último deploy aparece aparte.
+- **Trabajos programados:** los que fallaron en su última corrida o no han corrido a tiempo, desde la tabla `job_run`.
+- **Correos:** los que esperan en la cola, y los fallidos y vencidos de los últimos 7 días.
+- **Cuentas por vencer:** las temporales que vencen en las próximas 2 semanas.
+
+Es lo mismo que vigila healthchecks.io, visto desde la app. Si `backup.sh` dice `backup: could not write it down in the database`, el respaldo sí se hizo. Solo faltó anotarlo, lo que es normal en el respaldo local del primer deploy con la fase 41, que corre antes de crear la tabla.
+
 | Aviso                                     | Qué significa y qué hacer                                                                                                                                                                                                                                         |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | UptimeRobot: la app está caída            | Nadie puede entrar. Sigue la sección 3                                                                                                                                                                                                                            |

@@ -127,4 +127,15 @@ fi
 step=summary
 summary="$(restic snapshots --host depadmin --path /depadmin.dump --latest 1 --compact | grep -E '^[0-9a-f]{8} ' | tail -n 1)"
 echo "$(date -Is) backup (${mode}): ${summary}"
+
+# Written down in the database, for the superadmin's home (phase 41). The backup is done by
+# now, so failing to write it down only warns: before a deploy's migrations the table may
+# not exist yet. psql's variables quote the values; the snapshot is restic's short id.
+snapshot="$(grep -oE '^[0-9a-f]{8}' <<<"$summary" || true)"
+if ! docker compose exec -T db psql -U depadmin -d depadmin -q -v ON_ERROR_STOP=1 \
+  -v mode="$mode" -v snapshot="$snapshot" >/dev/null <<'SQL'; then
+INSERT INTO backup_run (mode, snapshot) VALUES (:'mode', NULLIF(:'snapshot', ''));
+SQL
+  echo "backup: could not write it down in the database" >&2
+fi
 ping "" "$summary"

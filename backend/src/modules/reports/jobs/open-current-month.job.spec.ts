@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
 import type { Env } from '../../../platform/config/env.js';
+import type { JobRunLog } from '../../../platform/jobs/job-run-log.js';
 import { JobRunner } from '../../../platform/jobs/job-runner.js';
 import { YearMonth } from '../../../shared-kernel/index.js';
 import type { OpenCurrentMonth } from '../application/index.js';
@@ -15,7 +16,7 @@ function jobWith(enabled: boolean, execute: OpenCurrentMonth['execute']) {
   const useCase = { execute: vi.fn(execute) };
   const job = new OpenCurrentMonthJob(
     useCase as unknown as OpenCurrentMonth,
-    new JobRunner(config),
+    new JobRunner(config, { record: () => Promise.resolve() } as unknown as JobRunLog),
   );
   return { job, useCase };
 }

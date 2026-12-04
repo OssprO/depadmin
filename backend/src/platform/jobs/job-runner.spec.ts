@@ -2,15 +2,22 @@ import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../config/env.js';
+import type { JobRunLog, JobRunRecord } from './job-run-log.js';
 import { JobRunner } from './job-runner.js';
 
 const PING_URL = 'https://hc-ping.com/key';
 
-function runner(env: Partial<Env> = {}) {
+function runner(env: Partial<Env> = {}, log: Pick<JobRunLog, 'record'> = recording()) {
   const values: Partial<Env> = { JOBS_ENABLED: true, HEALTHCHECKS_PING_URL: '', ...env };
-  return new JobRunner({
-    get: (key: keyof Env) => values[key],
-  } as unknown as ConfigService<Env, true>);
+  return new JobRunner(
+    { get: (key: keyof Env) => values[key] } as unknown as ConfigService<Env, true>,
+    log as JobRunLog,
+  );
+}
+
+/** A log that keeps the runs in a list. */
+function recording(runs: JobRunRecord[] = []) {
+  return { runs, record: (run: JobRunRecord) => Promise.resolve(void runs.push(run)) };
 }
 
 describe('JobRunner', () => {
@@ -85,5 +92,35 @@ describe('JobRunner', () => {
       ['Could not report job to healthchecks.io: TypeError: fetch failed'],
       ['healthchecks.io answered 404 for job'],
     ]);
+  });
+
+  it('keeps each run, failed or not, and goes on when it cannot', async () => {
+    vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const log = recording();
+    const jobs = runner({}, log);
+    await jobs.run('purge-files', logger, 'failed', () => Promise.resolve(null));
+    await jobs.run('purge-files', logger, 'Could not purge', () =>
+      Promise.reject(new Error('boom')),
+    );
+    expect(log.runs.map(({ name, failed, note }) => ({ name, failed, note }))).toEqual([
+      { name: 'purge-files', failed: false, note: '' },
+      { name: 'purge-files', failed: true, note: 'Could not purge: Error: boom' },
+    ]);
+    expect(log.runs[0]!.at).toBeInstanceOf(Date);
+
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    const broken = { record: () => Promise.reject(new Error('down')) };
+    await expect(
+      runner({}, broken).run('job', logger, 'failed', () => Promise.resolve(null)),
+    ).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledWith('Could not keep the run of job: Error: down');
+  });
+
+  it('keeps nothing when jobs are off', async () => {
+    const log = recording();
+    await runner({ JOBS_ENABLED: false }, log).run('job', logger, 'failed', () =>
+      Promise.resolve(null),
+    );
+    expect(log.runs).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import { Injectable, type Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
+import { JobRunLog } from './job-run-log.js';
 
 /** How long a report to healthchecks.io may take before the job gives up on it. */
 export const HEARTBEAT_TIMEOUT_MS = 10_000;
@@ -13,13 +14,19 @@ const MAX_REPORT_LENGTH = 1000;
  * It also reports each run to healthchecks.io under the job's name (ADR-0030), which emails
  * the superadmin when a run fails or doesn't arrive in time: a job that stops running is as
  * loud as one that fails. Reporting is best effort and never fails the job.
+ *
+ * And it keeps each job's last run in the database (`JobRunLog`, phase 41), for the
+ * superadmin's home; also best effort.
  */
 @Injectable()
 export class JobRunner {
   private readonly enabled: boolean;
   private readonly pingUrl: string;
 
-  constructor(config: ConfigService<Env, true>) {
+  constructor(
+    config: ConfigService<Env, true>,
+    private readonly log: JobRunLog,
+  ) {
     this.enabled = config.get('JOBS_ENABLED', { infer: true });
     this.pingUrl = config.get('HEALTHCHECKS_PING_URL', { infer: true });
   }
@@ -36,11 +43,26 @@ export class JobRunner {
       done = await task();
     } catch (error) {
       logger.error(failure, error);
-      await this.report(name, logger, true, `${failure}: ${String(error)}`);
+      await this.finish(name, logger, true, `${failure}: ${String(error)}`);
       return;
     }
     if (done) logger.log(done);
-    await this.report(name, logger, false, done ?? '');
+    await this.finish(name, logger, false, done ?? '');
+  }
+
+  private async finish(name: string, logger: Logger, failed: boolean, text: string) {
+    await Promise.all([
+      this.remember(name, logger, failed, text),
+      this.report(name, logger, failed, text),
+    ]);
+  }
+
+  private async remember(name: string, logger: Logger, failed: boolean, note: string) {
+    try {
+      await this.log.record({ name, at: new Date(), failed, note });
+    } catch (error) {
+      logger.warn(`Could not keep the run of ${name}: ${String(error)}`);
+    }
   }
 
   private async report(name: string, logger: Logger, failed: boolean, text: string) {

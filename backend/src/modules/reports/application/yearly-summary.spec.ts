@@ -118,6 +118,21 @@ describe('GetYearlySummary', () => {
     ]);
   });
 
+  it('tells how each depto paid each month’s fee, as of today', async () => {
+    const fx = await threeMonths();
+
+    const { arrears } = await fx.summary.execute(m('2026-08'), m('2026-10'));
+
+    const of = (unit: number) =>
+      arrears.find((row) => row.unit.value === unit)?.months.map((month) => month.fee);
+    // 401 paid August and September in August; 402 paid August in September; 501 paid both
+    // months on 1 October. October is owed by everyone.
+    expect(of(401)).toEqual(['ON_TIME', 'ON_TIME', 'OWED']);
+    expect(of(402)).toEqual(['LATE', 'OWED', 'OWED']);
+    expect(of(501)).toEqual(['LATE', 'LATE', 'OWED']);
+    expect(of(101)).toEqual(['OWED', 'OWED', 'OWED']);
+  });
+
   it('covers 1 to 24 opened months, forwards', async () => {
     const fx = await threeMonths();
     const invalid = withCode('SUMMARY_RANGE_INVALID');

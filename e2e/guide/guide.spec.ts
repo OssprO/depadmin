@@ -272,7 +272,8 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
 
   await expect(phone.getByRole('heading', { name: 'Hola, Depto 401' })).toBeVisible();
   await expect(phone.getByRole('region', { name: 'Caja' })).toBeVisible();
-  await expect(phone.getByRole('region', { name: 'Deptos con adeudo' })).toBeVisible();
+  await expect(phone.getByRole('region', { name: 'Tu depto' })).toBeVisible();
+  await expect(phone.getByRole('region', { name: 'Cobranza' })).toBeVisible();
   await shoot(phone, 'home');
 
   await phone

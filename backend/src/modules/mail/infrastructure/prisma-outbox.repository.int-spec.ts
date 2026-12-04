@@ -104,4 +104,29 @@ describe('PrismaOutboxRepository', () => {
     expect(await repository().deleteFinishedBefore(now)).toBe(0);
     expect(await repository().deleteFinishedBefore(now.plusSeconds(1))).toBe(1);
   });
+
+  it('tells what waits and since when, and what gave up since a moment', async () => {
+    const hour = 60 * 60;
+    await enqueue('nuevo@e.mx', now.plusSeconds(-hour));
+    await enqueue('viejo@e.mx', now.plusSeconds(-3 * hour));
+    const refused = await enqueue('rechazado@e.mx', now.plusSeconds(-5 * hour));
+    await repository().save(refused.failed('550', true, now.plusSeconds(-4 * hour)));
+    const long = await enqueue('antes@e.mx', now.plusSeconds(-50 * hour));
+    await repository().save(long.failed('550', true, now.plusSeconds(-49 * hour)));
+    await repository().expireLate(now.plusSeconds(2 * hour));
+
+    expect(await repository().healthSince(now.plusSeconds(-24 * hour))).toEqual({
+      pending: 0,
+      oldestPendingAt: null,
+      failed: 1,
+      expired: 2,
+    });
+    await enqueue('otro@e.mx', now.plusSeconds(-30));
+    expect(await repository().healthSince(now.plusSeconds(-60 * hour))).toEqual({
+      pending: 1,
+      oldestPendingAt: now.plusSeconds(-30),
+      failed: 2,
+      expired: 2,
+    });
+  });
 });

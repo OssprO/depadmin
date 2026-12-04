@@ -57,9 +57,9 @@ export const GUIDE: readonly GuideTopic[] = [
             alt: 'La pantalla «Elige tu contraseña», con la contraseña temporal y la nueva dos veces.',
           },
           {
-            text: 'Listo: llegas a «Inicio», con el dinero en caja, de quién es el turno y qué deptos deben.',
+            text: 'Listo: llegas a «Inicio». Lo primero depende de ti: si te toca administrar, lo que hay que hacer y lo que viene esta semana en el edificio; si no, «Tu depto» (lo que debes, tu próximo turno y cómo pagaste cada mes) y la cobranza del mes. Más abajo están la caja, con su saldo mes por mes y para cuántos meses alcanza, de quién es el turno, los gastos por tipo, los mayores gastos del año y las tarifas.',
             shot: 'home',
-            alt: 'La pantalla de inicio de un dueño.',
+            alt: 'La pantalla de inicio del depto que administra: esta semana en el edificio y el turno actual.',
           },
         ],
       },
@@ -297,7 +297,7 @@ export const GUIDE: readonly GuideTopic[] = [
       },
     ],
     tips: [
-      'Si tu depto debe algo, en «Inicio» aparece «Tu depto», con lo del mes y lo de antes. El día 1 también te llega por correo, si lo tienes confirmado.',
+      'En «Inicio», «Tu depto» dice lo que debes, lo del mes y lo de antes, y marca cada mes del último año: a tiempo, tarde o pendiente. El día 1 también te llega por correo, si lo tienes confirmado.',
       'Abajo de tus cuotas están tus pagos, cada uno con su folio y su «Recibo» en PDF, y tu estado de cuenta en PDF, al día de hoy o al cierre de un mes. Los puedes ver antes con «Vista previa» y compartir por WhatsApp.',
       'Un recibo dice «SIN EMITIR» hasta que la administración en turno lo emite; desde entonces lleva un código QR. Al escanearlo, una página pública dice si es auténtico, con su folio, fecha e importe, sin datos de nadie: así lo puede comprobar también quien rente tu depto.',
     ],

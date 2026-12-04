@@ -2,17 +2,29 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectSession } from '@/lib/http';
 import { historyOf, octoberReport } from '@/test/books';
+import { dashboardOf } from '@/test/dashboard';
 import { fakeApi, owner501, sessionFor, superadmin, tenant302 } from '@/test/fake-api';
 import { renderApp } from '@/test/render-app';
 import { currentShift } from '@/test/shifts';
 
 const SOME_ROW = '9c8b7a6f-5e4d-4c3b-8a2f-1e0d9c8b7a60';
 
-const owing = [
-  { unit: 302, outstanding: 70000, credit: 0 },
-  { unit: 102, outstanding: 140000, credit: 0 },
-  { unit: 501, outstanding: 0, credit: 70000 },
-];
+/** 102 owes September and October; 302, October. */
+const owing = dashboardOf({
+  collection: {
+    ok: true,
+    data: {
+      month: '2026-11',
+      fees: null,
+      units: 10,
+      upToDate: 8,
+      owing: [
+        { unit: 102, outstanding: 140000, overdue: 140000 },
+        { unit: 302, outstanding: 70000, overdue: 70000 },
+      ],
+    },
+  },
+});
 
 describe('HomePage', () => {
   beforeEach(() => {
@@ -40,7 +52,7 @@ describe('HomePage', () => {
             canWrite: false,
           }),
         ),
-      'GET /api/accounts': () => Response.json(owing),
+      'GET /api/dashboard': () => Response.json(owing),
       'GET /api/shifts/current': () => Response.json(currentShift()),
     });
     renderApp('/');
@@ -54,10 +66,15 @@ describe('HomePage', () => {
     expect(cash).toHaveTextContent('$6,130.00');
     expect(cash).toHaveTextContent('Saldo actual, con lo anotado hasta hoy.');
     expect(screen.getByText('noviembre 2026 no se ha abierto')).toBeInTheDocument();
-    const debts = within(await screen.findByRole('region', { name: 'Deptos con adeudo' }))
+    const collection = await screen.findByRole('region', { name: 'Cobranza' });
+    expect(collection).toHaveTextContent('8 de 10 deptos al corriente');
+    const debts = within(collection)
       .getAllByRole('listitem')
       .map((row) => row.textContent);
-    expect(debts).toEqual(['Depto 102debe $1,400.00', 'Depto 302debe $700.00']);
+    expect(debts).toEqual([
+      'Depto 102debe $1,400.00$1,400.00 de antes',
+      'Depto 302debe $700.00$700.00 de antes',
+    ]);
   });
 
   it('shows this month’s figures once it is open, and the garbage to confirm', async () => {
@@ -65,7 +82,7 @@ describe('HomePage', () => {
       'POST /api/auth/refresh': sessionFor(superadmin),
       'GET /api/months': () => Response.json(historyOf()),
       'GET /api/months/2026-11': () => Response.json(octoberReport({ month: '2026-11' })),
-      'GET /api/accounts': () => Response.json(owing.slice(2)),
+      'GET /api/dashboard': () => Response.json(dashboardOf({ audience: 'SUPERADMIN' })),
       'GET /api/shifts/current': () => Response.json(currentShift()),
     });
     renderApp('/');
@@ -75,8 +92,8 @@ describe('HomePage', () => {
     expect(cash).toHaveTextContent('Egresos de noviembre− $270.00');
     const tasks = await screen.findByRole('region', { name: 'Pendientes' });
     expect(within(tasks).getByRole('link')).toHaveTextContent('Confirmar 2 semanas de basura');
-    expect(await screen.findByRole('region', { name: 'Deptos con adeudo' })).toHaveTextContent(
-      'Todos al corriente.',
+    expect(await screen.findByRole('region', { name: 'Cobranza' })).toHaveTextContent(
+      'Nadie debe nada.',
     );
   });
 
@@ -114,7 +131,7 @@ describe('HomePage', () => {
         'GET /api/months': () => Response.json(historyOf()),
         'GET /api/months/2026-10': () => Response.json(october(true)),
         'GET /api/months/2026-11': () => Response.json(november),
-        'GET /api/accounts': () => Response.json([]),
+        'GET /api/dashboard': () => Response.json(dashboardOf()),
         'GET /api/shifts/current': () => Response.json(currentShift()),
       });
       renderApp('/');
@@ -131,12 +148,12 @@ describe('HomePage', () => {
         'GET /api/months': () => Response.json(historyOf()),
         'GET /api/months/2026-10': () => Response.json(october(false)),
         'GET /api/months/2026-11': () => Response.json(november),
-        'GET /api/accounts': () => Response.json([]),
+        'GET /api/dashboard': () => Response.json(dashboardOf()),
         'GET /api/shifts/current': () => Response.json(currentShift()),
       });
       renderApp('/');
 
-      await screen.findByRole('region', { name: 'Deptos con adeudo' });
+      await screen.findByRole('region', { name: 'Cobranza' });
       expect(screen.queryByRole('region', { name: 'Pendientes' })).not.toBeInTheDocument();
     });
 
@@ -146,12 +163,12 @@ describe('HomePage', () => {
         'GET /api/months': () => Response.json(historyOf([{ status: 'CLOSED' }])),
         'GET /api/months/2026-10': () => Response.json(october(true)),
         'GET /api/months/2026-11': () => Response.json(november),
-        'GET /api/accounts': () => Response.json([]),
+        'GET /api/dashboard': () => Response.json(dashboardOf()),
         'GET /api/shifts/current': () => Response.json(currentShift()),
       });
       renderApp('/');
 
-      await screen.findByRole('region', { name: 'Deptos con adeudo' });
+      await screen.findByRole('region', { name: 'Cobranza' });
       expect(screen.queryByRole('region', { name: 'Pendientes' })).not.toBeInTheDocument();
       expect(api.callsTo('GET /api/months/2026-10')).toHaveLength(0);
     });

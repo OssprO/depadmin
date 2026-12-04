@@ -776,3 +776,29 @@ model LegalAcceptance {
   @@index([document, version])
   @@map("legal_acceptance")
 }
+
+/// The last run of each scheduled job (phase 41), one row per job, for the superadmin's
+/// home. Written by `JobRunner` after every run, best effort.
+model JobRun {
+  name          String    @id
+  lastRunAt     DateTime  @map("last_run_at") @db.Timestamptz
+  failed        Boolean
+  /// What the run did, or why it failed; cut short.
+  note          String
+  lastSuccessAt DateTime? @map("last_success_at") @db.Timestamptz
+
+  @@map("job_run")
+}
+
+/// A backup that finished (phase 41). `infra/backup.sh` writes it with psql once restic has
+/// the copy: `nightly` also copied it to B2, `local` (from deploy.sh) only kept it on the VPS.
+model BackupRun {
+  id         BigInt   @id @default(autoincrement())
+  mode       String
+  finishedAt DateTime @default(now()) @map("finished_at") @db.Timestamptz
+  /// restic's short id of the database's snapshot.
+  snapshot   String?
+
+  @@index([finishedAt])
+  @@map("backup_run")
+}
