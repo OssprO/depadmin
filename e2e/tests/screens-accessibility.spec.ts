@@ -87,6 +87,11 @@ test('every main screen meets WCAG 2.1 AA as far as axe can tell', async ({ page
       'parámetros',
       (p) => expect(p.getByRole('region', { name: 'Cuota de mantenimiento' })).toBeVisible(),
     ],
+    [
+      '/contacts',
+      'agenda',
+      (p) => expect(p.getByRole('region', { name: 'Depto 101' })).toBeVisible(),
+    ],
     ['/tools', 'herramientas', (p) => expect(p.getByText('Contador de efectivo')).toBeVisible()],
     [
       '/tools/cash',

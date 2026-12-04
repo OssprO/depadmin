@@ -334,6 +334,31 @@ export const GUIDE: readonly GuideTopic[] = [
     ],
   },
   {
+    slug: 'contacts',
+    title: 'Llamar a un vecino o a un servicio',
+    summary: 'La agenda de los deptos y de los servicios del edificio',
+    intro:
+      'La agenda tiene los contactos que dio cada depto y los servicios del edificio: la limpieza, la basura, las cámaras, la pintura y los portones. Solo la ven los dueños.',
+    sections: [
+      {
+        steps: [
+          {
+            text: 'Toca «Más» → «Agenda» y busca el depto o el servicio. Toca «Llamar» para marcarle, o «WhatsApp» para abrir su chat.',
+            shot: 'contacts',
+            alt: 'El depto 401 en la agenda, con su contacto, su teléfono y los botones «Llamar» y «WhatsApp».',
+          },
+          {
+            text: 'Si llevas la administración del mes, toca «Agregar contacto» en el depto, escribe el nombre y el teléfono, y toca «Guardar». Con «Editar» y «Quitar» la mantienes al día, y con «Agregar servicio» sumas un servicio.',
+          },
+        ],
+      },
+    ],
+    tips: [
+      'Los teléfonos y correos de la agenda no salen de la app: no van en los PDF ni en los correos, y la bitácora solo dice que cambiaron.',
+      'Quien tiene una cuenta de solo lectura, como un inquilino, no ve la agenda.',
+    ],
+  },
+  {
     slug: 'rules',
     title: 'Leer el reglamento',
     summary: 'El reglamento interno y la ley de acuerdos',

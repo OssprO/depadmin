@@ -118,6 +118,10 @@ const OpeningBalancesPage = lazyRouteComponent(
   () => import('@/features/admin/routes/OpeningBalancesPage'),
   'OpeningBalancesPage',
 );
+const ContactsPage = lazyRouteComponent(
+  () => import('@/features/contacts/routes/ContactsPage'),
+  'ContactsPage',
+);
 const ParametersPage = lazyRouteComponent(
   () => import('@/features/parameters/routes/ParametersPage'),
   'ParametersPage',
@@ -532,6 +536,16 @@ const parametersRoute = createRoute({
   component: ParametersPage,
 });
 
+/** The agenda (phase 34): the owners and the superadmin; a read-only user goes home. */
+const contactsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/contacts',
+  beforeLoad: ({ context }) => {
+    if (context.user.role === 'READER') throw redirect({ to: '/' });
+  },
+  component: ContactsPage,
+});
+
 /** Utilities for everyone, apart from the books. */
 const toolsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -658,6 +672,7 @@ const routeTree = rootRoute.addChildren([
     activityCalendarRoute,
     auditRoute,
     parametersRoute,
+    contactsRoute,
     toolsRoute,
     cashCounterRoute,
     accountRoute,

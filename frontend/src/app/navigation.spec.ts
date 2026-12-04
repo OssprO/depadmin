@@ -13,7 +13,7 @@ describe('the menu (phase 40)', () => {
       [null, ['Inicio', 'Libro']],
       ['Turnos y avisos', ['Turnos', 'Avisos']],
       ['Cuentas y reportes', ['Estados de cuenta', 'Histórico', 'Bitácora']],
-      ['El edificio', ['Reglamento', 'Parámetros']],
+      ['El edificio', ['Reglamento', 'Parámetros', 'Agenda']],
       ['Herramientas', ['Herramientas']],
       ['Tu cuenta', ['Mi cuenta', 'Ayuda', 'Acerca de']],
     ]);
@@ -25,6 +25,14 @@ describe('the menu (phase 40)', () => {
     expect(admin('SUPERADMIN')).toBe(true);
     expect(admin('OWNER')).toBe(false);
     expect(admin('READER')).toBe(false);
+  });
+
+  it('shows the agenda to the owners and the superadmin, never to a reader (phase 34)', () => {
+    const agenda = (role: Parameters<typeof navigationFor>[0]) =>
+      navigationFor(role).some((group) => group.entries.some((item) => item.to === '/contacts'));
+    expect(agenda('OWNER')).toBe(true);
+    expect(agenda('SUPERADMIN')).toBe(true);
+    expect(agenda('READER')).toBe(false);
   });
 
   it('keeps the most used in the bottom bar, and the rest in «Más»', () => {

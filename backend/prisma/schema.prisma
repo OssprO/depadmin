@@ -85,6 +85,7 @@ model Unit {
   coversAsked      TemporaryDelegation[] @relation("temporary_administrator")
   coversGiven      TemporaryDelegation[] @relation("temporary_delegate")
   users            User[]
+  contacts         UnitContact[]
 
   @@map("unit")
 }
@@ -819,4 +820,35 @@ model BackupRun {
 
   @@index([finishedAt])
   @@map("backup_run")
+}
+
+/// Phase 34: someone a depto gave for the agenda. Its phone and email never leave the app.
+model UnitContact {
+  id         String   @id @db.Uuid
+  unitNumber Int      @map("unit_number")
+  name       String
+  /// The 10 digits of a Mexican number.
+  phone      String
+  email      String?
+  /// Who they are to the depto: «Dueña», «Inquilino».
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  unit Unit @relation(fields: [unitNumber], references: [number], onDelete: Restrict)
+
+  @@index([unitNumber])
+  @@map("unit_contact")
+}
+
+/// Phase 34: a service the building hires, in the agenda.
+model BuildingService {
+  id          String   @id @db.Uuid
+  name        String
+  contactName String?  @map("contact_name")
+  /// The 10 digits of a Mexican number.
+  phone       String?
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("building_service")
 }
