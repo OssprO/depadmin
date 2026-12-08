@@ -11,7 +11,13 @@ import {
 } from './password-recovery.js';
 import { ResetPassword } from './reset-password.js';
 import { SignIn } from './sign-in.js';
-import { fakeHasher, givenOwner, givenSuperadmin, identityFixture } from './testing.js';
+import {
+  fakeCommonPasswords,
+  fakeHasher,
+  givenOwner,
+  givenSuperadmin,
+  identityFixture,
+} from './testing.js';
 
 describe('password recovery', () => {
   let fx: ReturnType<typeof identityFixture>;
@@ -41,6 +47,7 @@ describe('password recovery', () => {
       fx.unitOfWork,
       fx.audit,
       fx.clock,
+      fakeCommonPasswords,
     );
     signIn = new SignIn(fx.users, fakeHasher, fx.unitOfWork, fx.clock, fx.sessions);
     await givenSuperadmin(fx.users);
@@ -141,6 +148,15 @@ describe('password recovery', () => {
       );
     });
 
+    it('refuses a common password and keeps the link for another try (phase 43)', async () => {
+      await request.execute('501');
+      const link = recoveryLink();
+      await expect(recover.execute(link, '1234567890')).rejects.toThrow(
+        withCode('PASSWORD_TOO_COMMON'),
+      );
+      await recover.execute(link, 'new password');
+    });
+
     it('replaces a temporary password too', async () => {
       const owner = (await fx.users.findById('u-501'))!;
       owner.resetPassword(await fakeHasher.hash('temporary'));
@@ -197,6 +213,7 @@ describe('password recovery', () => {
         fx.clock,
         fx.outbox,
         fx.sessions,
+        fakeCommonPasswords,
       );
       const reset = new ResetPassword(
         fx.users,

@@ -84,4 +84,13 @@ describe('HTTP platform (e2e)', () => {
     expect(response.headers['strict-transport-security']).toBeDefined();
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
   });
+
+  it('tells browsers to keep no API answer, errors included (phase 43)', async () => {
+    const answers = await Promise.all([
+      request(app.getHttpServer()).get('/api/health'),
+      request(app.getHttpServer()).get('/api/auth/me'),
+      request(app.getHttpServer()).get('/api/nope'),
+    ]);
+    for (const response of answers) expect(response.headers['cache-control']).toBe('no-store');
+  });
 });

@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import type { Env } from '../config/env.js';
 import { ProblemDetailsFilter } from './problem-details.filter.js';
@@ -21,6 +22,13 @@ export function configureApp(app: NestExpressApplication): NestExpressApplicatio
     .get('TRUST_PROXY', { infer: true });
   if (proxies.length > 0) app.set('trust proxy', proxies);
   app.use(helmet());
+  // Nothing the API answers is kept in a browser's cache (ASVS 8.2.1, phase 43): the agenda's
+  // phones or an account's statement must not stay on a shared device. A route that may be
+  // kept says so with its own @Header (the attachments, `private, max-age=3600`).
+  app.use((_request: Request, response: Response, next: NextFunction) => {
+    response.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use(cookieParser());
   // The history import file (ADR-0023) is about 200 KB; everything else is far smaller.
   // Registered here, Nest skips its default parser (100 KB).

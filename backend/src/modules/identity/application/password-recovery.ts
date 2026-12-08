@@ -14,6 +14,9 @@ import {
   type UnitOfWork,
 } from '../../../shared-kernel/index.js';
 import {
+  assertAcceptablePassword,
+  COMMON_PASSWORDS,
+  type CommonPasswords,
   LINKS_PER_HOUR,
   PASSWORD_HASHER,
   type PasswordHasher,
@@ -133,11 +136,13 @@ export class RecoverPassword {
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     @Inject(AUDIT_TRAIL) private readonly audit: AuditTrail,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(COMMON_PASSWORDS) private readonly commonPasswords: CommonPasswords,
   ) {}
 
   async execute(token: string, newPassword: string): Promise<void> {
     const { tokens, users, secrets } = this;
     const { link, user } = await recoveringUser(token, { tokens, users, secrets }, this.clock);
+    assertAcceptablePassword(newPassword, user.username, this.commonPasswords);
     const now = this.clock.now();
     const tracked = trackChanges(USER_AUDIT, user);
     user.changePassword(await this.hasher.hash(newPassword));
