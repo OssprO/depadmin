@@ -156,6 +156,9 @@ export default defineConfig([
     '**/coverage',
     '**/node_modules',
     'backend/src/platform/prisma/generated',
+    // Stryker's sandbox and reports (phase 43).
+    '**/.stryker-tmp',
+    'backend/reports',
   ]),
 
   js.configs.recommended,
