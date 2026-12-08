@@ -12,6 +12,8 @@ import {
 import {
   type AccessToken,
   type AccessTokenService,
+  type CommonPasswords,
+  normalizePasswordForCheck,
   normalizeUsername,
   type PasswordHasher,
   RefreshToken,
@@ -167,6 +169,12 @@ function propsOf(token: RefreshToken) {
 }
 
 /** Readable, reversible "hashes", so specs can tell which password was stored. */
+/** A short list of common passwords, for the specs. */
+export const fakeCommonPasswords: CommonPasswords = {
+  includes: (password) =>
+    ['1234567890', 'contraseña123'].includes(normalizePasswordForCheck(password)),
+};
+
 export const fakeHasher: PasswordHasher = {
   hash: (password) => Promise.resolve(`hashed:${password}`),
   verify: (hash, password) => Promise.resolve(hash === `hashed:${password}`),

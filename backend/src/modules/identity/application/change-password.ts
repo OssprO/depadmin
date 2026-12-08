@@ -13,6 +13,9 @@ import {
   ValidationError,
 } from '../../../shared-kernel/index.js';
 import {
+  assertAcceptablePassword,
+  COMMON_PASSWORDS,
+  type CommonPasswords,
   PASSWORD_HASHER,
   type PasswordHasher,
   REFRESH_TOKEN_REPOSITORY,
@@ -45,6 +48,7 @@ export class ChangePassword {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(OUTBOX) private readonly outbox: Outbox,
     private readonly sessions: SessionIssuer,
+    @Inject(COMMON_PASSWORDS) private readonly commonPasswords: CommonPasswords,
   ) {}
 
   async execute(
@@ -60,6 +64,7 @@ export class ChangePassword {
     if (newPassword === currentPassword) {
       throw new ValidationError('PASSWORD_UNCHANGED', 'The new password equals the current one');
     }
+    assertAcceptablePassword(newPassword, user.username, this.commonPasswords);
     const tracked = trackChanges(USER_AUDIT, user);
     user.changePassword(await this.hasher.hash(newPassword));
 

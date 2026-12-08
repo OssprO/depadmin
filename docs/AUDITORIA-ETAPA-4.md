@@ -30,7 +30,7 @@ La fase 43 (`docs/PLAN-ETAPA-4.md`) revisa todo otra vez, con la app terminada, 
 
 **Lo más importante:**
 
-- **El VPS expone un Strapi en el puerto 1337 por HTTP sin cifrar.** Es otro proyecto, pero comparte la máquina con DepAdmin (S-01).
+- **El VPS expone un Strapi en el puerto 1337 por HTTP sin cifrar.** Es de BrewerMap, otro proyecto del administrador que comparte la máquina (S-01); su arreglo se sigue allá, con el cambio de despliegue de ese proyecto.
 - **El correo sigue sin configurarse,** así que no hay recuperación de contraseña ni avisos por correo (O-01).
 
 El código de DepAdmin no tiene hallazgos altos. Los medios son defensas que ASVS nivel 2 pide y que el nivel 1 (`docs/SEGURIDAD.md`) no exigía.
@@ -158,7 +158,12 @@ Stryker (`pnpm --filter @depadmin/backend test:mutation`, `backend/stryker.confi
 
 Cada PR de arreglo marca aquí sus hallazgos como resueltos, con su número.
 
-| Id   | Estado   | PR  |
-| ---- | -------- | --- |
-| B-01 | En parte | 43a |
-| B-04 | Resuelto | 43a |
+| Id   | Estado                                                                                                                                                                                 | PR  |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
+| S-01 | Fuera del alcance: es de BrewerMap, que lo arregla con su nuevo despliegue                                                                                                             | —   |
+| S-02 | Resuelto: `no-store` en toda respuesta de la API (`configureApp`); los adjuntos conservan el suyo                                                                                      | 43b |
+| S-03 | Resuelto: `PASSWORD_TOO_COMMON` al cambiar o recuperar la contraseña, contra 9 155 contraseñas de 10 o más caracteres (NCSC vía SecLists, más algunas en español) y el propio usuario  | 43b |
+| S-04 | Resuelto: 300 por minuto por IP en el refresco y la salida                                                                                                                             | 43b |
+| S-05 | En parte: sin avisos altos. Quedan 4 moderados (`minimatch` < 11 dentro de Stryker, `glob` dentro del archivador de Testcontainers) que sus paquetes fijan; solo corren al desarrollar | 43b |
+| B-01 | En parte                                                                                                                                                                               | 43a |
+| B-04 | Resuelto                                                                                                                                                                               | 43a |

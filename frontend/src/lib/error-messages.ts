@@ -7,6 +7,8 @@ const MESSAGES: Record<string, string> = {
   TOO_MANY_REQUESTS: 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
   CURRENT_PASSWORD_INCORRECT: 'La contraseña actual no es correcta.',
   PASSWORD_UNCHANGED: 'La nueva contraseña debe ser distinta de la actual.',
+  PASSWORD_TOO_COMMON:
+    'Esa contraseña es de las más usadas y fácil de adivinar. Elige otra; una frase sirve bien.',
   SUPERADMIN_ONLY: 'Solo el superadmin puede hacer esto.',
   READ_ONLY: 'Tu usuario es de solo lectura: puedes ver todo, pero no cambiar nada.',
   ACCESS_DISABLED: 'Tu acceso está desactivado. Pídele al superadmin que lo reactive.',
