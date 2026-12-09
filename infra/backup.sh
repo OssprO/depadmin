@@ -32,6 +32,30 @@ ping() {
 restic() { docker compose --progress quiet run --rm -T --user "$(id -u):$(id -g)" restic "$@"; }
 dump() { docker compose exec -T db pg_dump -U depadmin -d depadmin --format=custom; }
 
+# Everything in the backups' folder must belong to its owner, deploy, who runs this script
+# from cron and from deploy.sh. restic writes as whoever runs it, so one run as root (an old
+# line in root's crontab, a `sudo ./backup.sh`) leaves files deploy cannot read, and the
+# next deploy stops at its backup (30 November 2026). Checked before restic writes anything.
+assert_owner() {
+  local owner group stray
+  owner="$(stat -c %U "$dir")"
+  group="$(stat -c %G "$dir")"
+  if [[ "$(id -un)" != "$owner" ]]; then
+    echo "backup: run it as ${owner}, not as $(id -un): sudo -iu ${owner} $(pwd)/backup.sh ${1:-}" >&2
+    ping /fail "run as $(id -un) instead of ${owner}"
+    exit 1
+  fi
+  stray="$(find "$dir" ! -user "$owner" 2> /dev/null || true)"
+  if [[ -n "$stray" ]]; then
+    echo "backup: these files in ${dir} are not ${owner}'s, and restic would fail on them:" >&2
+    head -n 5 <<< "$stray" | sed 's/^/  /' >&2
+    echo "  ($(grep -c . <<< "$stray") found). Give them back, as root: chown -R ${owner}:${group} ${dir}" >&2
+    ping /fail "files in ${dir} that are not ${owner}'s"
+    exit 1
+  fi
+}
+assert_owner "$@"
+
 if [[ -z "$(env_value RESTIC_PASSWORD)" ]]; then
   # Until restic is set up (docs/DESPLIEGUE.md §9), a plain dump as before, and a warning.
   file="${dir}/depadmin-$(date +%Y%m%d-%H%M).dump"
