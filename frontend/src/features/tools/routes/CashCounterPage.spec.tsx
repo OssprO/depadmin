@@ -31,10 +31,14 @@ describe('tools', () => {
     const { router } = renderApp('/more');
 
     await userEvent.click(await screen.findByRole('link', { name: /Herramientas/ }));
-    expect(await screen.findByRole('heading', { name: 'Herramientas' })).toBeVisible();
+    // The screen's own title: «Más» also has a group called «Herramientas» (phase 40), which
+    // findBy may catch just before the navigation takes it away.
+    expect(await screen.findByRole('heading', { name: 'Herramientas', level: 1 })).toBeVisible();
     await userEvent.click(await screen.findByRole('link', { name: /Contador de efectivo/ }));
 
-    expect(await screen.findByRole('heading', { name: 'Contador de efectivo' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'Contador de efectivo', level: 1 }),
+    ).toBeVisible();
     expect(router.state.location.pathname).toBe('/tools/cash');
   });
 
