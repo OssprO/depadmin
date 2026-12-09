@@ -16,12 +16,16 @@ export default {
     '!src/**/index.ts',
   ],
   ignoreStatic: true,
+  // Changing a string tests nothing worth keeping: an error's message goes to the logs, and
+  // its code, which the app reads, is asserted with `withCode` (phase 43c).
+  mutator: { excludedMutations: ['StringLiteral'] },
   reporters: ['clear-text', 'progress', 'html', 'json'],
   htmlReporter: { fileName: 'reports/mutation/index.html' },
   jsonReporter: { fileName: 'reports/mutation/mutation.json' },
   tempDirName: '.stryker-tmp',
-  // Measured at 88.56% when the floor was set (phase 43).
-  thresholds: { high: 90, low: 80, break: 85 },
+  // 88.56% in phase 43a; 95.53% in 43c, without the string mutations and with the edges
+  // of settings, governance, history and reminders tested.
+  thresholds: { high: 95, low: 90, break: 92 },
   concurrency: 4,
   timeoutMS: 20_000,
 };
