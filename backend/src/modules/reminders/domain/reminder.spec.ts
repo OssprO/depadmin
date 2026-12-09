@@ -193,6 +193,8 @@ describe('closing the months', () => {
       until: LocalDate.parse('2027-02-05'),
       months: [m('2026-12')],
     });
+    // Through the 5th, the last of the closing days (phase 43).
+    expect(ofKind(due('2027-01-05', open), 'CLOSE_MONTHS')).toHaveLength(1);
     expect(ofKind(due('2027-01-06', open), 'CLOSE_MONTHS')).toEqual([]);
   });
 
