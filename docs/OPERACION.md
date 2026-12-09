@@ -131,9 +131,10 @@ Solo si los datos se perdieron o se dañaron. Para comprobar que los respaldos s
 
 4. Anota la fecha, el snapshot, las cifras y el tiempo en la tabla de abajo. Si falló, la salida dice en qué paso (`failed at: …`), y healthchecks.io manda el mismo aviso.
 
-| Fecha                   | Snapshot (B2) | Movimientos | Usuarios | Bitácora | Archivos | Tiempo | Quién                                                             |
-| ----------------------- | ------------- | ----------- | -------- | -------- | -------- | ------ | ----------------------------------------------------------------- |
-| 24 de noviembre de 2026 | —             | —           | —        | —        | —        | —      | El superadmin, al configurar los respaldos (`DESPLIEGUE.md` §9.4) |
+| Fecha                   | Snapshot (B2)                                                          | Movimientos | Usuarios | Bitácora | Archivos | Tiempo | Quién                                                                        |
+| ----------------------- | ---------------------------------------------------------------------- | ----------- | -------- | -------- | -------- | ------ | ---------------------------------------------------------------------------- |
+| 24 de noviembre de 2026 | —                                                                      | —           | —        | —        | —        | —      | El superadmin, al configurar los respaldos (`DESPLIEGUE.md` §9.4)            |
+| 9 de diciembre de 2026  | `12185af4`, el nocturno del 9 de diciembre (09:30 UTC, 3:30 en el VPS) | 1433        | 11       | 239      | 0        | 7 s    | El superadmin (fase 43d, con el script anterior: el snapshot se leyó aparte) |
 
 ### 4.2 Restaurar de verdad
 
