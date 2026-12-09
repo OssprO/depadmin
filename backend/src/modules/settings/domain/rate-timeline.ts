@@ -7,7 +7,7 @@ import {
 } from '../../../shared-kernel/index.js';
 
 /** The longest summary of the agreement behind a change. */
-export const RATE_AGREEMENT_MAX_LENGTH = 300;
+const RATE_AGREEMENT_MAX_LENGTH = 300;
 
 /**
  * Where a change was decided: the building votes its rates (ADR-0031). Until the app holds

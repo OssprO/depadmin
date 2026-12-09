@@ -14,7 +14,7 @@ export type RateName = (typeof RATE_NAMES)[number];
 export type Rates = Readonly<Record<RateName, Money>>;
 
 /** Values observed in the current reports (spec 4.2 to 4.4). */
-export const INITIAL_RATES: Rates = {
+const INITIAL_RATES: Rates = {
   maintenanceFee: Money.ofPesos(700),
   cleaningPerVisit: Money.ofPesos(270),
   garbageWeekly: Money.ofPesos(150),

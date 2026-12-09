@@ -1,7 +1,6 @@
 // In-memory adapters for the governance specs. Excluded from the build.
 import { ConflictError, type LocalDate, type UnitNumber } from '../../../shared-kernel/index.js';
 import {
-  DEFAULT_VOTING_RULES,
   type DocumentKind,
   type DocumentRepository,
   type DocumentVersion,
@@ -9,10 +8,8 @@ import {
   Reform,
   type ReformRepository,
   type ReformVote,
-  type VotingRules,
 } from '../domain/index.js';
 import type { DocumentRenderer, PrintedDocument } from './documents.js';
-import type { VotingRulesSource } from './reforms.js';
 
 export class InMemoryDocumentRepository implements DocumentRepository {
   readonly versions: DocumentVersion[] = [];
@@ -169,15 +166,6 @@ export class InMemoryReformRepository implements ReformRepository {
     const stored = this.rows.get(reformId);
     if (stored) this.rows.set(reformId, Reform.restore({ ...this.propsOf(stored), votes: [] }));
     return Promise.resolve();
-  }
-}
-
-/** The rules of phase 27a, or others for a spec. */
-export class StaticVotingRules implements VotingRulesSource {
-  constructor(private readonly rules: VotingRules = DEFAULT_VOTING_RULES) {}
-
-  on(): Promise<VotingRules> {
-    return Promise.resolve(this.rules);
   }
 }
 

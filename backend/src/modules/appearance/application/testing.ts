@@ -10,7 +10,7 @@ import {
   SchedulePalette,
 } from './palettes.js';
 
-export class InMemoryPaletteScheduleRepository implements PaletteScheduleRepository {
+class InMemoryPaletteScheduleRepository implements PaletteScheduleRepository {
   readonly rows = new Map<string, PaletteSchedule>();
 
   add(schedule: PaletteSchedule): Promise<void> {

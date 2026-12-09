@@ -1,7 +1,7 @@
 // What the summary's charts share: their scale, their axis labels and their columns.
 
 /** A round step that splits `span` in about `count` parts: 1, 2, 2.5 or 5 times a power of 10. */
-export function niceStep(span: number, count: number): number {
+function niceStep(span: number, count: number): number {
   const raw = span / count;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const normal = raw / magnitude;

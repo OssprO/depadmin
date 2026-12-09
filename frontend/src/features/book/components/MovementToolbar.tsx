@@ -27,9 +27,8 @@ export function MovementToolbar(props: MovementToolbarProps) {
   const { calendar, onCalendarChange } = props;
   /** Changes some filters; `undefined` takes one off. */
   const set = (patch: { [K in keyof MovementFilters]?: MovementFilters[K] | undefined }) => {
-    const next: Record<string, unknown> = { ...filters, ...patch };
-    for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
-    onFiltersChange(next);
+    const merged = Object.entries({ ...filters, ...patch });
+    onFiltersChange(Object.fromEntries(merged.filter(([, value]) => value !== undefined)));
   };
 
   return (

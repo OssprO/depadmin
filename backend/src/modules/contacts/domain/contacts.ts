@@ -1,10 +1,10 @@
 import { ConflictError, type UnitNumber, ValidationError } from '../../../shared-kernel/index.js';
 import type { PhoneNumber } from './phone-number.js';
 
-export const CONTACT_NAME_MAX_LENGTH = 80;
-export const CONTACT_NOTE_MAX_LENGTH = 60;
-export const SERVICE_NOTES_MAX_LENGTH = 500;
-export const EMAIL_MAX_LENGTH = 254;
+const CONTACT_NAME_MAX_LENGTH = 80;
+const CONTACT_NOTE_MAX_LENGTH = 60;
+const SERVICE_NOTES_MAX_LENGTH = 500;
+const EMAIL_MAX_LENGTH = 254;
 /** A depto gives a few: its owner, a tenant, a relative. */
 export const MAX_CONTACTS_PER_UNIT = 5;
 

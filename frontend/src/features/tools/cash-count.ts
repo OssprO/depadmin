@@ -9,7 +9,7 @@ import {
 // The denominations and the sums are shared with the API (phase 38), which checks the same
 // pieces when a count is saved; here are the form's strings.
 
-export { DENOMINATIONS, type Denomination, PIECES_MAX_DIGITS };
+export { DENOMINATIONS, type Denomination };
 
 /** What is typed in a field, kept to digits: "12", "" (nothing yet), never "1.5" or "-2". */
 export function piecesInput(text: string): string {
@@ -17,7 +17,7 @@ export function piecesInput(text: string): string {
 }
 
 /** How many pieces a field holds; blank is none. */
-export function piecesOf(text: string | undefined): number {
+function piecesOf(text: string | undefined): number {
   return text ? Number(text) : 0;
 }
 

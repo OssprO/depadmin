@@ -158,7 +158,7 @@ describe('concurrent requests', () => {
     expect(statuses(responses)).toEqual([204, 409]);
     expect(codeOf(responses, 409)).toBe('TEMPORARY_DELEGATION_ANSWERED');
     const { status } = await ctx.database.client.temporaryDelegation.findFirstOrThrow();
-    expect(status).toBe(responses[0]?.status === 204 ? 'ACCEPTED' : 'WITHDRAWN');
+    expect(status).toBe(responses[0].status === 204 ? 'ACCEPTED' : 'WITHDRAWN');
   });
 
   it('closes the month only after a row being written commits, and counts it', async () => {

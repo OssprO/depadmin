@@ -170,6 +170,17 @@ export default defineConfig([
         tsconfigRootDir: import.meta.dirname,
       },
     },
+    // From strictTypeChecked, the rules that catch mistakes rather than style (phase 43,
+    // docs/AUDITORIA-ETAPA-4.md B-02): a check that can never fail, a deprecated API, a
+    // spread that loses what it copies, and a delete on a computed key.
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'error',
+      '@typescript-eslint/no-deprecated': 'error',
+      '@typescript-eslint/no-misused-spread': 'error',
+      '@typescript-eslint/no-dynamic-delete': 'error',
+      // Leaving a key out is `const { [key]: _removed, ...rest } = object`, not a delete.
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+    },
   },
   {
     files: ['**/*.{js,mjs}'],

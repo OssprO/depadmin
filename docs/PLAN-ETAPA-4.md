@@ -482,7 +482,7 @@ DepAdmin guarda datos personales de los vecinos (nombres, usuarios, correos, pag
 
 🔴 **Alta · Peso L**
 
-**En curso.** Los hallazgos están en [`AUDITORIA-ETAPA-4.md`](AUDITORIA-ETAPA-4.md) (PR 43a); los arreglos van en los PRs 43b a 43e y en pasos del administrador en el VPS.
+**Hecha** (diciembre de 2026). Los hallazgos están en [`AUDITORIA-ETAPA-4.md`](AUDITORIA-ETAPA-4.md) (PR 43a), y sus arreglos en los PRs 43b a 43e y en pasos del administrador en el VPS; su §7 dice cómo quedó cada uno. Quedan dos cosas que no son código: pasar el DMARC a `p=reject` hacia el 23 de diciembre de 2026, y elegir al suplente del superadmin (O-04).
 
 DepAdmin tiene que quedar impecable: segura, correcta y bien hecha. Esta fase revisa todo otra vez, con la app terminada, y arregla lo que encuentre.
 

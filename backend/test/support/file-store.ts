@@ -59,7 +59,7 @@ export class FakeFileStore implements FileStore {
 export const fakeJpeg = (size = 64) => withSignature([0xff, 0xd8, 0xff, 0xe0], size);
 export const fakePdf = (size = 64) =>
   withSignature(
-    [...'%PDF-1.7'].map((c) => c.charCodeAt(0)),
+    Array.from('%PDF-1.7', (c) => c.charCodeAt(0)),
     size,
   );
 

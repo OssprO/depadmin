@@ -51,12 +51,12 @@ import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './refre
  * Recovery requests from one IP an hour (ADR-0033). Each depto has its own internet, so this
  * is one household's; the 3 an hour per username are counted by the use case, silently.
  */
-export const PASSWORD_RECOVERIES_PER_HOUR = 5;
+const PASSWORD_RECOVERIES_PER_HOUR = 5;
 /**
  * The public session routes (refresh and sign-out), per IP (phase 43): their token cannot be
  * guessed, but nothing else stopped a loop. Room for a household's tabs and devices.
  */
-export const SESSION_CALLS_PER_MINUTE = 300;
+const SESSION_CALLS_PER_MINUTE = 300;
 const HOUR_MS = 60 * 60 * 1000;
 
 @Controller('auth')

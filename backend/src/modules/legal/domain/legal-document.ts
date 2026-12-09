@@ -10,8 +10,8 @@ import {
 export const LEGAL_DOCUMENTS = ['TERMS_OF_USE', 'PRIVACY_NOTICE'] as const;
 export type LegalDocument = (typeof LEGAL_DOCUMENTS)[number];
 
-export const LEGAL_TEXT_MAX_LENGTH = 50_000;
-export const LEGAL_SUMMARY_MAX_LENGTH = 300;
+const LEGAL_TEXT_MAX_LENGTH = 50_000;
+const LEGAL_SUMMARY_MAX_LENGTH = 300;
 
 const PLACEHOLDER = /\{\{[^{}]*\}\}/;
 

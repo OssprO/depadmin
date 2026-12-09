@@ -214,6 +214,83 @@ describe('ParametersPage', () => {
     );
   });
 
+  it('lists each change by its vote: the tally, the deadline, or whether it was applied (phase 43)', async () => {
+    const summary = (
+      id: string,
+      title: string,
+      status: Reform['status'],
+      more: Partial<ReformsResponse['reforms'][number]> = {},
+    ): ReformsResponse['reforms'][number] => ({
+      id,
+      target: 'PARAMETER',
+      kind: null,
+      title,
+      status,
+      baseVersion: null,
+      parameter: 'maintenanceFee',
+      value: 75000,
+      appliesFrom: '2027-01',
+      appliedFrom: null,
+      proposerUnit: 501,
+      publishedAt: null,
+      closesOn: null,
+      decidedAt: null,
+      tally: { inFavor: 0, against: 0, pending: 10, inactive: 0 },
+      ...more,
+    });
+    const tally = (inFavor: number, against: number) => ({
+      inFavor,
+      against,
+      pending: 10 - inFavor - against,
+      inactive: 0,
+    });
+    fakeApi({
+      'POST /api/auth/refresh': sessionFor(owner501),
+      'GET /api/rates': () => Response.json(rates(true)),
+      'GET /api/voting-rules': () => Response.json(votingRules()),
+      'GET /api/parameters/reforms': () =>
+        Response.json({
+          canPropose: true,
+          reforms: [
+            summary('0b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d41', 'Basura a $160', 'VOTING', {
+              closesOn: '2026-12-20',
+              tally: tally(3, 1),
+            }),
+            summary('0b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d42', 'Limpieza a $300', 'DRAFT'),
+            summary('0b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d43', 'Multa a $600', 'OUTDATED'),
+            summary('0b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d44', 'Cuota a $750', 'APPROVED', {
+              tally: tally(6, 0),
+            }),
+            summary('0b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d45', 'Cuota a $800', 'APPROVED', {
+              appliedFrom: '2027-02',
+              tally: tally(7, 1),
+            }),
+            summary('0b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d46', 'Cuota a $900', 'REJECTED', {
+              tally: tally(2, 5),
+            }),
+          ],
+        }),
+    });
+    renderApp('/parameters');
+
+    const reforms = await screen.findByRole('region', { name: 'Cambios por votación' });
+    const line = async (title: string) =>
+      (await within(reforms).findByRole('link', { name: new RegExp(title.replace('$', '\\$')) }))
+        .textContent;
+    expect(await line('Basura a $160')).toMatch(
+      /3 a favor · 1 en contra · se vota hasta el .*20 de diciembre de 2026/,
+    );
+    expect(await line('Limpieza a $300')).toContain('Solo tú lo ves hasta que lo publiques');
+    expect(await line('Multa a $600')).toContain('Otra reforma se aprobó antes');
+    expect(await line('Cuota a $750')).toContain('Aprobada: falta aplicarla');
+    expect(await line('Cuota a $800')).toContain('Aplicada desde febrero 2027');
+    expect(await line('Cuota a $900')).toContain('2 a favor · 5 en contra');
+    expect(within(reforms).getByRole('link', { name: /Cuota a \$900/ })).toHaveAttribute(
+      'href',
+      '/parameters/reforms/0b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d46',
+    );
+  });
+
   it('is reachable from «Más»', async () => {
     fakeApi({ 'POST /api/auth/refresh': sessionFor(owner501) });
     renderApp('/more');

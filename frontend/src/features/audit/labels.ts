@@ -1,17 +1,4 @@
-import type {
-  DocumentKind,
-  AuditLogEntry,
-  AuditValue,
-  DelegationReason,
-  LegalDocument,
-  FieldChange,
-  PaletteId,
-  ParameterName,
-  PaymentMethod,
-  RateNameValue,
-  ReformStatus,
-  Role,
-} from '@depadmin/shared';
+import type { AuditLogEntry, AuditValue, FieldChange } from '@depadmin/shared';
 import { PALETTES } from '@depadmin/shared';
 import {
   formatDay,
@@ -272,6 +259,14 @@ function formatDebts(value: string): string {
     .join('; ');
 }
 
+/**
+ * A code's label, or nothing when this version of the app does not know the code: a newer
+ * API, or a value retired since, is shown as it is.
+ */
+function known<T>(labels: Readonly<Partial<Record<string, T>>>, code: string | number) {
+  return labels[String(code)];
+}
+
 const money = (value: string | number) => (typeof value === 'number' ? formatMoney(value) : value);
 
 /** Field values that read better than their stored form. */
@@ -284,14 +279,14 @@ function longText(value: string | number): string {
 
 const VALUES: Record<string, Record<string, (value: string | number) => string>> = {
   user: {
-    role: (v) => ROLES[v as Role] ?? String(v),
+    role: (v) => known(ROLES, v) ?? String(v),
     expiresOn: (v) => formatFullDate(String(v)),
   },
   session: { startedAt: (v) => `${formatDay(String(v))}, ${formatTime(String(v))}` },
   unit: { inactivePeriods: (v) => formatMonths(String(v)) },
   shift_delegation: {
     months: (v) => formatMonths(String(v)),
-    reason: (v) => REASONS[v as DelegationReason] ?? String(v),
+    reason: (v) => known(REASONS, v) ?? String(v),
   },
   charge: {
     month: (v) => formatMonth(String(v)),
@@ -300,10 +295,10 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
   },
   cash_movement: {
     date: (v) => formatLocalDate(String(v)),
-    category: (v) => CATEGORIES[v as keyof typeof CATEGORIES] ?? String(v),
+    category: (v) => known(CATEGORIES, v) ?? String(v),
     amount: money,
     week: (v) => formatWeek(String(v)),
-    paymentMethod: (v) => PAYMENT_METHOD_LABELS[v as PaymentMethod] ?? String(v),
+    paymentMethod: (v) => known(PAYMENT_METHOD_LABELS, v) ?? String(v),
   },
   monthly_report: {
     status: (v) => MONTH_STATUS[v] ?? String(v),
@@ -315,14 +310,14 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
   reporting_start: { month: (v) => formatMonth(String(v)), openingBalance: money },
   opening_balance: { debts: (v) => formatDebts(String(v)), credit: money },
   rate_change: {
-    rate: (v) => RATES[v as RateNameValue]?.title ?? String(v),
+    rate: (v) => known(RATES, v)?.title ?? String(v),
     effectiveFrom: (v) => formatMonth(String(v).slice(0, 7)),
     amount: money,
     agreedOn: (v) => formatFullDate(String(v)),
   },
   notice: { expiresOn: (v) => formatFullDate(String(v)) },
   palette_schedule: {
-    palette: (v) => PALETTES[v as PaletteId]?.name ?? String(v),
+    palette: (v) => known(PALETTES, v)?.name ?? String(v),
     from: (v) => formatFullDate(String(v)),
     to: (v) => formatFullDate(String(v)),
   },
@@ -331,16 +326,16 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     text: longText,
   },
   reform: {
-    document: (v) => DOCUMENT_TITLES[v as DocumentKind] ?? String(v),
-    status: (v) => REFORM_STATUS[v as ReformStatus] ?? String(v),
+    document: (v) => known(DOCUMENT_TITLES, v) ?? String(v),
+    status: (v) => known(REFORM_STATUS, v) ?? String(v),
     closesOn: (v) => formatFullDate(String(v)),
     text: longText,
-    parameter: (v) => PARAMETERS[v as ParameterName]?.title ?? String(v),
+    parameter: (v) => known(PARAMETERS, v)?.title ?? String(v),
     appliesFrom: (v) => formatMonth(String(v).slice(0, 7)),
     appliedFrom: (v) => formatMonth(String(v).slice(0, 7)),
   },
   legal_document: { text: longText },
-  legal_acceptance: { document: (v) => LEGAL_TITLES[v as LegalDocument] ?? String(v) },
+  legal_acceptance: { document: (v) => known(LEGAL_TITLES, v) ?? String(v) },
   temporary_delegation: {
     startsOn: (v) => formatFullDate(String(v)),
     endsOn: (v) => formatFullDate(String(v)),
@@ -348,7 +343,7 @@ const VALUES: Record<string, Record<string, (value: string | number) => string>>
     endedBy: (v) => COVER_ENDERS[String(v)] ?? String(v),
   },
   voting_rule_change: {
-    rule: (v) => PARAMETERS[v as ParameterName]?.title ?? String(v),
+    rule: (v) => known(PARAMETERS, v)?.title ?? String(v),
     effectiveFrom: (v) => formatMonth(String(v).slice(0, 7)),
     agreedOn: (v) => formatFullDate(String(v)),
   },
@@ -380,11 +375,11 @@ const SUBJECTS: Record<string, (label: string) => string> = {
   rate_change: (label) => `desde ${formatMonth(label)}`,
   notice: (label) => `«${label}»`,
   palette_schedule: (label) => `«${label}»`,
-  governing_document: (label) => `«${DOCUMENT_TITLES[label as DocumentKind] ?? label}»`,
+  governing_document: (label) => `«${known(DOCUMENT_TITLES, label) ?? label}»`,
   reform: (label) => `«${label}»`,
   voting_rule_change: (label) => `desde ${formatMonth(label)}`,
-  legal_document: (label) => `«${LEGAL_TITLES[label as LegalDocument] ?? label}»`,
-  legal_acceptance: (label) => `«${LEGAL_TITLES[label as LegalDocument] ?? label}»`,
+  legal_document: (label) => `«${known(LEGAL_TITLES, label) ?? label}»`,
+  legal_acceptance: (label) => `«${known(LEGAL_TITLES, label) ?? label}»`,
   attachment: (label) => `«${label}»`,
   building_service: (label) => `«${label}»`,
 };

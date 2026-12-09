@@ -16,7 +16,7 @@ import { LoadShiftCalendar, type ShiftCalendar } from './shift-calendar.js';
 import { skipPenaltiesOf } from './skip-penalties.js';
 
 /** The longest range one request may ask for. */
-export const MAX_CALENDAR_MONTHS = 36;
+const MAX_CALENDAR_MONTHS = 36;
 
 /** A calendar covers 1 to `MAX_CALENDAR_MONTHS` months, oldest first. */
 export function assertCalendarRange(from: YearMonth, to: YearMonth): void {

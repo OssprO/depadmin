@@ -9,8 +9,8 @@ import {
   WriteAccessPolicy,
 } from '../../../shared-kernel/index.js';
 
-export const NOTICE_TITLE_MAX_LENGTH = 100;
-export const NOTICE_BODY_MAX_LENGTH = 2000;
+const NOTICE_TITLE_MAX_LENGTH = 100;
+const NOTICE_BODY_MAX_LENGTH = 2000;
 
 /**
  * Who published a notice, as they were then: the shift administrator, by depto, or the

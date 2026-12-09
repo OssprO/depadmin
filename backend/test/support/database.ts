@@ -60,7 +60,8 @@ export function useTestDatabase(): { readonly database: PrismaDatabase } {
   });
 
   afterAll(async () => {
-    await context.database?.disconnect();
+    // Undefined when the database failed to connect.
+    await (context.database as PrismaDatabase | undefined)?.disconnect();
   });
 
   return context;

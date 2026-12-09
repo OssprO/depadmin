@@ -11,7 +11,7 @@ const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/;
 
 /** Something, an @, a domain with a dot: the confirmation link proves the rest. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const EMAIL_MAX_LENGTH = 254;
+const EMAIL_MAX_LENGTH = 254;
 
 /** Usernames are case-insensitive: "Admin" and "admin" are the same user. */
 export function normalizeUsername(username: string): string {

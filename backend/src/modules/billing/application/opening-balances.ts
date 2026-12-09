@@ -32,7 +32,7 @@ export interface OpeningDebt {
  * A depto's opening balance in the audit log. Debts read like "2025-08 MAINTENANCE_FEE
  * 60000, 2026-07 SHIFT_SKIP_PENALTY 50000" (amounts in centavos).
  */
-export const OPENING_BALANCE_AUDIT: AuditSubject<OpeningBalance> = {
+const OPENING_BALANCE_AUDIT: AuditSubject<OpeningBalance> = {
   entity: 'opening_balance',
   id: (balance) => String(balance.unit.value),
   label: (balance) => String(balance.unit.value),
@@ -45,7 +45,7 @@ export const OPENING_BALANCE_AUDIT: AuditSubject<OpeningBalance> = {
   }),
 };
 
-export const OPENING_BALANCE_SET = 'OPENING_BALANCE_SET';
+const OPENING_BALANCE_SET = 'OPENING_BALANCE_SET';
 
 /** Every depto's opening balance for books that start in `start`. */
 @Injectable()

@@ -15,7 +15,7 @@ import {
 } from '../domain/index.js';
 
 /** How far back the failed and expired emails count. */
-export const OUTBOX_HEALTH_DAYS = 7;
+const OUTBOX_HEALTH_DAYS = 7;
 
 export interface OutboxStatus extends OutboxHealth {
   /** Whether an email provider is set up; without one, every email waits. */

@@ -11,7 +11,7 @@ import {
  * month decides that month's charges and shift coverage, so a single boolean is not enough.
  * Status changes take effect for whole months.
  */
-export const OWNER_NAME_MAX_LENGTH = 80;
+const OWNER_NAME_MAX_LENGTH = 80;
 
 export class Unit {
   private constructor(

@@ -73,7 +73,7 @@ export class PrismaStoredFileRepository implements StoredFileRepository {
   }
 }
 
-export function toStoredFile(row: StoredFileRow): StoredFile {
+function toStoredFile(row: StoredFileRow): StoredFile {
   return {
     id: row.id,
     name: row.name,

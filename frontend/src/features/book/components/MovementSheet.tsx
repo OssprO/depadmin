@@ -88,7 +88,7 @@ function formSchema(month: string) {
     .object({
       category: movementCategorySchema,
       date: z.string().refine((date) => date.startsWith(`${month}-`), {
-        message: `La fecha debe ser de ${formatMonth(month)}`,
+        error: `La fecha debe ser de ${formatMonth(month)}`,
       }),
       amount: z
         .string()

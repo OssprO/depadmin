@@ -143,9 +143,7 @@ export function ShiftsPage() {
   const loaded = ahead.data !== undefined && earlier.every((query) => query.data !== undefined);
   const shown = ranges[0]?.from ?? start;
   const hasEarlier = shown !== undefined && rotationStart !== undefined && shown > rotationStart;
-  const months = loaded
-    ? [...earlier.flatMap((query) => query.data ?? []), ...(ahead.data ?? [])]
-    : [];
+  const months = loaded ? [...earlier.flatMap((query) => query.data), ...ahead.data] : [];
 
   return (
     <div className="flex flex-col gap-4">

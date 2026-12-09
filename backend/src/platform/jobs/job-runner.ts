@@ -4,7 +4,7 @@ import type { Env } from '../config/env.js';
 import { JobRunLog } from './job-run-log.js';
 
 /** How long a report to healthchecks.io may take before the job gives up on it. */
-export const HEARTBEAT_TIMEOUT_MS = 10_000;
+const HEARTBEAT_TIMEOUT_MS = 10_000;
 const MAX_REPORT_LENGTH = 1000;
 
 /**
