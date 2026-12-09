@@ -52,5 +52,6 @@ Cada ADR documenta una decisión: el contexto, lo que se decidió y sus consecue
 | [0046](0046-inicio-con-widgets.md)                  | Inicio con widgets: una sola lectura (`GetDashboard`), cada widget por su cuenta y el orden de cada cuenta                   | Aceptado             |
 | [0047](0047-sesiones-activas.md)                    | Sesiones activas en _Mi cuenta_: cada quien ve y cierra las suyas, y una sesión cerrada queda fuera al instante              | Aceptado             |
 | [0048](0048-agenda-de-contactos.md)                 | La agenda de contactos: la leen los dueños y el superadmin, la edita el administrador en turno, sin teléfonos en la bitácora | Aceptado             |
+| [0049](0049-contador-guardado.md)                   | El contador de efectivo suma la cuenta del administrador, compara con la caja y guarda el estado de cada dueño, sin bitácora | Aceptado             |
 
 Plantilla: copia cualquier ADR y conserva las secciones _Contexto_, _Decisión_ y _Consecuencias_.

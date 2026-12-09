@@ -23,6 +23,21 @@ ping() {
 }
 psql() { docker compose exec -T -e PGOPTIONS="-c client_min_messages=warning" db psql -U depadmin -v ON_ERROR_STOP=1 "$@"; }
 
+# As in backup.sh: only the owner of the backups' folder, deploy, runs it. Run as root it
+# would leave restic's cache as root's, and the next backup would fail on it.
+owner="$(stat -c %U "$dir")"
+if [[ "$(id -un)" != "$owner" ]]; then
+  echo "restore-test: run it as ${owner}, not as $(id -un): sudo -iu ${owner} $(pwd)/restore-test.sh" >&2
+  exit 1
+fi
+stray="$(find "$dir" ! -user "$owner" 2> /dev/null || true)"
+if [[ -n "$stray" ]]; then
+  echo "restore-test: files in ${dir} that are not ${owner}'s, such as $(head -n 1 <<< "$stray")." >&2
+  echo "  Give them back, as root: chown -R ${owner}:$(stat -c %G "$dir") ${dir}" >&2
+  exit 1
+fi
+started=$SECONDS
+
 staging="${dir}/.restore-test.dump.part"
 files="${dir}/.restore-test-files"
 cleanup() {
@@ -37,7 +52,9 @@ trap 'ping /fail "failed at: $step"' ERR
 step="downloading the latest backup from B2"
 # Each run saves two snapshots, the database and the files: --path picks the database's.
 restic() { docker compose --progress quiet run --rm -T --user "$(id -u):$(id -g)" restic -r "$remote" "$@"; }
-restic dump --host depadmin --path /depadmin.dump latest /depadmin.dump > "$staging"
+# The database's latest snapshot, by its id: what the result names is what was restored.
+snapshot="$(restic snapshots --host depadmin --path /depadmin.dump --latest 1 --compact | grep -E '^[0-9a-f]{8} ' | tail -n 1 | awk '{ print $1 " del " $2 " " $3 }')"
+restic dump "${snapshot%% *}" /depadmin.dump > "$staging"
 step="restoring it"
 psql -d depadmin -qc "DROP DATABASE IF EXISTS ${scratch}" -c "CREATE DATABASE ${scratch}"
 docker compose exec -T db pg_restore -U depadmin -d "$scratch" --no-owner --exit-on-error < "$staging"
@@ -64,5 +81,6 @@ if [[ -n "$named" ]]; then
 fi
 counts="${counts}, archivos $(grep -c . <<< "$named" || true)"
 
+counts="snapshot ${snapshot} UTC, ${counts}, $((SECONDS - started)) s"
 echo "$(date -Is) restore-test: OK (${counts})"
 ping "" "$counts"

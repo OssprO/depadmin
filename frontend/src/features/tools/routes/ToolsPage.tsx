@@ -11,7 +11,7 @@ export function ToolsPage() {
           to="/tools/cash"
           icon={<CoinsIcon />}
           title="Contador de efectivo"
-          description="Suma los billetes y monedas de la caja"
+          description="Suma la caja y tu cuenta, y la compara con el libro"
         />
       </MenuList>
     </div>

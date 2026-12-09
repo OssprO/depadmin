@@ -4,6 +4,7 @@ export * from './activity.js';
 export * from './audit.js';
 export * from './auth.js';
 export * from './books.js';
+export * from './cash-count.js';
 export * from './client-errors.js';
 export * from './contacts.js';
 export * from './dashboard.js';

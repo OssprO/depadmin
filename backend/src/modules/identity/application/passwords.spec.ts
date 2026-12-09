@@ -5,6 +5,7 @@ import { ChangePassword } from './change-password.js';
 import { ResetPassword } from './reset-password.js';
 import { SignIn } from './sign-in.js';
 import {
+  fakeCommonPasswords,
   fakeHasher,
   givenOwner,
   givenSuperadmin,
@@ -31,6 +32,7 @@ describe('passwords and accounts', () => {
       fx.clock,
       fx.outbox,
       fx.sessions,
+      fakeCommonPasswords,
     );
     reset = new ResetPassword(
       fx.users,
@@ -104,6 +106,14 @@ describe('passwords and accounts', () => {
           newPassword: 'old password',
         }),
       ).rejects.toThrow(withCode('PASSWORD_UNCHANGED'));
+    });
+
+    it('rejects a password among the most common (phase 43)', async () => {
+      for (const newPassword of ['1234567890', ' Contraseña123 ']) {
+        await expect(
+          change.execute(await actorOf('u-501'), { currentPassword: 'old password', newPassword }),
+        ).rejects.toThrow(withCode('PASSWORD_TOO_COMMON'));
+      }
     });
   });
 

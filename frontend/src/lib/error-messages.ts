@@ -7,6 +7,8 @@ const MESSAGES: Record<string, string> = {
   TOO_MANY_REQUESTS: 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
   CURRENT_PASSWORD_INCORRECT: 'La contraseña actual no es correcta.',
   PASSWORD_UNCHANGED: 'La nueva contraseña debe ser distinta de la actual.',
+  PASSWORD_TOO_COMMON:
+    'Esa contraseña es de las más usadas y fácil de adivinar. Elige otra; una frase sirve bien.',
   SUPERADMIN_ONLY: 'Solo el superadmin puede hacer esto.',
   READ_ONLY: 'Tu usuario es de solo lectura: puedes ver todo, pero no cambiar nada.',
   ACCESS_DISABLED: 'Tu acceso está desactivado. Pídele al superadmin que lo reactive.',
@@ -55,8 +57,10 @@ const MESSAGES: Record<string, string> = {
   DELEGATION_MONTH_CLOSED:
     'Ese mes ya está cerrado, y con él quién lo cubrió. El superadmin tendría que reabrirlo.',
   CALENDAR_RANGE_INVALID: 'Ese rango de meses no es válido.',
+  // The cash counter (phase 38)
+  CASH_COUNT_INVALID: 'Revisa las piezas y el importe: hay uno que no es válido.',
   // The agenda (phase 34)
-  OWNERS_ONLY: 'Solo los dueños ven la agenda.',
+  OWNERS_ONLY: 'Solo los dueños de un depto pueden hacer esto.',
   PHONE_INVALID: 'Escribe los 10 dígitos del teléfono.',
   CONTACT_NAME_INVALID: 'El nombre lleva de 1 a 80 caracteres.',
   CONTACT_NOTE_INVALID: '«Quién es» lleva hasta 60 caracteres.',

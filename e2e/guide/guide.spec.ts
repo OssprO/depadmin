@@ -400,6 +400,20 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await expect(contactCard).toContainText(CONTACT.name);
   await shoot(contactCard, 'contacts');
 
+  // The cash counter, with 401's own account, squared with the book (phase 38): $21,000 in
+  // bills, and the rest in the account.
+  await phone.goto('/tools/cash');
+  const book = phone.getByText('Caja según el libro').locator('..');
+  await expect(book).toContainText('$');
+  const cash = Math.round(Number((await book.innerText()).replace(/[^\d.]/g, '')) * 100);
+  await phone.getByLabel('Billetes de $1,000').fill('15');
+  await phone.getByLabel('Billetes de $500').fill('8');
+  await phone.getByLabel('Billetes de $200').fill('10');
+  await phone.getByLabel('Importe en tu cuenta ($)').fill(((cash - 2_100_000) / 100).toFixed(2));
+  const counted = book.locator('xpath=ancestor::*[@data-slot="card"][1]');
+  await expect(counted).toContainText('Cuadra');
+  await shoot(counted, 'cash-count');
+
   // A forgotten password, recovered from the email.
   await phone.goto('/account');
   await phone.getByRole('button', { name: 'Cerrar sesión' }).click();

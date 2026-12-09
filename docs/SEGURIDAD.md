@@ -74,6 +74,14 @@
 - **Las direcciones no van a la bitácora,** que es para siempre: solo queda que el correo cambió.
 - **Riesgo aceptado:** pedir la recuperación tarda unos milisegundos más cuando el usuario tiene correo. Con el límite por IP, y con usuarios que son números de depto, no se considera explotable.
 
+## Resuelto en la fase 43 (auditoría ASVS nivel 2)
+
+La revisión completa, con producción vista desde fuera, está en [`AUDITORIA-ETAPA-4.md`](AUDITORIA-ETAPA-4.md). Su PR 43b resolvió:
+
+- **Nada de la API se queda en la caché del navegador:** toda respuesta lleva `Cache-Control: no-store` (ASVS 8.2.1), salvo los adjuntos, que dicen el suyo.
+- **Contraseñas comunes rechazadas** (ASVS 2.1.7): al elegir, cambiar o recuperar la contraseña se compara, sin mayúsculas ni espacios, contra las más usadas en filtraciones (la lista de NCSC, publicada en SecLists, más algunas en español), y contra el propio usuario. La lista vive en el backend; no se consulta ningún servicio externo.
+- **Límite al refresco y a la salida:** 300 por minuto por IP.
+
 ## Rendimiento y accesibilidad (Lighthouse 13.5, móvil simulado)
 
 Medido en la pantalla de login, con la API compilada.

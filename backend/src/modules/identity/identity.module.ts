@@ -34,6 +34,7 @@ import {
 } from './application/index.js';
 import {
   ACCESS_TOKEN_SERVICE,
+  COMMON_PASSWORDS,
   PASSWORD_HASHER,
   REFRESH_TOKEN_REPOSITORY,
   SECRET_GENERATOR,
@@ -48,6 +49,7 @@ import { AuthController } from './http/auth.controller.js';
 import { SessionsController } from './http/sessions.controller.js';
 import { UnsubscribeController } from './http/unsubscribe.controller.js';
 import { UsersController } from './http/users.controller.js';
+import { ListedCommonPasswords } from './infrastructure/listed-common-passwords.js';
 import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher.js';
 import { CryptoSecretGenerator } from './infrastructure/crypto-secret-generator.js';
 import { HmacUnsubscribeLinks } from './infrastructure/hmac-unsubscribe-links.js';
@@ -72,6 +74,7 @@ import { PurgeExpiredSessionsJob } from './jobs/purge-expired-sessions.job.js';
     { provide: USER_TOKEN_REPOSITORY, useClass: PrismaUserTokenRepository },
     { provide: USER_SESSION_REPOSITORY, useClass: PrismaUserSessionRepository },
     { provide: PASSWORD_HASHER, useClass: Argon2PasswordHasher },
+    { provide: COMMON_PASSWORDS, useClass: ListedCommonPasswords },
     { provide: SECRET_GENERATOR, useClass: CryptoSecretGenerator },
     { provide: ACCESS_TOKEN_SERVICE, useClass: JoseAccessTokenService },
     {

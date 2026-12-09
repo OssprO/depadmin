@@ -19,6 +19,29 @@ describe('RateTimeline', () => {
     expect(fee.amountOn(d('2030-06-15')).equals(pesos(800))).toBe(true);
   });
 
+  it('orders the changes by date, however they come (phase 43)', () => {
+    const timeline = RateTimeline.of([
+      { effectiveFrom: d('2027-01-01'), amount: pesos(800) },
+      { effectiveFrom: d('2026-01-01'), amount: pesos(700) },
+    ]);
+    expect(timeline.history.map((c) => String(c.effectiveFrom))).toEqual([
+      '2026-01-01',
+      '2027-01-01',
+    ]);
+    expect(timeline.amountOn(d('2027-01-01')).equals(pesos(800))).toBe(true);
+  });
+
+  it('puts a new change after the latest, not after any other (phase 43)', () => {
+    const three = RateTimeline.of([
+      { effectiveFrom: d('2026-01-01'), amount: pesos(700) },
+      { effectiveFrom: d('2027-01-01'), amount: pesos(800) },
+      { effectiveFrom: d('2028-01-01'), amount: pesos(900) },
+    ]);
+    expect(() => three.withChange({ effectiveFrom: d('2027-06-01'), amount: pesos(1) })).toThrow(
+      withCode('RATE_CHANGE_NOT_LATEST'),
+    );
+  });
+
   it('has no value before its first change', () => {
     expect(() => fee.amountOn(d('2025-12-31'))).toThrow(withCode('RATE_NOT_DEFINED'));
   });
@@ -52,6 +75,7 @@ describe('RateTimeline', () => {
     });
     expect(later.history.at(-1)?.agreement).toEqual(agreed);
     expect(() => rateAgreement(d('2026-11-10'), '   ')).toThrow(withCode('RATE_AGREEMENT_INVALID'));
+    expect(rateAgreement(d('2026-11-10'), 'x'.repeat(300)).summary).toHaveLength(300);
     expect(() => rateAgreement(d('2026-11-10'), 'x'.repeat(301))).toThrow(
       withCode('RATE_AGREEMENT_INVALID'),
     );

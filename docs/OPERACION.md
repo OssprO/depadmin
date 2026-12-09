@@ -2,7 +2,7 @@
 
 Este documento es para el día en que algo falla: un correo de aviso, la app que no abre, o datos que hay que recuperar. También es la entrega para quien un día ayude al superadmin o lo reemplace. Cómo se instaló todo está en [`DESPLIEGUE.md`](DESPLIEGUE.md); por qué, en el [ADR-0030](adr/0030-operacion.md).
 
-**Convenciones:** igual que en `DESPLIEGUE.md`. Los comandos **(como deploy)** se corren en el VPS con `sudo -iu deploy`, dentro de `/opt/depadmin`.
+**Convenciones:** igual que en `DESPLIEGUE.md`. Los comandos **(como deploy)** se corren en el VPS con `sudo -iu deploy`, dentro de `/opt/depadmin`. **Los respaldos y las restauraciones, siempre como `deploy`, nunca con `sudo` ni desde el crontab de root:** un archivo de root en `/var/backups/depadmin` detiene el siguiente respaldo y el siguiente despliegue (`DESPLIEGUE.md` §9).
 
 ---
 
@@ -37,17 +37,17 @@ Antes de que llegue un correo, la tarjeta «Sistema», en el Inicio del superadm
 
 Es lo mismo que vigila healthchecks.io, visto desde la app. Si `backup.sh` dice `backup: could not write it down in the database`, el respaldo sí se hizo. Solo faltó anotarlo, lo que es normal en el respaldo local del primer deploy con la fase 41, que corre antes de crear la tabla.
 
-| Aviso                                     | Qué significa y qué hacer                                                                                                                                                                                                                                         |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UptimeRobot: la app está caída            | Nadie puede entrar. Sigue la sección 3                                                                                                                                                                                                                            |
-| healthchecks.io: `backup` falló           | El correo dice en qué paso (`failed at: …`). Si fue al copiar a B2, la copia del VPS sí está: revisa la cuenta y las llaves de B2 (abajo) y corre `./backup.sh` a mano **(como deploy)**. Si fue al sacar la copia, la base tiene un problema: sigue la sección 3 |
-| healthchecks.io: `backup` no llegó        | El cron no corrió o el VPS estuvo apagado a las 3:30. Revisa `crontab -l` y `tail /var/backups/depadmin/backup.log`, y corre `./backup.sh` a mano                                                                                                                 |
-| healthchecks.io: `open-current-month`     | El job no abrió el mes. Entra como superadmin y abre el mes desde el libro; luego busca la causa en `docker compose logs --since 24h api`. Si el aviso es que **no llegó**, la API no estuvo arriba a las 00:05: sigue la sección 3                               |
-| healthchecks.io: `purge-expired-sessions` | Las sesiones vencidas no se borraron. No es urgente: el job lo intenta cada noche. Revisa `docker compose logs api`                                                                                                                                               |
-| healthchecks.io: `restore-test`           | Pasaron 90 días sin probar la restauración. Corre `./restore-test.sh` **(como deploy)**                                                                                                                                                                           |
-| healthchecks.io: `deliver-emails`         | Un correo no salió, o el límite de 90 al día detuvo alguno. Sigue «Los correos de la app», abajo                                                                                                                                                                  |
-| healthchecks.io: `send-reminders`         | Los recordatorios del día no se calcularon o no se encolaron. No es urgente: el job corre cada mañana a las 9:00 y cada recordatorio vale varios días (ADR-0035). Revisa `docker compose logs --since 24h api`                                                    |
-| healthchecks.io: `purge-files`            | No se borraron del disco los archivos quitados hace un mes. No es urgente: el job lo intenta cada noche a las 4:15. Revisa `docker compose logs --since 24h api` y el espacio libre con `df -h`                                                                   |
+| Aviso                                     | Qué significa y qué hacer                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UptimeRobot: la app está caída            | Nadie puede entrar. Sigue la sección 3                                                                                                                                                                                                                                                                                                                                                          |
+| healthchecks.io: `backup` falló           | El correo dice en qué paso (`failed at: …`). Si fue al copiar a B2, la copia del VPS sí está: revisa la cuenta y las llaves de B2 (abajo) y corre `./backup.sh` a mano **(como deploy)**. Si fue al sacar la copia, la base tiene un problema: sigue la sección 3. Si dice `files in … that are not deploy's`, algo corrió como root: como root, `chown -R deploy:deploy /var/backups/depadmin` |
+| healthchecks.io: `backup` no llegó        | El cron no corrió o el VPS estuvo apagado a las 3:30. Revisa `crontab -l` y `tail /var/backups/depadmin/backup.log`, y corre `./backup.sh` a mano                                                                                                                                                                                                                                               |
+| healthchecks.io: `open-current-month`     | El job no abrió el mes. Entra como superadmin y abre el mes desde el libro; luego busca la causa en `docker compose logs --since 24h api`. Si el aviso es que **no llegó**, la API no estuvo arriba a las 00:05: sigue la sección 3                                                                                                                                                             |
+| healthchecks.io: `purge-expired-sessions` | Las sesiones vencidas no se borraron. No es urgente: el job lo intenta cada noche. Revisa `docker compose logs api`                                                                                                                                                                                                                                                                             |
+| healthchecks.io: `restore-test`           | Pasaron 90 días sin probar la restauración. Corre `./restore-test.sh` **(como deploy)**                                                                                                                                                                                                                                                                                                         |
+| healthchecks.io: `deliver-emails`         | Un correo no salió, o el límite de 90 al día detuvo alguno. Sigue «Los correos de la app», abajo                                                                                                                                                                                                                                                                                                |
+| healthchecks.io: `send-reminders`         | Los recordatorios del día no se calcularon o no se encolaron. No es urgente: el job corre cada mañana a las 9:00 y cada recordatorio vale varios días (ADR-0035). Revisa `docker compose logs --since 24h api`                                                                                                                                                                                  |
+| healthchecks.io: `purge-files`            | No se borraron del disco los archivos quitados hace un mes. No es urgente: el job lo intenta cada noche a las 4:15. Revisa `docker compose logs --since 24h api` y el espacio libre con `df -h`                                                                                                                                                                                                 |
 
 ### Los correos de la app
 
@@ -113,7 +113,30 @@ Ve en orden, y para en cuanto encuentres la causa. Los comandos son **(como depl
 
 ## 4. Restaurar un respaldo
 
-Solo si los datos se perdieron o se dañaron. Para comprobar que los respaldos sirven, basta `./restore-test.sh`, que no toca la base de la app.
+Solo si los datos se perdieron o se dañaron. Para comprobar que los respaldos sirven, basta el simulacro (4.1), que no toca la base de la app.
+
+### 4.1 El simulacro, cada tres meses
+
+`restore-test.sh` baja de B2 la última copia de la base, la restaura en una base aparte (`prueba_restauracion`), cuenta sus filas, restaura los archivos subidos y compara cada uno con su SHA-256. Al final borra la base y los archivos de prueba. La app sigue funcionando mientras corre.
+
+1. Entra al VPS. Si entras como root: `sudo -iu deploy`.
+2. `cd /opt/depadmin && ./restore-test.sh`
+3. Debe terminar con una línea así:
+
+   ```
+   2026-12-08T22:47:17-06:00 restore-test: OK (snapshot 75946b15 del 2026-12-09 04:46:58 UTC, movimientos 412, usuarios 14, bitácora 2310, archivos 3, 41 s)
+   ```
+
+   El snapshot es el de B2, así que su ID no coincide con el del VPS: `restic copy` le da otro. La hora es la del respaldo, en UTC.
+
+4. Anota la fecha, el snapshot, las cifras y el tiempo en la tabla de abajo. Si falló, la salida dice en qué paso (`failed at: …`), y healthchecks.io manda el mismo aviso.
+
+| Fecha                   | Snapshot (B2)                                                          | Movimientos | Usuarios | Bitácora | Archivos | Tiempo | Quién                                                                        |
+| ----------------------- | ---------------------------------------------------------------------- | ----------- | -------- | -------- | -------- | ------ | ---------------------------------------------------------------------------- |
+| 24 de noviembre de 2026 | —                                                                      | —           | —        | —        | —        | —      | El superadmin, al configurar los respaldos (`DESPLIEGUE.md` §9.4)            |
+| 9 de diciembre de 2026  | `12185af4`, el nocturno del 9 de diciembre (09:30 UTC, 3:30 en el VPS) | 1433        | 11       | 239      | 0        | 7 s    | El superadmin (fase 43d, con el script anterior: el snapshot se leyó aparte) |
+
+### 4.2 Restaurar de verdad
 
 1. **(como deploy)** Elige la copia. `./backup.sh list` muestra las del VPS y las de B2, con la hora en UTC. La más reciente es `latest`. Para otra, usa su ID.
 2. **(como deploy)** Sácala a un archivo. Desde el VPS:

@@ -68,6 +68,8 @@ Si tu proveedor tiene un **firewall en su panel web**, abre ahí los puertos 22,
 
    Si no tienes `dig`, usa `nslookup depadmin.osspro.site`.
 
+6. **Solo Let's Encrypt emite certificados para el dominio** (registro CAA). Si el dominio todavía no lo tiene (`dig +short CAA osspro.site` sale vacío), agrega otro registro: **CAA Record**, Host `@`, Flag `0`, Tag `issue`, Value `letsencrypt.org`. Vale también para los subdominios. Si algún día un subdominio de `osspro.site` se hospeda en otro servicio con otra autoridad (Cloudflare, Google), agrégala también, o su certificado no se renovará.
+
 ---
 
 ## 2. Preparar el VPS
@@ -86,6 +88,37 @@ Si ya lo tienes por tus otros experimentos, este paso solo lo comprueba:
 sudo apt install -y nginx
 systemctl status nginx --no-pager      # debe decir «active (running)»
 ```
+
+Dos ajustes para todo el nginx del VPS (fase 43, una vez):
+
+- **Que no diga su versión** (`Server: nginx`, no `nginx/1.24.0 (Ubuntu)`). Ubuntu trae la línea comentada:
+
+  ```bash
+  sudo sed -i 's/^\(\s*\)#\s*server_tokens off;/\1server_tokens off;/' /etc/nginx/nginx.conf
+  grep -rn server_tokens /etc/nginx/nginx.conf      # «server_tokens off;», sin «#»
+  ```
+
+- **Que no responda por IP, sin SNI o a un dominio ajeno.** Sin esto, quien llega así recibe el primer sitio que nginx carga, sea cual sea. Antes, revisa que todos tus sitios tengan su `server_name` (los dos comandos deben salir vacíos) y que ninguno sea ya el `default_server`:
+
+  ```bash
+  sudo grep -RL "server_name" /etc/nginx/sites-enabled/
+  sudo grep -RnE "server_name\s+(_|[0-9.]+)\s*;|default_server" /etc/nginx/sites-enabled/
+  sudo tee /etc/nginx/sites-available/000-default-deny > /dev/null <<'EOF'
+  # Quien llega por IP, sin SNI o con un dominio que no es de este VPS: se cierra sin respuesta.
+  server {
+      listen 80 default_server;
+      listen [::]:80 default_server;
+      listen 443 ssl default_server;
+      listen [::]:443 ssl default_server;
+      server_name _;
+      ssl_reject_handshake on;
+      return 444;
+  }
+  EOF
+  sudo ln -s /etc/nginx/sites-available/000-default-deny /etc/nginx/sites-enabled/
+  sudo nginx -t && sudo systemctl reload nginx
+  curl -sI "http://$(hostname -I | awk '{print $1}')"; echo $?   # 52: cerró sin responder
+  ```
 
 ### 2.3 Firewall
 
@@ -324,6 +357,8 @@ Lo decide el [ADR-0030](adr/0030-operacion.md):
 
 Mientras `restic` no esté configurado, `backup.sh` saca un respaldo sin cifrar, como antes, y avisa que falta este paso.
 
+**Siempre como `deploy`, nunca con `sudo` ni desde el crontab de root.** `restic` escribe con el usuario que lo corre, y un solo archivo de root en `/var/backups/depadmin` hace fallar el siguiente respaldo de `deploy`, y con él el siguiente despliegue: pasó con v1.4.0, el 30 de noviembre de 2026, por una línea vieja en el crontab de root. Desde la fase 43, `backup.sh` y `restore-test.sh` se niegan a correr con otro usuario y, si encuentran archivos ajenos, se detienen antes de tocar `restic` y dicen el `chown` que hace falta. Si entras al VPS como root, cambia antes con `sudo -iu deploy`.
+
 **Se puede hacer por partes.** Solo healthchecks.io (9.2, la línea `HEALTHCHECKS_PING_URL` de 9.3 y `docker compose up -d api`) ya avisa si un job falla o no corre. Hasta que termines lo demás, el respaldo te escribirá cada noche que falta `restic`.
 
 ### 9.1 Backblaze B2 (en tu navegador, una vez)
@@ -372,13 +407,13 @@ cd /opt/depadmin
 docker compose up -d api    # la API toma HEALTHCHECKS_PING_URL
 ```
 
-`restore-test.sh` termina con `restore-test: OK (movimientos …, usuarios …, bitácora …)`. La base de la app no se toca.
+`restore-test.sh` termina con `restore-test: OK (snapshot … del …, movimientos …, usuarios …, bitácora …, archivos …, … s)`. La base de la app no se toca.
 
 **Si `init` falla a medias** (crea el repositorio del VPS y B2 lo rechaza), corrige el `.env` y vuelve a correrlo: crea solo el que falta. Mientras tanto los despliegues siguen, porque solo usan el del VPS. Para encontrar la causa, sigue «Las llaves de B2» en [`OPERACION.md`](OPERACION.md).
 
 ### 9.5 Cada noche, a las 3:30 (como deploy)
 
-Si no lo tienes ya, programa el respaldo con `crontab -e`, a las 3:30 hora del VPS (`timedatectl` te dice cuál es):
+Si no lo tienes ya, programa el respaldo con `crontab -e` **en el crontab de `deploy`**, a las 3:30 hora del VPS (`timedatectl` te dice cuál es). El de root no debe tener ninguna línea de respaldo (revísalo con `sudo crontab -l`):
 
 ```
 30 3 * * * /opt/depadmin/backup.sh >> /var/backups/depadmin/backup.log 2>&1
@@ -407,19 +442,20 @@ Los correos salen de `avisos@depadmin.osspro.site`. El subdominio propio mantien
 ### 10.1 La cuenta y el dominio (en tu navegador, una vez)
 
 1. Crea una cuenta en [resend.com](https://resend.com/) y activa la verificación en dos pasos. El plan gratis da 100 correos al día y 3,000 al mes.
-2. En **Domains → Add Domain**, escribe `depadmin.osspro.site`. Resend te muestra los registros DNS:
+2. En **Domains → Add Domain**, escribe `depadmin.osspro.site` (región North Virginia). Resend te muestra los registros DNS:
    - un `TXT` para DKIM (`resend._domainkey…`);
-   - un `MX` y un `TXT` para SPF (`send…`);
-   - uno opcional para DMARC.
-3. En Namecheap, entra a **Domain List → osspro.site → Advanced DNS → Add New Record**. Crea cada registro **copiando el valor que muestra Resend**. En **Host**, Namecheap ya agrega `.osspro.site`, así que escribe solo la parte de antes:
+   - dos `CNAME` para el envío y SPF (`rsend…` y `send…`);
+   - uno recomendado para DMARC.
+3. En Namecheap, entra a **Domain List → osspro.site → Advanced DNS → Add New Record**. Crea cada registro **copiando el valor que muestra Resend con un clic** (en pantalla sale cortado con `[…]`). En **Host**, Namecheap ya agrega `.osspro.site`, así que escribe solo la parte de antes:
 
-   | Tipo  | Host                         | Valor                                                    |
-   | ----- | ---------------------------- | -------------------------------------------------------- |
-   | `TXT` | `resend._domainkey.depadmin` | La llave DKIM (empieza con `p=`)                         |
-   | `MX`  | `send.depadmin`              | El servidor de Resend, con la prioridad que indique (10) |
-   | `TXT` | `send.depadmin`              | `v=spf1 include:amazonses.com ~all` (o el que indique)   |
-   | `TXT` | `_dmarc.depadmin`            | `v=DMARC1; p=none;`                                      |
-   - **El `MX`:** si la lista de tipos no lo ofrece, va en **Mail Settings → Custom MX**.
+   | Tipo    | Host                         | Valor                                          |
+   | ------- | ---------------------------- | ---------------------------------------------- |
+   | `TXT`   | `resend._domainkey.depadmin` | La llave DKIM (empieza con `p=`)               |
+   | `CNAME` | `rsend.depadmin`             | El de Resend (en 2026, `rsend.forge.rmta.net`) |
+   | `CNAME` | `send.depadmin`              | El de Resend (en 2026, `send.forge.rmta.net`)  |
+   | `TXT`   | `_dmarc.depadmin`            | `v=DMARC1; p=none;`                            |
+   - **El DMARC va en `_dmarc.depadmin`,** aunque Resend lo muestre como `_dmarc`: así cubre solo los correos de la app y no los de otros subdominios de `osspro.site`.
+   - Para comprobar que se publicaron: `dig +short CNAME send.depadmin.osspro.site` y `dig +short TXT _dmarc.depadmin.osspro.site`.
    - **DMARC empieza en `p=none`** (solo observa). Cuando los correos lleven dos semanas llegando bien, cámbialo a `v=DMARC1; p=reject;`. Así nadie puede mandar correos a nombre de la app.
 
 4. En Resend, toca **Verify DNS Records**. Puede tardar de minutos a unas horas. Sigue cuando los registros digan **Verified**.
@@ -453,7 +489,9 @@ Para cambiar de proveedor (Brevo, por ejemplo), basta con cambiar estas variable
 2. Entra a **Mi cuenta → Agregar correo** y escribe tu correo. En unos segundos llega «Confirma tu correo en DepAdmin».
    - Si no llega, revisa la carpeta de spam y luego corre `docker compose logs --since 10m api | grep -i email`.
 3. Toca el botón del correo. La app dice que quedó confirmado.
-4. Abre el mensaje original (en Gmail, **⋮ → Mostrar original**). Debe decir `SPF: PASS`, `DKIM: PASS` y `DMARC: PASS`.
+4. Abre el mensaje original (en Gmail, **⋮ → Mostrar original**; en Outlook, **Ver → Ver origen del mensaje**). Debe decir `SPF: PASS`, `DKIM: PASS` y `DMARC: PASS` (en Outlook, `spf=pass`, `dkim=pass header.d=depadmin.osspro.site` y `dmarc=pass` en `Authentication-Results`).
+
+Se configuró así en producción el 9 de diciembre de 2026, y los tres pasaron.
 
 Con el primer envío aparece en healthchecks.io una revisión nueva, `deliver-emails`. Te avisa si un correo no pudo salir o si el límite del día detuvo alguno.
 
@@ -483,21 +521,23 @@ Los comandos de esta sección se corren **como deploy** dentro de `/opt/depadmin
 
 ## 12. Si algo falla
 
-| Síntoma                                                | Causa probable y solución                                                                                                                                           |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Certbot falla al validar                               | El DNS todavía no apunta al VPS (`dig`), hay un `AAAA` que no responde, o el puerto 80 está cerrado en `ufw` o en el panel del proveedor                            |
-| **502 Bad Gateway**                                    | Los contenedores no están arriba (`docker compose ps`), o `WEB_PORT` del `.env` no coincide con el `proxy_pass` del virtual host                                    |
-| Deploy: `Permission denied (publickey)`                | `DEPLOY_SSH_KEY` o `DEPLOY_USER` están mal, o la llave pública no quedó en `/home/deploy/.ssh/authorized_keys`                                                      |
-| Deploy: `Host key verification failed`                 | `DEPLOY_KNOWN_HOSTS` no corresponde al VPS: repite el `ssh-keyscan` del paso 3                                                                                      |
-| Deploy: `denied` al bajar las imágenes                 | Los paquetes de GHCR son privados (paso 6.4)                                                                                                                        |
-| Deploy: `dependency failed to start` o `migrate` falla | `docker compose logs migrate` dice qué migración falló. `deploy.sh` ya regresó a la versión anterior; su salida en el workflow trae los últimos logs                |
-| Deploy: `could not pull`                               | GHCR no respondió en 10 minutos, o la versión no existe. La versión anterior sigue corriendo; vuelve a lanzar el workflow                                           |
-| «Demasiados intentos» para todos a la vez              | El virtual host no envía `X-Forwarded-For` (paso 5), y la API cuenta a todos como una sola IP                                                                       |
-| El VPS se queda sin disco                              | `docker system df`; `docker image prune -a` borra las imágenes que ningún contenedor usa. Los logs de los contenedores ya tienen tope (30 MB por servicio)          |
-| Correo de healthchecks.io: `backup` falló              | Dice en qué paso (`failed at: copying to B2`). La copia del VPS ya está; revisa las llaves de B2 en el `.env` y corre `./backup.sh` a mano. Ver `OPERACION.md`      |
-| Correo de healthchecks.io: `backup` no llegó           | El cron no corrió: revisa `crontab -l` y `tail /var/backups/depadmin/backup.log`                                                                                    |
-| Correo de healthchecks.io: `open-current-month`        | La API no abrió el mes. Ábrelo desde la app como superadmin y revisa `docker compose logs api`                                                                      |
-| Correo de healthchecks.io: `deliver-emails`            | Un correo no salió o el límite del día detuvo alguno. Ver `OPERACION.md`, sección 2                                                                                 |
-| Correo de healthchecks.io: `send-reminders`            | Los recordatorios del día no salieron. Ver `OPERACION.md`, sección 2                                                                                                |
-| No llegan los correos de la app                        | `SMTP_HOST` o `SMTP_PASSWORD` del `.env` (paso 10.2), o el dominio dejó de estar verificado en Resend. Revisa `docker compose logs --since 1h api \| grep -i email` |
-| Correo de UptimeRobot                                  | La app no responde. Sigue «La app no abre» en `OPERACION.md`                                                                                                        |
+| Síntoma                                                | Causa probable y solución                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Certbot falla al validar                               | El DNS todavía no apunta al VPS (`dig`), hay un `AAAA` que no responde, o el puerto 80 está cerrado en `ufw` o en el panel del proveedor                                                                                                                                        |
+| **502 Bad Gateway**                                    | Los contenedores no están arriba (`docker compose ps`), o `WEB_PORT` del `.env` no coincide con el `proxy_pass` del virtual host                                                                                                                                                |
+| Deploy: `Permission denied (publickey)`                | `DEPLOY_SSH_KEY` o `DEPLOY_USER` están mal, o la llave pública no quedó en `/home/deploy/.ssh/authorized_keys`                                                                                                                                                                  |
+| Deploy: `Host key verification failed`                 | `DEPLOY_KNOWN_HOSTS` no corresponde al VPS: repite el `ssh-keyscan` del paso 3                                                                                                                                                                                                  |
+| Deploy: `denied` al bajar las imágenes                 | Los paquetes de GHCR son privados (paso 6.4)                                                                                                                                                                                                                                    |
+| Deploy: `dependency failed to start` o `migrate` falla | `docker compose logs migrate` dice qué migración falló. `deploy.sh` ya regresó a la versión anterior; su salida en el workflow trae los últimos logs                                                                                                                            |
+| Deploy: `could not pull`                               | GHCR no respondió en 10 minutos, o la versión no existe. La versión anterior sigue corriendo; vuelve a lanzar el workflow                                                                                                                                                       |
+| «Demasiados intentos» para todos a la vez              | El virtual host no envía `X-Forwarded-For` (paso 5), y la API cuenta a todos como una sola IP                                                                                                                                                                                   |
+| El VPS se queda sin disco                              | `docker system df`; `docker image prune -a` borra las imágenes que ningún contenedor usa. Los logs de los contenedores ya tienen tope (30 MB por servicio)                                                                                                                      |
+| Correo de healthchecks.io: `backup` falló              | Dice en qué paso (`failed at: copying to B2`). La copia del VPS ya está; revisa las llaves de B2 en el `.env` y corre `./backup.sh` a mano. Ver `OPERACION.md`                                                                                                                  |
+| Deploy o `backup`: `files in … are not deploy's`       | Algo corrió como root y dejó archivos suyos en `/var/backups/depadmin` (un `sudo ./backup.sh`, una línea en el crontab de root). Como root: `chown -R deploy:deploy /var/backups/depadmin`, quita esa línea (`sudo crontab -l`) y vuelve a lanzar el despliegue o `./backup.sh` |
+| `backup: run it as deploy, not as root`                | Corriste el script como root. Usa `sudo -iu deploy`, y luego `cd /opt/depadmin`                                                                                                                                                                                                 |
+| Correo de healthchecks.io: `backup` no llegó           | El cron no corrió: revisa `crontab -l` y `tail /var/backups/depadmin/backup.log`                                                                                                                                                                                                |
+| Correo de healthchecks.io: `open-current-month`        | La API no abrió el mes. Ábrelo desde la app como superadmin y revisa `docker compose logs api`                                                                                                                                                                                  |
+| Correo de healthchecks.io: `deliver-emails`            | Un correo no salió o el límite del día detuvo alguno. Ver `OPERACION.md`, sección 2                                                                                                                                                                                             |
+| Correo de healthchecks.io: `send-reminders`            | Los recordatorios del día no salieron. Ver `OPERACION.md`, sección 2                                                                                                                                                                                                            |
+| No llegan los correos de la app                        | `SMTP_HOST` o `SMTP_PASSWORD` del `.env` (paso 10.2), o el dominio dejó de estar verificado en Resend. Revisa `docker compose logs --since 1h api \| grep -i email`                                                                                                             |
+| Correo de UptimeRobot                                  | La app no responde. Sigue «La app no abre» en `OPERACION.md`                                                                                                                                                                                                                    |

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { withCode } from '../../../../test/support/domain-error.js';
 import { carriedGap, chainMonths, ownGap, reviewMonth } from './history-review.js';
-import { PaperSheet } from './paper-sheet.js';
+import { assertNewSheetDay, PaperSheet } from './paper-sheet.js';
 import { figures, m, note, pesos, sheet, sheetDetails } from './testing.js';
 
 describe('PaperSheet', () => {
@@ -77,6 +77,53 @@ describe('PaperSheet', () => {
     corrected.revise({ ...sheetDetails('2022-06'), source: 'foto 55' });
     expect(String(corrected.month)).toBe('2022-05');
     expect(corrected.details.source).toBe('foto 55');
+  });
+});
+
+describe('PaperSheet, at the edges of what it takes (phase 43)', () => {
+  it('takes the last day of the month and texts of exactly the longest length', () => {
+    const details = sheetDetails('2023-02', {
+      fromDay: 28,
+      source: 's'.repeat(200),
+      responsible: '  Depto 401  ',
+      alerts: ['a'.repeat(500)],
+      lines: [{ ...note(401, 't'.repeat(500)), ownerName: 'n'.repeat(120) }],
+    });
+    const created = PaperSheet.create('s', details, ['m-1']);
+    expect(created.details).toMatchObject({ fromDay: 28, responsible: 'Depto 401' });
+    expect(created.movementIds).toEqual(['m-1']);
+    expect(PaperSheet.create('s', sheetDetails('2023-02')).movementIds).toEqual([]);
+    expect(
+      PaperSheet.create('s', sheetDetails('2023-02', { responsible: '   ' })).details.responsible,
+    ).toBeNull();
+  });
+
+  it('refuses each text one character too long', () => {
+    const tooLong = [
+      sheetDetails('2023-02', { source: 's'.repeat(201) }),
+      sheetDetails('2023-02', { responsible: 'r'.repeat(201) }),
+      sheetDetails('2023-02', { alerts: ['a'.repeat(501)] }),
+      sheetDetails('2023-02', { lines: [{ ...note(401, 'x'), ownerName: 'n'.repeat(121) }] }),
+    ];
+    const codes = [
+      'SHEET_SOURCE_INVALID',
+      'SHEET_TEXT_TOO_LONG',
+      'SHEET_TEXT_TOO_LONG',
+      'SHEET_TEXT_TOO_LONG',
+    ];
+    tooLong.forEach((details, i) => {
+      expect(() => PaperSheet.create('s', details)).toThrow(withCode(codes[i]!));
+    });
+  });
+
+  it('allows two sheets of a month on different days, never on the same one', () => {
+    const on = (id: string, fromDay: number) =>
+      PaperSheet.create(id, sheetDetails('2023-02', { fromDay }));
+    const [first, second] = [on('s-1', 1), on('s-2', 15)];
+    expect(() => assertNewSheetDay(second, [first, second])).not.toThrow();
+    expect(() => assertNewSheetDay(on('s-3', 15), [first, second])).toThrow(
+      withCode('SHEET_DUPLICATED'),
+    );
   });
 });
 

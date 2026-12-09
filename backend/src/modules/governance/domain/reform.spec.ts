@@ -275,3 +275,124 @@ describe('Reform', () => {
     expect(reform.awaitsApplying).toBe(true);
   });
 });
+
+// Phase 43c: what each status allows, and the edges of the checks, which the mutation tests
+// found unguarded.
+describe('a reform, step by step (phase 43)', () => {
+  const draft = () =>
+    Reform.propose(
+      'r-2',
+      'HOUSE_RULES',
+      1,
+      content,
+      { userId: 'u-401', unit: UnitNumber.of(401) },
+      now,
+    );
+  const parameter = (
+    value = 80_000,
+    parameterName: ParameterChange['parameter'] = 'maintenanceFee',
+  ) =>
+    Reform.proposeChange(
+      'r-3',
+      { title: 'Cuota', reason: 'Subió la luz.' },
+      { parameter: parameterName, value, appliesFrom: YearMonth.of(2027, 1) },
+      { userId: 'u-401', unit: UnitNumber.of(401) },
+      today,
+      now,
+    );
+  const notOpen = withCode('REFORM_NOT_OPEN');
+
+  it('keeps what it was proposed with', () => {
+    const reform = draft();
+    expect(reform.reason).toBe(content.reason);
+    expect(reform.createdAt).toBe(now);
+    expect(reform.decidedAt).toBeNull();
+    expect(reform.documentPart()).toEqual({
+      kind: 'HOUSE_RULES',
+      baseVersion: 1,
+      text: content.text,
+    });
+    expect(() => parameter().documentPart()).toThrow(notOpen);
+  });
+
+  it('takes a title of exactly the longest length', () => {
+    const title = 'x'.repeat(100);
+    expect(
+      Reform.propose(
+        'r',
+        'HOUSE_RULES',
+        1,
+        { ...content, title },
+        { userId: 'u', unit: UnitNumber.of(401) },
+        now,
+      ).title,
+    ).toBe(title);
+  });
+
+  it.each([
+    ['votingMajority', 1],
+    ['votingMajority', 10],
+    ['votingDays', 60],
+  ] as const)('takes %s = %s, at the edge of its range', (name, value) => {
+    expect(parameter(value, name).change?.value).toBe(value);
+  });
+
+  it.each([
+    ['votingMajority', 0],
+    ['votingMajority', 11],
+  ] as const)('refuses %s = %s', (name, value) => {
+    expect(() => parameter(value, name)).toThrow(withCode('PARAMETER_VALUE_INVALID'));
+  });
+
+  it('is edited and published only by its proposer, and only as a draft', () => {
+    expect(() => draft().publish(owner(501), DEFAULT_VOTING_RULES, today, now)).toThrow(
+      withCode('REFORM_NOT_YOURS'),
+    );
+    const voting = published();
+    expect(() => voting.publish(owner(401), DEFAULT_VOTING_RULES, today, now)).toThrow(notOpen);
+    expect(() => voting.edit(owner(401), content)).toThrow(notOpen);
+  });
+
+  it('is voted, approved and rejected only while its vote is open', () => {
+    const reform = draft();
+    expect(() => reform.vote(owner(501), true, all, today, now)).toThrow(notOpen);
+    expect(() => reform.approve(today, now)).toThrow(notOpen);
+    expect(() => reform.reject(today, now)).toThrow(notOpen);
+    expect(reform.outcome(all)).toBeNull();
+
+    const decided = published();
+    decided.approve(today, now);
+    expect(decided.decidedAt).toBe(now);
+    expect(decided.outcome(all)).toBeNull();
+    expect(() => decided.reject(today, now)).toThrow(notOpen);
+    expect(() => decided.withdraw(owner(401), today, now)).toThrow(notOpen);
+    expect(() => decided.outdate()).toThrow(notOpen);
+  });
+
+  it('has closed only when voting and past its last day', () => {
+    const late = today.plusDays(40);
+    expect(draft().hasClosed(late)).toBe(false);
+    const voting = published();
+    expect(voting.hasClosed(voting.closesOn!)).toBe(false);
+    expect(voting.hasClosed(voting.closesOn!.plusDays(1))).toBe(true);
+  });
+
+  it('is updated only once outdated, and a parameter is never outdated', () => {
+    expect(() => published().update(owner(401), 2)).toThrow(notOpen);
+    expect(() => parameter().outdate()).toThrow(notOpen);
+  });
+
+  it('awaits applying only when it is an approved parameter not yet applied', () => {
+    const document = published();
+    document.approve(today, now);
+    expect(document.awaitsApplying).toBe(false);
+
+    const change = parameter();
+    expect(() => change.unapply()).toThrow(notOpen);
+    change.publish(owner(401), DEFAULT_VOTING_RULES, today, now);
+    change.approve(today, now);
+    expect(change.awaitsApplying).toBe(true);
+    change.apply(YearMonth.of(2027, 1), now);
+    expect(change.awaitsApplying).toBe(false);
+  });
+});

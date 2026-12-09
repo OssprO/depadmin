@@ -33,9 +33,11 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
-      # Fails if the backend domain drops below 90% coverage.
+      # The unit tests, each package once: the backend and the frontend with their coverage
+      # floors (the backend's domain at 90%; the frontend's, phase 43, in its vitest.config).
+      - run: pnpm --filter @depadmin/shared --filter @depadmin/release test
       - run: pnpm --filter @depadmin/backend test:cov
+      - run: pnpm --filter @depadmin/frontend test:cov
       # Starts PostgreSQL 18 with Testcontainers (Docker is preinstalled on the runner).
       - run: pnpm test:int
       - run: pnpm test:e2e
