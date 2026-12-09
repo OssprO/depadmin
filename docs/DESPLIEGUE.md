@@ -68,6 +68,8 @@ Si tu proveedor tiene un **firewall en su panel web**, abre ahí los puertos 22,
 
    Si no tienes `dig`, usa `nslookup depadmin.osspro.site`.
 
+6. **Solo Let's Encrypt emite certificados para el dominio** (registro CAA). Si el dominio todavía no lo tiene (`dig +short CAA osspro.site` sale vacío), agrega otro registro: **CAA Record**, Host `@`, Flag `0`, Tag `issue`, Value `letsencrypt.org`. Vale también para los subdominios. Si algún día un subdominio de `osspro.site` se hospeda en otro servicio con otra autoridad (Cloudflare, Google), agrégala también, o su certificado no se renovará.
+
 ---
 
 ## 2. Preparar el VPS
@@ -86,6 +88,37 @@ Si ya lo tienes por tus otros experimentos, este paso solo lo comprueba:
 sudo apt install -y nginx
 systemctl status nginx --no-pager      # debe decir «active (running)»
 ```
+
+Dos ajustes para todo el nginx del VPS (fase 43, una vez):
+
+- **Que no diga su versión** (`Server: nginx`, no `nginx/1.24.0 (Ubuntu)`). Ubuntu trae la línea comentada:
+
+  ```bash
+  sudo sed -i 's/^\(\s*\)#\s*server_tokens off;/\1server_tokens off;/' /etc/nginx/nginx.conf
+  grep -rn server_tokens /etc/nginx/nginx.conf      # «server_tokens off;», sin «#»
+  ```
+
+- **Que no responda por IP, sin SNI o a un dominio ajeno.** Sin esto, quien llega así recibe el primer sitio que nginx carga, sea cual sea. Antes, revisa que todos tus sitios tengan su `server_name` (los dos comandos deben salir vacíos) y que ninguno sea ya el `default_server`:
+
+  ```bash
+  sudo grep -RL "server_name" /etc/nginx/sites-enabled/
+  sudo grep -RnE "server_name\s+(_|[0-9.]+)\s*;|default_server" /etc/nginx/sites-enabled/
+  sudo tee /etc/nginx/sites-available/000-default-deny > /dev/null <<'EOF'
+  # Quien llega por IP, sin SNI o con un dominio que no es de este VPS: se cierra sin respuesta.
+  server {
+      listen 80 default_server;
+      listen [::]:80 default_server;
+      listen 443 ssl default_server;
+      listen [::]:443 ssl default_server;
+      server_name _;
+      ssl_reject_handshake on;
+      return 444;
+  }
+  EOF
+  sudo ln -s /etc/nginx/sites-available/000-default-deny /etc/nginx/sites-enabled/
+  sudo nginx -t && sudo systemctl reload nginx
+  curl -sI "http://$(hostname -I | awk '{print $1}')"; echo $?   # 52: cerró sin responder
+  ```
 
 ### 2.3 Firewall
 
@@ -409,19 +442,20 @@ Los correos salen de `avisos@depadmin.osspro.site`. El subdominio propio mantien
 ### 10.1 La cuenta y el dominio (en tu navegador, una vez)
 
 1. Crea una cuenta en [resend.com](https://resend.com/) y activa la verificación en dos pasos. El plan gratis da 100 correos al día y 3,000 al mes.
-2. En **Domains → Add Domain**, escribe `depadmin.osspro.site`. Resend te muestra los registros DNS:
+2. En **Domains → Add Domain**, escribe `depadmin.osspro.site` (región North Virginia). Resend te muestra los registros DNS:
    - un `TXT` para DKIM (`resend._domainkey…`);
-   - un `MX` y un `TXT` para SPF (`send…`);
-   - uno opcional para DMARC.
-3. En Namecheap, entra a **Domain List → osspro.site → Advanced DNS → Add New Record**. Crea cada registro **copiando el valor que muestra Resend**. En **Host**, Namecheap ya agrega `.osspro.site`, así que escribe solo la parte de antes:
+   - dos `CNAME` para el envío y SPF (`rsend…` y `send…`);
+   - uno recomendado para DMARC.
+3. En Namecheap, entra a **Domain List → osspro.site → Advanced DNS → Add New Record**. Crea cada registro **copiando el valor que muestra Resend con un clic** (en pantalla sale cortado con `[…]`). En **Host**, Namecheap ya agrega `.osspro.site`, así que escribe solo la parte de antes:
 
-   | Tipo  | Host                         | Valor                                                    |
-   | ----- | ---------------------------- | -------------------------------------------------------- |
-   | `TXT` | `resend._domainkey.depadmin` | La llave DKIM (empieza con `p=`)                         |
-   | `MX`  | `send.depadmin`              | El servidor de Resend, con la prioridad que indique (10) |
-   | `TXT` | `send.depadmin`              | `v=spf1 include:amazonses.com ~all` (o el que indique)   |
-   | `TXT` | `_dmarc.depadmin`            | `v=DMARC1; p=none;`                                      |
-   - **El `MX`:** si la lista de tipos no lo ofrece, va en **Mail Settings → Custom MX**.
+   | Tipo    | Host                         | Valor                                          |
+   | ------- | ---------------------------- | ---------------------------------------------- |
+   | `TXT`   | `resend._domainkey.depadmin` | La llave DKIM (empieza con `p=`)               |
+   | `CNAME` | `rsend.depadmin`             | El de Resend (en 2026, `rsend.forge.rmta.net`) |
+   | `CNAME` | `send.depadmin`              | El de Resend (en 2026, `send.forge.rmta.net`)  |
+   | `TXT`   | `_dmarc.depadmin`            | `v=DMARC1; p=none;`                            |
+   - **El DMARC va en `_dmarc.depadmin`,** aunque Resend lo muestre como `_dmarc`: así cubre solo los correos de la app y no los de otros subdominios de `osspro.site`.
+   - Para comprobar que se publicaron: `dig +short CNAME send.depadmin.osspro.site` y `dig +short TXT _dmarc.depadmin.osspro.site`.
    - **DMARC empieza en `p=none`** (solo observa). Cuando los correos lleven dos semanas llegando bien, cámbialo a `v=DMARC1; p=reject;`. Así nadie puede mandar correos a nombre de la app.
 
 4. En Resend, toca **Verify DNS Records**. Puede tardar de minutos a unas horas. Sigue cuando los registros digan **Verified**.
@@ -455,7 +489,9 @@ Para cambiar de proveedor (Brevo, por ejemplo), basta con cambiar estas variable
 2. Entra a **Mi cuenta → Agregar correo** y escribe tu correo. En unos segundos llega «Confirma tu correo en DepAdmin».
    - Si no llega, revisa la carpeta de spam y luego corre `docker compose logs --since 10m api | grep -i email`.
 3. Toca el botón del correo. La app dice que quedó confirmado.
-4. Abre el mensaje original (en Gmail, **⋮ → Mostrar original**). Debe decir `SPF: PASS`, `DKIM: PASS` y `DMARC: PASS`.
+4. Abre el mensaje original (en Gmail, **⋮ → Mostrar original**; en Outlook, **Ver → Ver origen del mensaje**). Debe decir `SPF: PASS`, `DKIM: PASS` y `DMARC: PASS` (en Outlook, `spf=pass`, `dkim=pass header.d=depadmin.osspro.site` y `dmarc=pass` en `Authentication-Results`).
+
+Se configuró así en producción el 9 de diciembre de 2026, y los tres pasaron.
 
 Con el primer envío aparece en healthchecks.io una revisión nueva, `deliver-emails`. Te avisa si un correo no pudo salir o si el límite del día detuvo alguno.
 
