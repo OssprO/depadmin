@@ -1,6 +1,6 @@
 # ADR-0028: Guía de usuario dentro de la app, con capturas generadas
 
-**Estado:** Aceptado · **Fecha:** 2026-11-12
+**Estado:** Aceptado; el PDF y la organización por rol los cambia [ADR-0050](0050-manuales.md) · **Fecha:** 2026-11-12
 
 ## Contexto
 
