@@ -2,7 +2,7 @@ import type { Notice } from '@depadmin/shared';
 import { dayKey, formatFullDate } from '@/lib/format';
 
 /** «Depto 401» or «Superadmin». */
-export function authorLabel(author: Notice['author']): string {
+function authorLabel(author: Notice['author']): string {
   return author.role === 'OWNER' ? `Depto ${author.unit}` : 'Superadmin';
 }
 

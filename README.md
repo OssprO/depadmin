@@ -2,8 +2,11 @@
 
 Administración de las cuotas de mantenimiento del **Edificio Correspondencia 63**: ingresos, egresos, turnos de administración y el reporte mensual, desde el celular.
 
+- **Manual técnico:** [`docs/manual-tecnico.pdf`](docs/manual-tecnico.pdf). Arquitectura, módulos, modelo de datos, API, seguridad, despliegue, operación y pruebas; su fuente está en [`docs/manual-tecnico/`](docs/manual-tecnico/), y lo demás se lee del código al imprimirlo.
+- **Manual de usuario:** [`frontend/public/manual-de-usuario-depadmin.pdf`](frontend/public/manual-de-usuario-depadmin.pdf), el mismo que la app ofrece en _Ayuda_.
+
 - Reglas de negocio: [`docs/SPEC.md`](docs/SPEC.md)
-- Plan de trabajo y arquitectura: [`docs/PLAN-ETAPA-1.md`](docs/PLAN-ETAPA-1.md); las etapas siguientes en [`docs/PLAN-ETAPA-2.md`](docs/PLAN-ETAPA-2.md) y [`docs/PLAN-ETAPA-3.md`](docs/PLAN-ETAPA-3.md)
+- Plan de trabajo y arquitectura: [`docs/PLAN-ETAPA-1.md`](docs/PLAN-ETAPA-1.md); las etapas siguientes en [`docs/PLAN-ETAPA-2.md`](docs/PLAN-ETAPA-2.md), [`docs/PLAN-ETAPA-3.md`](docs/PLAN-ETAPA-3.md) y [`docs/PLAN-ETAPA-4.md`](docs/PLAN-ETAPA-4.md)
 - Decisiones técnicas: [`docs/adr/`](docs/adr/README.md)
 - Despliegue en el VPS, paso a paso: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md)
 - Qué hacer cuando algo falla (avisos, la app no abre, restaurar un respaldo): [`docs/OPERACION.md`](docs/OPERACION.md)
@@ -41,6 +44,8 @@ Abre <http://localhost:5173> y entra con el superadmin. Desde _Usuarios_ das acc
 | `pnpm test:e2e`               | Pruebas e2e de la API                                                |
 | `pnpm test:browser`           | Flujos completos en Chromium móvil (Playwright); antes, `pnpm build` |
 | `pnpm db:up` / `pnpm db:down` | Levanta o detiene la base de datos local                             |
+| `pnpm guide`                  | Vuelve a tomar las capturas de la guía e imprime los manuales        |
+| `pnpm manuals`                | Imprime el manual de usuario y el técnico (`--check`: como en CI)    |
 
 ## Estructura
 
@@ -48,9 +53,11 @@ Abre <http://localhost:5173> y entra con el superadmin. Desde _Usuarios_ das acc
 backend/            API NestJS 12 (hexagonal: src/modules, src/shared-kernel, src/platform)
 frontend/           SPA React 19 + Vite (src/app, src/features, src/components/ui)
 packages/shared/    Contratos Zod compartidos por API y web
+packages/release/   La versión de cada despliegue
+packages/manuals/   Imprime los manuales con Chromium
 e2e/                Pruebas de navegador (Playwright) contra el sistema completo
 infra/              Docker Compose (desarrollo y producción), nginx y scripts del VPS
-docs/               Spec, plan y ADRs
+docs/               Spec, planes, ADRs, despliegue, operación y el manual técnico
 ```
 
 ## Convenciones

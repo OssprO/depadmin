@@ -24,7 +24,7 @@ import { GetHistory, GetPaperMonth } from './review-history.js';
 const copySheet = (sheet: PaperSheet) =>
   PaperSheet.create(sheet.id, sheet.details, sheet.movementIds);
 
-export class InMemoryPaperSheetRepository implements PaperSheetRepository {
+class InMemoryPaperSheetRepository implements PaperSheetRepository {
   private readonly sheets = new Map<string, PaperSheet>();
 
   findSheets(month?: YearMonth): Promise<PaperSheet[]> {

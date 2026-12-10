@@ -1,7 +1,7 @@
 import type { CookieOptions, Request, Response } from 'express';
 import type { Instant } from '../../../shared-kernel/index.js';
 
-export const REFRESH_COOKIE = 'depadmin_refresh';
+const REFRESH_COOKIE = 'depadmin_refresh';
 
 /**
  * - httpOnly: JavaScript (and so an XSS payload) can never read it.
@@ -17,7 +17,8 @@ const OPTIONS: CookieOptions = {
 };
 
 export function readRefreshCookie(request: Request): string | undefined {
-  const value: unknown = request.cookies?.[REFRESH_COOKIE];
+  // configureApp() parses the cookies of every request.
+  const value: unknown = request.cookies[REFRESH_COOKIE];
   return typeof value === 'string' && value ? value : undefined;
 }
 

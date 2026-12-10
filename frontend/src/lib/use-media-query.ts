@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** Whether a media query matches now, following it as the window changes. */
-export function useMediaQuery(query: string): boolean {
+function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {
       if (typeof window.matchMedia !== 'function') return () => undefined;
@@ -14,6 +14,6 @@ export function useMediaQuery(query: string): boolean {
 }
 
 /** Tablet and up (Tailwind's `md`, 48rem): side menu instead of the bottom bar. */
-export const WIDE_SCREEN = '(min-width: 48rem)';
+const WIDE_SCREEN = '(min-width: 48rem)';
 
 export const useWideScreen = () => useMediaQuery(WIDE_SCREEN);

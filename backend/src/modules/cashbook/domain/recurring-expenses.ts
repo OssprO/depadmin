@@ -36,7 +36,7 @@ export function suggestedAmount(category: MovementCategory, rates: SuggestionRat
 // they forgot, never ahead of a payment that has not happened.
 
 /** ISO day of the week the garbage is paid: Saturday. */
-export const GARBAGE_PAYDAY = 6;
+const GARBAGE_PAYDAY = 6;
 
 export type GarbageWeekStatus = 'PAID' | 'PENDING' | 'UPCOMING';
 

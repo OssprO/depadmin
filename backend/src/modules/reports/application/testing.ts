@@ -77,7 +77,7 @@ import { GetYearlySummary, type YearlySummary } from './yearly-summary.js';
 import { GetReportingStart, SetReportingStart, StartBooksWithHistory } from './reporting-start.js';
 import { RenderShiftSchedule } from './shift-schedule.js';
 
-export class InMemoryReportRepository implements ReportRepository {
+class InMemoryReportRepository implements ReportRepository {
   private start: ReportingStart | null = null;
   private readonly reports = new Map<string, MonthlyReport>();
 
@@ -107,7 +107,7 @@ export class InMemoryReportRepository implements ReportRepository {
   }
 }
 
-export class InMemoryReceiptIssueRepository implements ReceiptIssueRepository {
+class InMemoryReceiptIssueRepository implements ReceiptIssueRepository {
   readonly issues: ReceiptIssue[] = [];
 
   ofMovements(movementIds: readonly string[]): Promise<ReceiptIssue[]> {
@@ -130,7 +130,7 @@ export class InMemoryReceiptIssueRepository implements ReceiptIssueRepository {
 }
 
 /** Marks what it signs, so a spec sees the receipt went through it. */
-export class RecordingPdfSigner implements PdfSigner {
+class RecordingPdfSigner implements PdfSigner {
   readonly reasons: string[] = [];
 
   sign(pdf: Uint8Array, reason: string): Promise<Uint8Array> {
@@ -140,7 +140,7 @@ export class RecordingPdfSigner implements PdfSigner {
 }
 
 /** Keeps the documents it is asked to render; the bytes are just the month. */
-export class RecordingReportRenderer implements ReportRenderer {
+class RecordingReportRenderer implements ReportRenderer {
   readonly documents: ReportDocument[] = [];
   readonly receipts: ReceiptDocument[] = [];
   readonly statements: StatementDocument[] = [];

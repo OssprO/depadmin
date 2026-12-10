@@ -3,7 +3,7 @@ import { type CashMovement, ReadCashbook } from '../../cashbook/application/inde
 import { ValidationError, type YearMonth } from '../../../shared-kernel/index.js';
 
 /** The longest range one export may cover: ten years of books. */
-export const MAX_EXPORT_MONTHS = 120;
+const MAX_EXPORT_MONTHS = 120;
 
 /**
  * The rows of a range of months, oldest first and without the removed ones, to open them

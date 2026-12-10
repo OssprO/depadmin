@@ -356,7 +356,7 @@ export class GetTemporaryDelegation {
       canRequest,
       lastDay,
       candidates:
-        canRequest && lastDay && actor.role === 'OWNER'
+        canRequest && lastDay
           ? candidatesFor(calendar, await this.owners.execute(), actor.unit, today, lastDay)
           : [],
     };

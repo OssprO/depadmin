@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
 import { PrismaDatabase } from '../../src/platform/prisma/prisma-database.js';
 import { CLOCK, type Clock } from '../../src/shared-kernel/index.js';
 
-export const TEST_JWT_SECRET = 'integration-secret-that-is-at-least-32-characters';
+const TEST_JWT_SECRET = 'integration-secret-that-is-at-least-32-characters';
 
 /** Rate-limit counters that start empty for every test. */
 class ResettableThrottlerStorage implements ThrottlerStorage {
@@ -83,9 +83,10 @@ export function useTestApp(
   });
 
   afterAll(async () => {
-    await context.app?.close();
+    // Undefined when the app failed to start.
+    await (context.app as NestExpressApplication | undefined)?.close();
     rmSync(context.filesDir, { recursive: true, force: true });
-    for (const name of Object.keys(options.env ?? {})) delete process.env[name];
+    for (const name of Object.keys(options.env ?? {})) Reflect.deleteProperty(process.env, name);
   });
 
   return context;

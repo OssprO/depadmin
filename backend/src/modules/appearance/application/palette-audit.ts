@@ -1,4 +1,4 @@
-import { PALETTES, type PaletteId } from '@depadmin/shared';
+import { PALETTES } from '@depadmin/shared';
 import type { AuditSubject } from '../../../shared-kernel/index.js';
 import type { PaletteSchedule } from '../domain/index.js';
 
@@ -11,7 +11,10 @@ export const PaletteAuditAction = {
 export const PALETTE_AUDIT: AuditSubject<PaletteSchedule> = {
   entity: 'palette_schedule',
   id: (schedule) => schedule.id,
-  label: (schedule) => PALETTES[schedule.palette as PaletteId]?.name ?? schedule.palette,
+  // A palette the catalog no longer has keeps its code (the table never forgets one).
+  label: (schedule) =>
+    (PALETTES as Partial<Record<string, { name: string }>>)[schedule.palette]?.name ??
+    schedule.palette,
   snapshot: (schedule) => ({
     palette: schedule.palette,
     from: String(schedule.from),

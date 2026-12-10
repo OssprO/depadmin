@@ -26,11 +26,11 @@ export const REMINDER_KINDS = [
 export type ReminderKind = (typeof REMINDER_KINDS)[number];
 
 /** What each depto has to pay goes out from the 1st, once its month is open, to the 10th. */
-export const PAYMENT_DAYS = { from: 1, to: 10 } as const;
+const PAYMENT_DAYS = { from: 1, to: 10 } as const;
 /** The shift's handover is announced from the 25th of its last month. */
-export const SHIFT_NOTICE_DAY = 25;
+const SHIFT_NOTICE_DAY = 25;
 /** The months over and still open, from the 3rd: two days to record their last rows. */
-export const CLOSING_DAYS = { from: 3, to: 5 } as const;
+const CLOSING_DAYS = { from: 3, to: 5 } as const;
 /** How long the superadmin's warning of a month left open waits to go out. */
 const LEFT_OPEN_DAYS = 3;
 /** How far a shift is followed to name its last month. */

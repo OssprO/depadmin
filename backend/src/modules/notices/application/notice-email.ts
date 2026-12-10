@@ -8,7 +8,7 @@ import { accountsText, type EmailRecipient } from '../../identity/application/in
 import type { Notice, NoticeAuthor } from '../domain/index.js';
 
 /** Where the email's button leads. */
-export const NOTICES_PATH = '/notices';
+const NOTICES_PATH = '/notices';
 
 /** An email that waits longer would arrive as old news. */
 const SEND_WITHIN_DAYS = 3;

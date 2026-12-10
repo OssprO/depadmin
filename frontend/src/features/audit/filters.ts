@@ -33,8 +33,7 @@ export function withFilter<K extends keyof AuditLogFilters>(
   key: K,
   value: AuditLogFilters[K] | undefined,
 ): AuditLogFilters {
-  const next: { -readonly [P in keyof AuditLogFilters]: AuditLogFilters[P] } = { ...filters };
-  if (value === undefined) delete next[key];
-  else next[key] = value;
-  return next;
+  if (value !== undefined) return { ...filters, [key]: value };
+  const { [key]: _removed, ...rest } = filters;
+  return rest;
 }

@@ -1,0 +1,809 @@
+/*
+ * The manuals' look, for Chromium's print (paged media). Letter paper, as printed in Mexico.
+ * Atkinson Hyperlegible Next for reading (made for low vision; several owners are over 60),
+ * JetBrains Mono for headings, as the app. The navy of the receipts (phase 31) as the accent.
+ * Ragged right, never justified: even spacing reads better than straight edges.
+ */
+
+:root {
+  --ink: #1b2230;
+  --muted: #586276;
+  --accent: #1f3355;
+  --accent-light: #3d5a8a;
+  --soft: #eef2f8;
+  --rule: #cdd5e1;
+  --heading: 'JetBrains Mono', ui-monospace, monospace;
+  --body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+}
+
+@page {
+  size: letter;
+  margin: 2.6cm 2.3cm 2.3cm 2.3cm;
+
+  @top-left {
+    font:
+      600 7.5pt/1 'JetBrains Mono',
+      monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #586276;
+    vertical-align: bottom;
+    padding-bottom: 0.55cm;
+  }
+  @top-right {
+    font:
+      400 7.5pt/1 'JetBrains Mono',
+      monospace;
+    letter-spacing: 0.04em;
+    color: #586276;
+    vertical-align: bottom;
+    padding-bottom: 0.55cm;
+  }
+  @bottom-left {
+    font:
+      400 7.5pt/1 'JetBrains Mono',
+      monospace;
+    color: #586276;
+    vertical-align: top;
+    padding-top: 0.55cm;
+  }
+  @bottom-right {
+    content: counter(page) ' / ' counter(pages);
+    font:
+      700 8.5pt/1 'JetBrains Mono',
+      monospace;
+    color: #1f3355;
+    vertical-align: top;
+    padding-top: 0.55cm;
+  }
+}
+
+@page cover {
+  margin: 0;
+  @top-left {
+    content: none;
+  }
+  @top-right {
+    content: none;
+  }
+  @bottom-left {
+    content: none;
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--body);
+  font-size: 11pt;
+  line-height: 1.5;
+  color: var(--ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--heading);
+  color: var(--accent);
+  line-height: 1.2;
+  break-after: avoid;
+}
+
+p {
+  margin: 0 0 0.6em;
+  orphans: 3;
+  widows: 3;
+}
+
+strong {
+  font-weight: 700;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* DepAdmin's mark behind every page, faint as on the receipts (6 %). A fixed box repeats on
+   each printed page; the cover's band hides it there. */
+.watermark {
+  position: fixed;
+  top: 9.5cm;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2cm;
+  opacity: 0.06;
+  z-index: -1;
+}
+
+.watermark span {
+  font: 800 54pt/1 var(--heading);
+  color: var(--accent);
+  transform: rotate(-24deg);
+  margin-top: -3.2cm;
+}
+
+/* The cover: a navy band with the building and the icon, then the title. */
+.cover {
+  page: cover;
+  position: relative;
+  height: 27.94cm;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  break-after: page;
+}
+
+.cover-band {
+  background: var(--accent);
+  color: #fff;
+  height: 11.5cm;
+  padding: 2.4cm 2.3cm 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 1.6cm;
+}
+
+.cover-building {
+  font: 600 9pt/1 var(--heading);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.cover-body {
+  padding: 1.6cm 2.3cm 0;
+  flex: 1;
+}
+
+.cover-brand {
+  font: 700 13pt/1 var(--heading);
+  letter-spacing: 0.04em;
+  color: var(--accent-light);
+  margin: 0 0 0.5cm;
+}
+
+.cover-title {
+  font-size: 34pt;
+  font-weight: 800;
+  margin: 0 0 0.5cm;
+  letter-spacing: -0.01em;
+}
+
+.cover-subtitle {
+  font-size: 14pt;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 13cm;
+}
+
+.cover-meta {
+  margin: 0;
+  padding: 0 2.3cm 2.2cm;
+  display: flex;
+  gap: 1.2cm;
+  border-top: 0.5pt solid var(--rule);
+  padding-top: 0.6cm;
+  margin-left: 2.3cm;
+  margin-right: 2.3cm;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.cover-meta dt {
+  font: 600 7pt/1.2 var(--heading);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cover-meta dd {
+  margin: 0.15cm 0 0;
+  font-size: 11pt;
+  font-weight: 600;
+}
+
+/* Contents: parts in bold, their chapters below, dotted leaders to the page. */
+.contents {
+  page: contents;
+  break-after: page;
+}
+
+.contents h1,
+.opening .chapter-head h1,
+.back h1 {
+  font-size: 22pt;
+  margin: 0 0 0.8cm;
+}
+
+.toc,
+.toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.2cm;
+}
+
+.toc a {
+  display: flex;
+  gap: 0.25cm;
+}
+
+.toc-leader {
+  flex: 1;
+  border-bottom: 1pt dotted var(--rule);
+  transform: translateY(-0.12em);
+}
+
+.toc-page {
+  font: 600 9.5pt/1 var(--heading);
+  color: var(--accent);
+  min-width: 0.7cm;
+  text-align: right;
+}
+
+.toc-number {
+  font-family: var(--heading);
+  color: var(--accent-light);
+  min-width: 0.9cm;
+  font-size: 0.9em;
+}
+
+.toc-single {
+  font-weight: 700;
+  margin: 0.25cm 0;
+}
+
+.toc-group {
+  display: block !important;
+  margin: 0.35cm 0 0.15cm;
+  break-inside: avoid;
+}
+
+.toc-part {
+  font-weight: 700;
+  font-size: 11.5pt;
+  color: var(--accent);
+  margin-bottom: 0.08cm;
+}
+
+.toc-part .toc-number {
+  color: var(--accent);
+  font-size: 1em;
+}
+
+.toc-chapter {
+  font-size: 10pt;
+  line-height: 1.55;
+  padding-left: 0.4cm;
+}
+
+/* Unnumbered chapters before and after the parts. */
+.opening {
+  page: opening;
+}
+
+.back {
+  page: back;
+}
+
+.opening .chapter,
+.back .chapter,
+.glossary {
+  break-before: page;
+}
+
+.opening .chapter:first-child {
+  break-before: auto;
+}
+
+/* A part's opening page: a large number, its title, who it is for, its tasks. */
+.part {
+  break-before: page;
+}
+
+.opener {
+  break-after: page;
+  padding-top: 2.2cm;
+}
+
+.opener-number {
+  font: 200 96pt/1 var(--heading);
+  color: var(--accent);
+  margin: 0 0 0.3cm;
+  opacity: 0.85;
+}
+
+.opener h1 {
+  margin: 0 0 0.35cm;
+  font-size: 26pt;
+}
+
+.eyebrow {
+  display: block;
+  font-size: 9pt;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent-light);
+  margin-bottom: 0.25cm;
+}
+
+.audience {
+  font: 600 10pt/1.3 var(--heading);
+  color: var(--muted);
+  margin-bottom: 0.9cm;
+}
+
+.opener-intro {
+  font-size: 13pt;
+  line-height: 1.55;
+  max-width: 14.5cm;
+  margin-bottom: 1cm;
+}
+
+.opener-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.5cm 0 0;
+  border-top: 0.5pt solid var(--rule);
+  columns: 2;
+  column-gap: 1cm;
+  font-size: 10pt;
+}
+
+.opener-list li {
+  break-inside: avoid;
+  margin-bottom: 0.15cm;
+}
+
+/* A chapter: each on a new page, so a task can be printed on its own. */
+.part .chapter {
+  break-before: page;
+}
+
+.part .opener + .chapter {
+  break-before: auto;
+}
+
+.chapter-head {
+  border-bottom: 1.5pt solid var(--accent);
+  padding-bottom: 0.3cm;
+  margin-bottom: 0.6cm;
+  break-after: avoid;
+}
+
+.chapter-head h2 {
+  font-size: 17pt;
+  margin: 0;
+  display: flex;
+  gap: 0.35cm;
+  align-items: baseline;
+}
+
+.chapter-number {
+  font-weight: 400;
+  color: var(--accent-light);
+}
+
+.summary {
+  font-style: italic;
+  color: var(--muted);
+  margin: 0.2cm 0 0;
+  font-size: 11.5pt;
+}
+
+.lead {
+  font-size: 11.5pt;
+  margin-bottom: 0.5cm;
+}
+
+/* Steps: a numbered badge, the text, and the screenshot beside it. */
+.steps h3 {
+  font-size: 11pt;
+  margin: 0.5cm 0 0.3cm;
+  letter-spacing: 0.02em;
+}
+
+.steps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 0.75cm 1fr;
+  column-gap: 0.45cm;
+  margin-bottom: 0.55cm;
+  break-inside: avoid;
+}
+
+.step.has-figure {
+  grid-template-columns: 0.75cm 1fr 6.2cm;
+  column-gap: 0.45cm;
+}
+
+.badge {
+  width: 0.75cm;
+  height: 0.75cm;
+  background: var(--accent);
+  color: #fff;
+  font: 700 10.5pt/1 var(--heading);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.05cm;
+}
+
+.step-text p {
+  margin: 0;
+  font-size: 11.5pt;
+}
+
+figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15cm;
+  padding-left: 0.25cm;
+}
+
+figure img {
+  display: block;
+  border: 0.75pt solid var(--rule);
+  border-radius: 4pt;
+  background: #fff;
+}
+
+figcaption {
+  font-size: 7.5pt;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* Advice after the steps. */
+.tips {
+  background: var(--soft);
+  border-left: 3pt solid var(--accent);
+  padding: 0.4cm 0.5cm 0.25cm;
+  margin: 0.3cm 0 0.4cm;
+  break-inside: avoid;
+}
+
+.tips-title {
+  font: 700 8pt/1 var(--heading);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.25cm;
+}
+
+.tips ul {
+  margin: 0;
+  padding-left: 0.45cm;
+}
+
+.tips li {
+  margin-bottom: 0.2cm;
+  font-size: 10.5pt;
+}
+
+/* Tables: thin rules, the first column naming the row. */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+  margin: 0.4cm 0 0.6cm;
+  break-inside: auto;
+}
+
+caption {
+  text-align: left;
+  font: 700 9pt/1.3 var(--heading);
+  color: var(--accent);
+  margin-bottom: 0.25cm;
+}
+
+thead th {
+  font: 600 8pt/1.25 var(--heading);
+  text-align: left;
+  color: var(--accent);
+  border-bottom: 1pt solid var(--accent);
+  padding: 0.15cm 0.2cm;
+  vertical-align: bottom;
+}
+
+tbody th,
+tbody td {
+  padding: 0.14cm 0.2cm;
+  border-bottom: 0.5pt solid var(--rule);
+  vertical-align: top;
+  text-align: left;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+tbody tr {
+  break-inside: avoid;
+}
+
+td.no {
+  color: var(--muted);
+}
+
+/* The glossary, in two columns. */
+.glossary dl {
+  columns: 2;
+  column-gap: 0.9cm;
+  margin: 0;
+}
+
+.glossary dl > div {
+  break-inside: avoid;
+  margin-bottom: 0.32cm;
+}
+
+.glossary dt {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.glossary dd {
+  margin: 0.05cm 0 0;
+  font-size: 10pt;
+}
+
+/* ── The technical manual: Markdown, code, the API and the data model ─────────────────── */
+
+.prose h3 {
+  font-size: 12.5pt;
+  margin: 0.7cm 0 0.25cm;
+}
+
+.prose h4 {
+  font-size: 11pt;
+  margin: 0.5cm 0 0.2cm;
+}
+
+.prose h5,
+.prose h6 {
+  font-size: 10pt;
+  margin: 0.4cm 0 0.15cm;
+}
+
+.prose p,
+.prose li {
+  font-size: 10.5pt;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 0.55cm;
+  margin: 0 0 0.6em;
+}
+
+.prose li {
+  margin-bottom: 0.15em;
+}
+
+.prose li > ul,
+.prose li > ol {
+  margin-top: 0.15em;
+}
+
+.prose a,
+.chapter a {
+  color: var(--accent-light);
+  text-decoration: underline;
+  text-decoration-thickness: 0.5pt;
+  text-underline-offset: 1.5pt;
+}
+
+.prose blockquote {
+  margin: 0.3cm 0;
+  padding: 0.1cm 0.45cm;
+  border-left: 2pt solid var(--rule);
+  color: var(--muted);
+}
+
+.prose hr {
+  border: 0;
+  border-top: 0.5pt solid var(--rule);
+  margin: 0.5cm 0;
+}
+
+code {
+  font-family: var(--heading);
+  font-size: 0.86em;
+  background: var(--soft);
+  padding: 0.02em 0.22em;
+  border-radius: 2pt;
+  overflow-wrap: anywhere;
+}
+
+pre {
+  font-family: var(--heading);
+  font-size: 8pt;
+  line-height: 1.4;
+  background: var(--soft);
+  border-left: 2pt solid var(--accent-light);
+  padding: 0.3cm 0.4cm;
+  margin: 0.3cm 0 0.5cm;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.prose table {
+  font-size: 9pt;
+}
+
+.prose th {
+  font: 600 8pt/1.25 var(--heading);
+  text-align: left;
+  color: var(--accent);
+  border-bottom: 1pt solid var(--accent);
+  padding: 0.15cm 0.2cm;
+}
+
+.prose td {
+  padding: 0.14cm 0.2cm;
+  border-bottom: 0.5pt solid var(--rule);
+  vertical-align: top;
+}
+
+h3.group {
+  font-size: 13pt;
+  margin: 0.8cm 0 0.3cm;
+  padding-bottom: 0.15cm;
+  border-bottom: 0.5pt solid var(--rule);
+}
+
+/* The API: a row per route, the method as a small label. */
+table.routes th[scope='row'] {
+  width: 42%;
+  font-weight: 400;
+}
+
+table.routes code {
+  background: none;
+  padding: 0;
+  font-size: 7.6pt;
+}
+
+.verb {
+  display: inline-block;
+  min-width: 1.15cm;
+  font: 700 6.5pt/1.6 var(--heading);
+  text-align: center;
+  color: #fff;
+  background: var(--accent-light);
+  border-radius: 2pt;
+  margin-right: 0.1cm;
+}
+
+.verb-get {
+  background: #2f6b4f;
+}
+
+.verb-delete {
+  background: #9b2c2c;
+}
+
+.access {
+  display: block;
+  margin-top: 0.08cm;
+  font-size: 7.5pt;
+  color: var(--muted);
+}
+
+/* The data model: a table per model. */
+.model {
+  break-inside: avoid;
+  margin-bottom: 0.45cm;
+}
+
+.model h3 {
+  font-size: 10.5pt;
+  margin: 0.4cm 0 0.1cm;
+}
+
+.model h3 code {
+  font-size: 1em;
+}
+
+.model-name {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.model > p {
+  font-size: 9.5pt;
+  margin-bottom: 0.15cm;
+}
+
+table.columns {
+  font-size: 8pt;
+  margin: 0.1cm 0 0.15cm;
+}
+
+table.columns th[scope='row'] {
+  width: 30%;
+}
+
+table.columns code {
+  background: none;
+  padding: 0;
+}
+
+.relations {
+  font-size: 8pt;
+  color: var(--muted);
+}
+
+/* The modules' diagram. */
+.diagram {
+  margin: 0.3cm 0 0.6cm;
+  padding: 0;
+  break-inside: avoid;
+}
+
+.diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.diagram .edges line {
+  stroke: #9aa6bb;
+  stroke-width: 0.25;
+}
+
+.diagram rect {
+  fill: #eef2f8;
+  stroke: #1f3355;
+  stroke-width: 0.3;
+}
+
+.diagram .global rect {
+  stroke-dasharray: 1 0.6;
+}
+
+.diagram text {
+  font:
+    600 2.6px 'JetBrains Mono',
+    monospace;
+  fill: #1f3355;
+  text-anchor: middle;
+}

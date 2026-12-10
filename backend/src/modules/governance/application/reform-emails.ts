@@ -8,7 +8,7 @@ const SLUGS: Record<DocumentKind, string> = {
   AGREEMENTS: 'agreements',
 };
 
-export const reformPath = (reform: Reform) =>
+const reformPath = (reform: Reform) =>
   reform.kind
     ? `/rules/${SLUGS[reform.kind]}/reforms/${reform.id}`
     : `/parameters/reforms/${reform.id}`;

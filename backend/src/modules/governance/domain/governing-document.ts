@@ -10,8 +10,8 @@ import {
 export const DOCUMENT_KINDS = ['HOUSE_RULES', 'AGREEMENTS'] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
-export const DOCUMENT_TEXT_MAX_LENGTH = 50_000;
-export const DOCUMENT_REASON_MAX_LENGTH = 300;
+const DOCUMENT_TEXT_MAX_LENGTH = 50_000;
+const DOCUMENT_REASON_MAX_LENGTH = 300;
 
 /** The parameters a text may quote, and the rate each one reads (the same as the shared contract). */
 export const DOCUMENT_PARAMETERS = {

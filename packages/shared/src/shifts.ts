@@ -71,7 +71,7 @@ export const createDelegationRequestSchema = z
   })
   .refine((body) => body.from <= body.to, {
     path: ['to'],
-    message: 'El último mes no puede ser anterior al primero',
+    error: 'El último mes no puede ser anterior al primero',
   });
 export type CreateDelegationRequest = z.infer<typeof createDelegationRequestSchema>;
 
@@ -87,7 +87,7 @@ export const temporaryDelegationRequestSchema = z
   })
   .refine((body) => body.endsOn === null || body.startsOn <= body.endsOn, {
     path: ['endsOn'],
-    message: 'El último día no puede ser anterior al primero',
+    error: 'El último día no puede ser anterior al primero',
   });
 export type TemporaryDelegationRequest = z.infer<typeof temporaryDelegationRequestSchema>;
 

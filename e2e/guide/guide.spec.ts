@@ -1,42 +1,53 @@
-import { readdir, rm } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import { rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { type APIRequestContext, expect, type Locator, type Page, test } from '@playwright/test';
-import { BASE_URL, SUPERADMIN } from '../support/accounts.js';
+import { SUPERADMIN } from '../support/accounts.js';
 import { emailTo, linkIn } from '../support/mailbox.js';
 
-// Takes the guide's screenshots and prints it to a PDF (frontend/src/features/help/).
-// It walks each step with the button names the guide quotes, so a renamed button fails
-// here instead of leaving the guide wrong.
+// Takes the guide's screenshots (frontend/src/features/help/), which `pnpm manuals` then
+// prints in the user manual. It walks each step with the button names the guide quotes, so
+// a renamed button fails here instead of leaving the guide wrong.
 //
-// Written against whatever month it runs in. The books start last month, which is over, so
-// every one of its days can be recorded and it can be closed. The steps that write go
-// through the superadmin, who can always write it; their screenshots are cropped to the
-// card or form, which owners see the same. The rest is depto 401, as an owner sees it.
+// Written against whatever month it runs in, on a fresh stack, in the order the building
+// lives it:
+// 1. The superadmin, before the books start: the history, the start, the opening load; then
+//    the accounts, the deptos, the palettes and the terms of use.
+// 2. Last month's shift, recorded by the superadmin (who can always write it): payments,
+//    files, garbage, cleaning and its closing. Those screenshots are cropped to the card or
+//    form, which the shift administrator sees the same.
+// 3. Depto 401, from its first sign-in: what an owner reads.
+// 4. Whoever holds this month's shift (401 itself, or another owner): what only the shift
+//    administrator does.
+// 5. A read-only account, and a forgotten password.
 
 const HELP = fileURLToPath(new URL('../../frontend/public/help/', import.meta.url));
-const PDF = fileURLToPath(new URL('../../frontend/public/guia-depadmin.pdf', import.meta.url));
 const OWNER = { username: '401', password: 'la casa del 401' };
 const OWNER_EMAIL = 'depto401@ejemplo.mx';
+/** Whoever administers this month, when it is not 401. */
+const HOLDER_PASSWORD = 'mi turno en el edificio';
+const READER = { username: 'inquilino.302', password: 'rento el 302 hace años' };
+/** Another device of 401's, for «Sesiones abiertas». */
+const WINDOWS_CHROME =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-/** In a week: a notice that is over soon, as most are. */
-function inAWeek(): string {
-  const day = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+/** The day in the building, as "YYYY-MM-DD", some days from today. */
+function dayFromToday(days: number): string {
+  const day = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(day);
 }
 
 const NOTICE = {
   title: 'Corte de agua el jueves',
   body: 'El jueves de 9 a 14 no habrá agua por la reparación de la bomba.\nLlenen sus tinacos el miércoles.',
-  expiresOn: inAWeek(),
+  // In a week: a notice that is over soon, as most are.
+  expiresOn: dayFromToday(7),
 };
 
-test.describe.configure({ mode: 'serial' });
-
-/** A short house rules for the guide's building, with no one's name. */
-/** A made-up neighbor, for the agenda's screenshots. */
+/** A made-up neighbor, for the agenda and the deptos' owners. */
 const CONTACT = { name: 'Laura Gómez', phone: '55 1234 5678', note: 'Dueña' };
 
+/** A short house rules for the guide's building, with no one's name. */
 const HOUSE_RULES = {
   text: [
     '## Áreas comunes',
@@ -55,16 +66,30 @@ const HOUSE_RULES = {
   reason: 'Minuta de la reunión del 14 de enero de 2023',
 };
 
-/** The current month in the building, as "YYYY-MM". */
-function buildingMonth(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' })
-    .format(new Date())
-    .slice(0, 7);
-}
+/** Sample terms and privacy notice: the real ones are in docs/legal/, for the lawyer. */
+const TERMS = [
+  '## Qué es DepAdmin',
+  'La app con la que el edificio lleva su administración: el libro de cada mes, los turnos y las cuentas de cada depto.',
+  '',
+  '## Tu cuenta',
+  '- Es personal: no compartas tu contraseña.',
+  '- Lo que anotas queda en la bitácora, con tu cuenta.',
+].join('\n');
+const PRIVACY = [
+  '## Qué datos guarda',
+  'Tu usuario, tu correo si lo agregas, y lo que anotas en los libros.',
+  '',
+  '## Para qué',
+  'Solo para la administración del edificio.',
+].join('\n');
 
-function previousMonth(month: string): string {
+/** The current month in the building, as "YYYY-MM". */
+const buildingMonth = () => dayFromToday(0).slice(0, 7);
+
+function addMonths(month: string, count: number): string {
   const [year = 0, number = 0] = month.split('-').map(Number);
-  return number === 1 ? `${year - 1}-12` : `${year}-${String(number - 1).padStart(2, '0')}`;
+  const index = year * 12 + number - 1 + count;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
 }
 
 const pesos = (amount: number) => Math.round(amount * 100);
@@ -85,12 +110,28 @@ async function shoot(target: Page | Locator, name: string): Promise<void> {
   });
 }
 
+/** A card of the screen, by its title. */
+const card = (page: Page, title: string) =>
+  page.locator('[data-slot="card"]').filter({ has: page.getByText(title, { exact: true }) });
+
+/** An API session: its bearer token's headers. */
+async function apiLogin(
+  request: APIRequestContext,
+  account: { username: string; password: string },
+  userAgent?: string,
+) {
+  const login = await request.post('/api/auth/login', {
+    data: account,
+    ...(userAgent && { headers: { 'User-Agent': userAgent } }),
+  });
+  expect(login.ok(), await login.text()).toBe(true);
+  const { accessToken } = (await login.json()) as { accessToken: string };
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
 /** The superadmin's API, to set up a building with a few months of life. */
 async function adminApi(request: APIRequestContext) {
-  const login = await request.post('/api/auth/login', { data: SUPERADMIN });
-  expect(login.ok()).toBe(true);
-  const { accessToken } = (await login.json()) as { accessToken: string };
-  const headers = { Authorization: `Bearer ${accessToken}` };
+  const headers = await apiLogin(request, SUPERADMIN);
   const send = async (method: 'POST' | 'PUT', url: string, data?: unknown) => {
     const response = await request.fetch(url, { method, headers, data });
     const body = await response.text();
@@ -114,49 +155,125 @@ async function adminApi(request: APIRequestContext) {
         ...row,
         amount: pesos(row.amount),
       }),
+    /** A temporary password for a user, as «Restablecer» gives it. */
+    resetPassword: async (username: string) => {
+      const users = (await (await request.get('/api/users', { headers })).json()) as {
+        id: string;
+        username: string;
+      }[];
+      const id = users.find((user) => user.username === username)?.id ?? '';
+      const { temporaryPassword } = (await send('POST', `/api/users/${id}/password-reset`)) as {
+        temporaryPassword: string;
+      };
+      return temporaryPassword;
+    },
   };
 }
 
-/**
- * Adds 401's contact to the agenda as whoever holds the shift the day the guide runs: 401
- * itself (with its password by then), or another owner, through a password reset.
- */
-async function addContactTo401(request: APIRequestContext) {
-  const api = await adminApi(request);
-  const shift = (await api.get('/api/shifts/current')) as {
-    current: { responsibleUnits: number[] };
-  };
-  const unit = String(shift.current.responsibleUnits[0]);
-  let password = OWNER.password;
-  if (unit !== OWNER.username) {
-    const users = (await api.get('/api/users')) as { id: string; username: string }[];
-    const id = users.find((user) => user.username === unit)?.id ?? '';
-    ({ temporaryPassword: password } = (await api.send(
-      'POST',
-      `/api/users/${id}/password-reset`,
-    )) as { temporaryPassword: string });
-  }
-  const login = await request.post('/api/auth/login', { data: { username: unit, password } });
-  expect(login.ok()).toBe(true);
-  const { accessToken } = (await login.json()) as { accessToken: string };
-  const added = await request.post('/api/contacts/units', {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    data: { unit: 401, email: null, ...CONTACT },
-  });
-  expect(added.ok(), await added.text()).toBe(true);
+/** Signs in with the login screen; the guide's screens show what follows. */
+async function signIn(page: Page, account: { username: string; password: string }) {
+  await page.goto('/login');
+  await page.getByLabel('Usuario').fill(account.username);
+  await page.getByLabel('Contraseña').fill(account.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
 }
+
+async function signOut(page: Page) {
+  await page.goto('/account');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+}
+
+/** A first sign-in: the temporary password, then one's own, then «Acepto». */
+async function firstSignIn(
+  page: Page,
+  username: string,
+  temporaryPassword: string,
+  password: string,
+  shots: { signIn?: string; choose?: string; terms?: string } = {},
+) {
+  await page.goto('/login');
+  await page.getByLabel('Usuario').fill(username);
+  await page.getByLabel('Contraseña').fill(temporaryPassword);
+  if (shots.signIn) await shoot(page.locator('main [data-slot="card"]'), shots.signIn);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Elige tu contraseña' })).toBeVisible();
+  await page.getByLabel('Contraseña temporal').fill(temporaryPassword);
+  await page.getByLabel('Nueva contraseña', { exact: true }).fill(password);
+  await page.getByLabel('Repite la nueva contraseña').fill(password);
+  if (shots.choose) await shoot(page.locator('main'), shots.choose);
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Términos de uso y aviso de privacidad' }),
+  ).toBeVisible();
+  if (shots.terms) await shoot(page, shots.terms);
+  await page.getByRole('button', { name: 'Acepto', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /^Hola, / })).toBeVisible();
+}
+
+/**
+ * A receipt's verification code, as the QR carries it (backend
+ * reports/application/receipt-fingerprint.ts): what the payment records, hashed.
+ */
+function receiptCode(payment: {
+  receiptNumber: number;
+  unit: number | null;
+  date: string;
+  amount: number;
+  paymentMethod: string | null;
+  description: string | null;
+}): string {
+  const statement = JSON.stringify([
+    'depadmin-receipt-v1',
+    payment.receiptNumber,
+    payment.unit,
+    payment.date,
+    payment.amount,
+    payment.paymentMethod,
+    payment.description,
+  ]);
+  return createHash('sha256').update(statement).digest('base64url');
+}
+
+test.describe.configure({ mode: 'serial' });
 
 test('takes the screenshots, step by step', async ({ page, request }) => {
   await rm(HELP, { recursive: true, force: true }).catch(() => undefined);
   const thisMonth = buildingMonth();
-  const lastMonth = previousMonth(thisMonth);
+  const lastMonth = addMonths(thisMonth, -1);
+  const api = await adminApi(request);
+
+  // 1. The superadmin, before anything is recorded.
+  await signIn(page, SUPERADMIN);
+  await expect(page.getByRole('heading', { level: 1, name: /^Hola, / })).toBeVisible();
+  await page.goto('/admin/history');
+  const history = card(page, 'Importar el historial');
+  await expect(history.getByLabel('Archivo')).toBeVisible();
+  await shoot(history, 'history-import');
+
+  // The books start last month, which is over, so every one of its days can be recorded.
+  await page.goto('/admin/start');
+  await page.getByLabel('Primer mes').fill(lastMonth);
+  await page.getByLabel('Efectivo en caja al empezar ($)').fill('18247.02');
+  await page.getByLabel('Efectivo en caja al empezar ($)').blur();
+  await shoot(card(page, 'Desde dónde empiezan las cuentas'), 'books-start');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Guardado.')).toBeVisible();
+  // 302 owed two months when the books started (phase 23's opening load).
+  await api.send('PUT', '/api/opening-balances/302', {
+    debts: [
+      { month: addMonths(lastMonth, -2), type: 'MAINTENANCE_FEE', amount: pesos(700) },
+      { month: addMonths(lastMonth, -1), type: 'MAINTENANCE_FEE', amount: pesos(700) },
+    ],
+    credit: 0,
+  });
+  await page.goto('/admin/opening');
+  await expect(page.getByText(/debía \$1,400\.00/)).toBeVisible();
+  await shoot(page, 'opening');
 
   // A building that started last month: payments, cleaning and an expense in both months.
-  const api = await adminApi(request);
-  await api.send('PUT', '/api/reporting-start', {
-    month: lastMonth,
-    openingBalance: pesos(18247.02),
-  });
   await api.send('POST', `/api/months/${thisMonth}/open`);
   for (const [day, unit] of [
     ['03', 501],
@@ -184,19 +301,56 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   }
   await api.movement({ date: `${thisMonth}-01`, category: 'CLEANING', amount: 270 });
 
-  // Depto 401 gets a temporary password from the superadmin.
-  const users = (await api.get('/api/users')) as { id: string; unit: number | null }[];
-  const owner = users.find((user) => user.unit === 401)!;
-  const { temporaryPassword } = (await api.send(
-    'POST',
-    `/api/users/${owner.id}/password-reset`,
-  )) as { temporaryPassword: string };
+  // The accounts: a read-only one for 302's tenant, until a date.
+  await page.goto('/admin/users');
+  await page.getByRole('button', { name: 'Nuevo usuario de solo lectura' }).click();
+  const newReader = page.getByRole('dialog');
+  await newReader.getByLabel('Usuario').fill(READER.username);
+  await newReader.getByLabel('Depto').selectOption('302');
+  await newReader.getByLabel('Vence').fill(dayFromToday(180));
+  await newReader.getByLabel('Vence').blur();
+  await shoot(newReader, 'new-reader');
+  await newReader.getByRole('button', { name: 'Crear usuario' }).click();
+  const readerPassword = (await newReader.locator('.select-all').innerText()).trim();
+  await newReader.getByRole('button', { name: 'Listo' }).click();
+  await expect(newReader).toBeHidden();
+  await expect(page.getByText(READER.username)).toBeVisible();
+  await shoot(page, 'users');
 
-  // The turn's steps, on last month, by the superadmin.
-  await page.goto('/login');
-  await page.getByLabel('Usuario').fill(SUPERADMIN.username);
-  await page.getByLabel('Contraseña').fill(SUPERADMIN.password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  // The deptos: 401's owner, by name.
+  await page.goto('/admin/units');
+  await page.getByRole('button', { name: 'Propietario del Depto 401' }).click();
+  const owner = page.getByRole('dialog');
+  await owner.getByLabel('Nombre').fill(CONTACT.name);
+  await owner.getByRole('button', { name: 'Guardar' }).click();
+  await expect(owner).toBeHidden();
+  await expect(page.getByText(CONTACT.name)).toBeVisible();
+  await shoot(page, 'units');
+
+  // A palette for next December, which does not color today's screenshots.
+  const december = `${Number(thisMonth.slice(0, 4)) + 1}-12`;
+  await page.goto('/admin/palettes');
+  await page.getByLabel('Paleta', { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel('Desde', { exact: true }).fill(`${december}-01`);
+  await page.getByLabel('Hasta', { exact: true }).fill(`${december}-31`);
+  await page.getByRole('button', { name: 'Programar', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Quitar / })).toBeVisible();
+  await shoot(page, 'palettes');
+
+  // The terms of use and the privacy notice: every account accepts them from here on.
+  await page.goto('/admin/legal');
+  await page.getByRole('button', { name: 'Publicar', exact: true }).first().click();
+  const terms = page.getByRole('dialog');
+  await terms.getByLabel('Texto').fill(TERMS);
+  await shoot(terms, 'legal-publish');
+  await terms.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await expect(terms).toBeHidden();
+  await api.send('POST', '/api/legal/documents/PRIVACY_NOTICE/versions', {
+    text: PRIVACY,
+    summary: 'Primera versión',
+  });
+
+  // 2. Last month's shift, by the superadmin.
   await page.getByRole('link', { name: 'Libro' }).click();
   await page.getByLabel('Mes anterior').click();
   await expect(page.getByText('Saldo actual')).toBeVisible();
@@ -270,6 +424,10 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await shoot(confirm, 'close-confirm');
   await confirm.getByRole('button', { name: 'Cerrar el mes' }).click();
   await expect(page.getByText('Cerrado', { exact: true })).toBeVisible();
+  // Only the superadmin reopens a month.
+  const closed = page.getByRole('region', { name: 'Mes cerrado' });
+  await expect(closed.getByRole('button', { name: 'Reabrir el mes' })).toBeVisible();
+  await shoot(closed, 'reopen');
 
   // The form of a notice, as the shift administrator sees it (not published here: 401 gets
   // one later, after the home's screenshot).
@@ -285,35 +443,44 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await page.keyboard.press('Escape');
   await expect(noticeForm).toBeHidden();
 
-  // The rest as depto 401, from its first sign-in.
-  await page.goto('/account');
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
-  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  // The house rules, transcribed by the superadmin as they are on paper.
+  await api.send('PUT', '/api/documents/HOUSE_RULES/initial', HOUSE_RULES);
+  await signOut(page);
+
+  // 3. Depto 401, from its first sign-in with the temporary password the superadmin gave.
   const phone = page;
-  await phone.getByLabel('Usuario').fill(OWNER.username);
-  await phone.getByLabel('Contraseña').fill(temporaryPassword);
-  await shoot(phone.locator('main [data-slot="card"]'), 'sign-in');
-  await phone.getByRole('button', { name: 'Entrar' }).click();
-
-  await expect(phone.getByRole('heading', { name: 'Elige tu contraseña' })).toBeVisible();
-  await phone.getByLabel('Contraseña temporal').fill(temporaryPassword);
-  await phone.getByLabel('Nueva contraseña', { exact: true }).fill(OWNER.password);
-  await phone.getByLabel('Repite la nueva contraseña').fill(OWNER.password);
-  await shoot(phone.locator('main'), 'choose-password');
-  await phone.getByRole('button', { name: 'Guardar contraseña' }).click();
-
+  await firstSignIn(phone, OWNER.username, await api.resetPassword('401'), OWNER.password, {
+    signIn: 'sign-in',
+    choose: 'choose-password',
+    terms: 'accept-terms',
+  });
   await expect(phone.getByRole('heading', { name: 'Hola, Depto 401' })).toBeVisible();
   await expect(phone.getByRole('region', { name: 'Caja' })).toBeVisible();
   await expect(phone.getByRole('region', { name: 'Tu depto' })).toBeVisible();
   await expect(phone.getByRole('region', { name: 'Cobranza' })).toBeVisible();
   await shoot(phone, 'home');
+  await shoot(phone.getByRole('region', { name: 'Tu depto' }), 'my-unit');
+  await shoot(phone.getByRole('region', { name: 'Caja' }), 'cash');
+  const currentShift = card(phone, 'Turno actual');
+  await expect(currentShift).toBeVisible();
+  await shoot(currentShift, 'current-shift');
 
+  await phone.getByRole('link', { name: 'Más' }).click();
+  await expect(phone.getByRole('heading', { level: 1, name: 'Más' })).toBeVisible();
+  await shoot(phone, 'more');
+
+  // 401 also signed in on a computer, for «Sesiones abiertas».
+  await apiLogin(request, OWNER, WINDOWS_CHROME);
   await phone
     .getByRole('navigation', { name: 'Principal' })
     .getByRole('link', { name: 'Mi cuenta' })
     .click();
   await expect(phone.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await shoot(phone, 'my-account');
+  const sessions = phone.getByRole('region', { name: 'Sesiones abiertas' });
+  await expect(sessions.getByText('Este dispositivo')).toBeVisible();
+  await expect(sessions.getByText(/Windows/)).toBeVisible();
+  await shoot(sessions, 'sessions');
   await phone.getByRole('link', { name: 'Cambiar contraseña' }).click();
   await expect(phone.getByLabel('Contraseña actual')).toBeVisible();
   await shoot(phone.locator('main'), 'change-password');
@@ -336,12 +503,16 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
     .filter({ has: phone.getByRole('heading', { name: 'Correo', exact: true }) });
   await expect(emailCard.getByText('Confirmado')).toBeVisible();
   await shoot(emailCard, 'email-confirmed');
+  const topics = card(phone, 'Correos que recibo');
+  await expect(topics.getByText('Avisos del edificio')).toBeVisible();
+  await shoot(topics, 'email-topics');
 
   await phone.getByRole('link', { name: 'Libro' }).click();
   const month = phone.getByRole('region', { name: 'El mes' });
   await expect(month.getByText('Saldo actual')).toBeVisible();
   await shoot(month.locator('> *').first(), 'month-summary');
   await shoot(phone.getByRole('region', { name: 'Movimientos' }), 'movements');
+  await shoot(phone.getByRole('search', { name: 'Filtrar movimientos' }), 'filters');
   await phone.getByRole('button', { name: 'Calendario' }).click();
   await shoot(phone.getByRole('region', { name: 'Calendario del mes' }), 'book-calendar');
   await phone.getByRole('button', { name: 'Calendario' }).click();
@@ -351,6 +522,9 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
     phone.getByRole('list', { name: 'Meses' }).getByRole('listitem').nth(1),
   ).toContainText('Cerrado');
   await shoot(phone, 'all-months');
+  const range = phone.getByRole('region', { name: 'Balance de varios meses' });
+  await expect(range.getByRole('button', { name: /Descargar PDF/ })).toBeVisible();
+  await shoot(range, 'report-range');
 
   await phone.getByRole('link', { name: /Resumen del año/ }).click();
   await expect(phone.getByRole('group', { name: 'Totales' })).toBeVisible();
@@ -374,6 +548,9 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await expect(phone.getByRole('heading', { name: 'Depto 401' })).toBeVisible();
   await expect(phone.getByText('Cargos')).toBeVisible();
   await shoot(phone, 'statement');
+  const payments = card(phone, 'Pagos');
+  await expect(payments.getByText(/^Folio /).first()).toBeVisible();
+  await shoot(payments, 'my-documents');
 
   // A notice for everyone, new on 401's home.
   await api.send('POST', '/api/notices', NOTICE);
@@ -384,21 +561,22 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await newNotice.getByRole('link').click();
   await expect(phone.getByRole('article', { name: `${NOTICE.title} Nuevo` })).toBeVisible();
 
-  // The house rules, transcribed by the superadmin and read by 401.
-  await api.send('PUT', '/api/documents/HOUSE_RULES/initial', HOUSE_RULES);
+  // The house rules, as 401 reads them.
   await phone.getByRole('link', { name: 'Más' }).click();
   await phone.getByRole('link', { name: /^Reglamento Reglamento interno/ }).click();
   await phone.getByRole('link', { name: /^Reglamento interno/ }).click();
   await expect(phone.getByRole('navigation', { name: 'Índice' })).toBeVisible();
   await shoot(phone, 'rules');
 
-  // The agenda, as 401 reads it, with a contact the shift administrator added (phase 34).
-  await addContactTo401(request);
-  await phone.getByRole('link', { name: 'Más' }).click();
-  await phone.getByRole('link', { name: /^Agenda/ }).click();
-  const contactCard = phone.getByRole('region', { name: 'Depto 401' });
-  await expect(contactCard).toContainText(CONTACT.name);
-  await shoot(contactCard, 'contacts');
+  await phone.goto('/parameters');
+  const fee = phone.getByRole('region', { name: 'Cuota de mantenimiento' });
+  await expect(fee).toContainText('$700.00');
+  await shoot(fee.locator('..'), 'parameters');
+
+  await phone.goto('/audit');
+  await expect(phone.getByRole('heading', { level: 1, name: 'Bitácora' })).toBeVisible();
+  await expect(phone.getByText('Cargando…')).toHaveCount(0);
+  await shoot(phone, 'audit');
 
   // The cash counter, with 401's own account, squared with the book (phase 38): $21,000 in
   // bills, and the rest in the account.
@@ -414,9 +592,130 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await expect(counted).toContainText('Cuadra');
   await shoot(counted, 'cash-count');
 
+  // 4. Whoever holds this month's shift: 401 itself, or another owner signing in.
+  const shift = (await api.get('/api/shifts/current')) as {
+    current: { responsibleUnits: number[] };
+  };
+  const holder = String(shift.current.responsibleUnits[0]);
+  const holderAccount =
+    holder === OWNER.username ? OWNER : { username: holder, password: HOLDER_PASSWORD };
+  if (holder !== OWNER.username) {
+    await signOut(phone);
+    await firstSignIn(phone, holder, await api.resetPassword(holder), HOLDER_PASSWORD);
+  }
+
+  // 401's contact in the agenda, added by the shift administrator (phase 34).
+  const added = await request.post('/api/contacts/units', {
+    headers: await apiLogin(request, holderAccount),
+    data: { unit: 401, email: null, ...CONTACT },
+  });
+  expect(added.ok(), await added.text()).toBe(true);
+
+  // A payment of this month, and its receipt issued.
+  await phone.goto(`/book/${thisMonth}`);
+  await phone.getByRole('button', { name: /Pago Depto 501/ }).click();
+  const issue = phone.getByRole('region', { name: 'Recibo' });
+  await expect(issue.getByRole('button', { name: 'Emitir recibo' })).toBeVisible();
+  await shoot(issue, 'receipt-issue');
+  await issue.getByRole('button', { name: 'Emitir recibo' }).click();
+  await issue.getByRole('button', { name: 'Sí, emitir' }).click();
+  await expect(issue.getByText(/Emitido:/)).toBeVisible();
+  await phone.keyboard.press('Escape');
+
+  // What its QR code opens, without a session.
+  const report = (await api.get(`/api/months/${thisMonth}`)) as {
+    movements: {
+      category: string;
+      unit: number | null;
+      receiptNumber: number | null;
+      date: string;
+      amount: number;
+      paymentMethod: string | null;
+      description: string | null;
+    }[];
+  };
+  const paid = report.movements.find(
+    (movement) => movement.category === 'UNIT_PAYMENT' && movement.unit === 501,
+  )!;
+  await phone.goto(
+    `/verificar/${paid.receiptNumber}/${receiptCode({ ...paid, receiptNumber: paid.receiptNumber! })}`,
+  );
+  await expect(phone.getByText('Recibo auténtico')).toBeVisible();
+  await shoot(phone.locator('main [data-slot="card"]'), 'verify');
+
+  // A reform of the house rules: drafted, published, and up for a vote.
+  await phone.goto('/rules');
+  await phone.getByRole('link', { name: /^Reglamento interno/ }).click();
+  await phone.getByRole('button', { name: 'Proponer reforma' }).click();
+  const reform = phone.getByRole('dialog');
+  await reform.getByLabel('Título').fill('Mascotas en el elevador');
+  await reform
+    .getByLabel('Por qué se propone')
+    .fill('Lo acordado en la junta de vecinos de este mes.');
+  await reform
+    .getByLabel('Texto nuevo')
+    .fill(`${HOUSE_RULES.text}\n- Las mascotas suben y bajan con correa.`);
+  await shoot(reform, 'reform-draft');
+  await reform.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(reform).toBeHidden();
+  await phone.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await phone.getByRole('button', { name: 'Sí, publicar' }).click();
+  const vote = phone.getByRole('region', { name: 'Tu voto' });
+  await expect(vote.getByRole('button', { name: 'A favor' })).toBeVisible();
+  await shoot(phone, 'reform-vote');
+
+  // A change of the fee, as drafted (not saved).
+  await phone.goto('/parameters');
+  await phone.getByRole('button', { name: 'Proponer cambio' }).click();
+  const change = phone.getByRole('dialog');
+  await change.getByLabel('Importe nuevo ($)').fill('750');
+  await change.getByLabel('Desde').fill(addMonths(thisMonth, 2));
+  await change.getByLabel('Título').fill('Cuota de $750');
+  await change
+    .getByLabel('Por qué se propone')
+    .fill('Subieron la luz y el agua de las áreas comunes.');
+  await shoot(change, 'parameter-draft');
+  await phone.keyboard.press('Escape');
+  await expect(change).toBeHidden();
+
+  // Asking another owner to cover a few days (not sent): only an owner who can sign in may.
+  await api.resetPassword(holder === '302' ? '301' : '302');
+  await phone.goto('/shifts');
+  await phone.getByRole('button', { name: 'Pedir que me cubran' }).click();
+  const cover = phone.getByRole('dialog');
+  await cover.getByLabel('Quién te cubre').selectOption({ index: 1 });
+  await cover.getByLabel('Hasta', { exact: true }).fill(dayFromToday(3));
+  await cover.getByLabel('Hasta', { exact: true }).blur();
+  await shoot(cover, 'request-cover');
+  await phone.keyboard.press('Escape');
+  await expect(cover).toBeHidden();
+
+  // What waits for the shift administrator: the reform to vote, the garbage to confirm.
+  await phone.getByRole('link', { name: 'Inicio' }).click();
+  const pending = phone.getByRole('region', { name: 'Pendientes' });
+  await expect(pending).toContainText('Votar la reforma «Mascotas en el elevador»');
+  await shoot(pending, 'pending');
+
+  // 401's agenda, with its contact.
+  if (holder !== OWNER.username) {
+    await signOut(phone);
+    await signIn(phone, OWNER);
+  }
+  await phone.goto('/contacts');
+  const contactCard = phone.getByRole('region', { name: 'Depto 401' });
+  await expect(contactCard).toContainText(CONTACT.name);
+  await shoot(contactCard, 'contacts');
+  await signOut(phone);
+
+  // 5. 302's tenant, read-only: the book without «Agregar».
+  await firstSignIn(phone, READER.username, readerPassword, READER.password);
+  await phone.getByRole('link', { name: 'Libro' }).click();
+  await expect(phone.getByText('Saldo actual')).toBeVisible();
+  await expect(phone.getByRole('button', { name: /Agregar/ })).toHaveCount(0);
+  await shoot(phone, 'read-only');
+  await signOut(phone);
+
   // A forgotten password, recovered from the email.
-  await phone.goto('/account');
-  await phone.getByRole('button', { name: 'Cerrar sesión' }).click();
   await phone.getByRole('link', { name: '¿Olvidaste tu contraseña?' }).click();
   // The screen loads apart: until it shows, «Usuario» is still the login's field.
   await expect(phone.getByRole('heading', { name: 'Recuperar tu contraseña' })).toBeVisible();
@@ -432,36 +731,4 @@ test('takes the screenshots, step by step', async ({ page, request }) => {
   await shoot(phone.locator('main [data-slot="card"]'), 'reset-password');
   await phone.getByRole('button', { name: 'Guardar contraseña' }).click();
   await expect(phone.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
-});
-
-test('prints the guide to a PDF', async ({ browser }) => {
-  // A plain browser, not a phone: the page is laid out for a sheet of paper.
-  const context = await browser.newContext({
-    baseURL: BASE_URL,
-    colorScheme: 'light',
-    locale: 'es-MX',
-  });
-  const page = await context.newPage();
-  // `vite preview` serves the build, which has the screenshots of before: the new ones.
-  const taken = new Set(await readdir(HELP));
-  await page.route('**/help/*.png', async (route) => {
-    const name = basename(new URL(route.request().url()).pathname);
-    if (taken.has(name)) await route.fulfill({ path: `${HELP}${name}` });
-    else await route.fulfill({ status: 404 });
-  });
-  await page.emulateMedia({ media: 'print' });
-  await page.goto('/help/print');
-  await expect(page.getByRole('heading', { level: 1, name: 'Guía de DepAdmin' })).toBeVisible();
-  await page.waitForFunction(
-    () =>
-      [...document.images].every((image) => image.complete && image.naturalWidth > 0) &&
-      document.fonts.status === 'loaded',
-  );
-  await page.pdf({
-    path: PDF,
-    format: 'Letter',
-    printBackground: true,
-    margin: { top: '1.5cm', bottom: '1.5cm', left: '1.8cm', right: '1.8cm' },
-  });
-  await context.close();
 });

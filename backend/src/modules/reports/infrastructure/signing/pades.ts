@@ -44,7 +44,7 @@ export type Timestamper = (data: Uint8Array) => Promise<Uint8Array | null>;
 const sha256 = (data: Uint8Array) => new Uint8Array(createHash('sha256').update(data).digest());
 
 /** Reads a PEM block's DER bytes. */
-export function pemBody(pem: string): Uint8Array {
+function pemBody(pem: string): Uint8Array {
   return new Uint8Array(Buffer.from(pem.replace(/-----[^-]+-----|\s/g, ''), 'base64'));
 }
 

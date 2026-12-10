@@ -9,7 +9,7 @@ import { type CashMovement, ReadCashbook } from '../../cashbook/application/inde
 import { REPORT_REPOSITORY, type ReportRepository } from '../domain/index.js';
 
 /** A cashbook payment row as billing sees it (UNIT_PAYMENT rows always name a depto). */
-export function toUnitPayment(movement: CashMovement): UnitPayment {
+function toUnitPayment(movement: CashMovement): UnitPayment {
   return {
     id: movement.id,
     unit: movement.details.unit as UnitNumber,

@@ -12,7 +12,7 @@ const index = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.s
 const ANCHOR = index('2026-08');
 
 /** The period a month belongs to, and its depto. */
-export function periodOf(month: string): [string, string, ShiftMonth['scheduledUnit']] {
+function periodOf(month: string): [string, string, ShiftMonth['scheduledUnit']] {
   const shifts = Math.floor((index(month) - ANCHOR) / 2);
   const start = addMonths('2026-08', shifts * 2);
   const position = ((shifts % ORDER.length) + ORDER.length) % ORDER.length;

@@ -60,7 +60,8 @@ export const isImage = (type: StoredMediaType): type is ImageMediaType =>
  */
 export function cleanFileName(name: string, type: StoredMediaType): string {
   const last = name.normalize('NFC').split(/[\\/]/).at(-1) ?? '';
-  const stem = [...last.replace(/\.[^.]*$/, '')]
+  // By code point, on purpose: a control character is one, whatever it is attached to.
+  const stem = Array.from(last.replace(/\.[^.]*$/, ''))
     .filter((char) => char.charCodeAt(0) >= 0x20 && char !== '\u007f' && char !== '"')
     .join('')
     .trim()

@@ -4,7 +4,10 @@
  */
 export function violatedConstraint(error: unknown): string | null {
   const cause = (
-    error as { meta?: { driverAdapterError?: { cause?: { originalMessage?: unknown } } } }
+    error as
+      | { meta?: { driverAdapterError?: { cause?: { originalMessage?: unknown } } } }
+      | null
+      | undefined
   )?.meta?.driverAdapterError?.cause;
   const message = typeof cause?.originalMessage === 'string' ? cause.originalMessage : '';
   return /constraint "([^"]+)"/.exec(message)?.[1] ?? null;

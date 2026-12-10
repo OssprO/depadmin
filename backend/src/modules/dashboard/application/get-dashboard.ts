@@ -43,11 +43,11 @@ export type Widget<T> = { readonly ok: true; readonly data: T } | { readonly ok:
 export type Audience = 'SUPERADMIN' | 'ADMINISTRATOR' | 'OWNER' | 'READER';
 
 /** The months the cash line and the payments go back, the current one included. */
-export const DASHBOARD_MONTHS = 12;
+const DASHBOARD_MONTHS = 12;
 /** The days «Esta semana» looks ahead, today included. */
-export const WEEK_DAYS = 7;
+const WEEK_DAYS = 7;
 /** How many of the year's other expenses the home lists. */
-export const BIGGEST_OF_YEAR = 3;
+const BIGGEST_OF_YEAR = 3;
 /** A whole cycle of shifts (10 deptos, 2 months each): every depto's next one is in it. */
 const CYCLE_MONTHS = 20;
 

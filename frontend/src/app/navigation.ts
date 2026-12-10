@@ -80,7 +80,7 @@ const ACCOUNT = entry({
  * The whole menu (phase 40, `docs/PLAN-ETAPA-4.md`): Inicio and Libro on their own at the top,
  * the most used, and the rest in groups. The side menu, «Más» and «Atrás» read it.
  */
-export const NAVIGATION: readonly NavGroup[] = [
+const NAVIGATION: readonly NavGroup[] = [
   { title: null, entries: [HOME, BOOK] },
   {
     title: 'Turnos y avisos',

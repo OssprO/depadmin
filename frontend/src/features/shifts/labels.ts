@@ -50,7 +50,7 @@ export function formatShiftMonths(start: string, end: string): string {
 }
 
 /** "Depto 501", "Deptos 502 y 501". */
-export function deptos(units: readonly number[]): string {
+function deptos(units: readonly number[]): string {
   if (units.length === 1) return `Depto ${units[0]}`;
   return `Deptos ${units.slice(0, -1).join(', ')} y ${units.at(-1)}`;
 }

@@ -13,7 +13,7 @@ import { VerifyReceipt } from '../application/index.js';
  * Plenty for someone checking the receipts they hold, per IP (one household); too few to
  * try fingerprints, which cannot be guessed at any rate anyway.
  */
-export const RECEIPT_VERIFICATIONS_PER_MINUTE = 10;
+const RECEIPT_VERIFICATIONS_PER_MINUTE = 10;
 
 /**
  * `GET /api/receipts/verify?folio=&code=` (ADR-0044): what a receipt's QR code leads to,

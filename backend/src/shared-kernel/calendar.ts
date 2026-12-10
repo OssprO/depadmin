@@ -1,7 +1,7 @@
 // Proleptic Gregorian calendar arithmetic, without `Date`, so domain code never depends on the
 // host time zone. Algorithms from Howard Hinnant, "chrono-Compatible Low-Level Date Algorithms".
 
-export function isLeapYear(year: number): boolean {
+function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }
 

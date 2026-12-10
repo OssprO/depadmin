@@ -11,7 +11,7 @@ import {
 import { CashMovement } from './cash-movement.js';
 
 /** The most files one row can have (ADR-0036). */
-export const MAX_ATTACHMENTS = 5;
+const MAX_ATTACHMENTS = 5;
 
 export interface CashbookTotals {
   readonly income: Money;

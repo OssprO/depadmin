@@ -10,7 +10,7 @@ import {
 } from '../../../shared-kernel/index.js';
 import { checkedReason, checkedText, type DocumentKind } from './governing-document.js';
 
-export const REFORM_TITLE_MAX_LENGTH = 100;
+const REFORM_TITLE_MAX_LENGTH = 100;
 
 /** What a reform changes: a document's text, or a parameter of the building from a month. */
 export type ReformTarget = 'DOCUMENT' | 'PARAMETER';
@@ -140,7 +140,7 @@ export function outcomeOf(tally: Tally, majority: number): 'APPROVED' | 'REJECTE
 }
 
 /** Only an owner votes, for their depto (question 26): not a reader, not the superadmin. */
-export function voterOf(actor: Actor): UnitNumber {
+function voterOf(actor: Actor): UnitNumber {
   if (actor.role === 'READER') {
     throw new ForbiddenError('READ_ONLY', `User ${actor.userId} can only read`);
   }

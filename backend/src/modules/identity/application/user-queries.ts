@@ -70,7 +70,7 @@ export class OwnersWhoCanSignIn {
 }
 
 /** How many days ahead the superadmin's home warns of an account about to expire. */
-export const EXPIRY_WARNING_DAYS = 14;
+const EXPIRY_WARNING_DAYS = 14;
 
 /**
  * The accounts whose last day in falls within the next two weeks, today included, the

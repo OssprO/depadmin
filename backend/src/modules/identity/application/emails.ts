@@ -8,7 +8,7 @@ import type { User } from '../domain/index.js';
 /** How long a notice is worth sending: after that, it is old news. */
 const NOTICE_DAYS = 3;
 
-export const EmailKind = {
+const EmailKind = {
   CONFIRMATION: 'EMAIL_CONFIRMATION',
   RECOVERY: 'PASSWORD_RECOVERY',
   PASSWORD_CHANGED: 'PASSWORD_CHANGED',
@@ -16,10 +16,10 @@ export const EmailKind = {
 } as const;
 
 /** Where the confirmation link leads; its secret goes after the `#`, which no server sees. */
-export const CONFIRM_EMAIL_PATH = '/account/email/confirm';
-export const RESET_PASSWORD_PATH = '/reset-password';
+const CONFIRM_EMAIL_PATH = '/account/email/confirm';
+const RESET_PASSWORD_PATH = '/reset-password';
 /** The page that stops an optional email (ADR-0034); its link goes after the `#` too. */
-export const UNSUBSCRIBE_PATH = '/email/unsubscribe';
+const UNSUBSCRIBE_PATH = '/email/unsubscribe';
 
 /** The page, and the API address mail apps post to for their own button (RFC 8058). */
 export function unsubscribeFor(token: string): EmailUnsubscribe {

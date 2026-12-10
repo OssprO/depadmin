@@ -66,7 +66,7 @@ const DENOMINATION_IDS = new Set(DENOMINATIONS.map((denomination) => denominatio
 const piecesSchema = z
   .record(z.string(), z.number().int().min(0).max(PIECES_MAX))
   .refine((pieces) => Object.keys(pieces).every((id) => DENOMINATION_IDS.has(id)), {
-    message: 'Unknown denomination',
+    error: 'Unknown denomination',
   });
 
 /** `PUT /api/tools/cash-count`: the count to keep. Only an owner keeps one. */

@@ -21,10 +21,10 @@ import { requireLedger } from './open-month.js';
 import { REPORT_RENDERER, type ReportRenderer } from './report-document.js';
 
 /** The longest period one summary covers: a whole cycle of shifts (20 months) fits. */
-export const MAX_SUMMARY_MONTHS = 24;
+const MAX_SUMMARY_MONTHS = 24;
 
 /** How many of the period's other expenses it lists, the biggest first. */
-export const BIGGEST_EXPENSES = 10;
+const BIGGEST_EXPENSES = 10;
 
 /** One month's figures: closed, from its snapshot; open, live. */
 export interface MonthFigures {
@@ -184,8 +184,8 @@ export class GetYearlySummary {
       biggestExpenses: biggestExpenses(rows),
       cutover,
       fees: liveMonths.map(({ month }, index) => {
-        const byEnd = feeLines(asOfMonthEnd[index] ?? [], month);
-        const today = feeLines(now ?? [], month);
+        const byEnd = feeLines(asOfMonthEnd[index]!, month);
+        const today = feeLines(now, month);
         const onTime = Money.sum(byEnd.map((line) => line.paid));
         const paid = Money.sum(today.map((line) => line.paid));
         return {
@@ -196,7 +196,7 @@ export class GetYearlySummary {
           owed: Money.sum(today.map((line) => line.outstanding)),
         };
       }),
-      arrears: (now ?? []).map((statement) => ({
+      arrears: now.map((statement) => ({
         unit: statement.unit,
         months: liveMonths.map(({ month }, index) => {
           const atEnd = asOfMonthEnd[index]?.find((s) => s.unit.equals(statement.unit));

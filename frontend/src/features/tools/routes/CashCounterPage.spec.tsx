@@ -31,10 +31,14 @@ describe('tools', () => {
     const { router } = renderApp('/more');
 
     await userEvent.click(await screen.findByRole('link', { name: /Herramientas/ }));
-    expect(await screen.findByRole('heading', { name: 'Herramientas' })).toBeVisible();
+    // The screen's own title: «Más» also has a group called «Herramientas» (phase 40), which
+    // findBy may catch just before the navigation takes it away.
+    expect(await screen.findByRole('heading', { name: 'Herramientas', level: 1 })).toBeVisible();
     await userEvent.click(await screen.findByRole('link', { name: /Contador de efectivo/ }));
 
-    expect(await screen.findByRole('heading', { name: 'Contador de efectivo' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'Contador de efectivo', level: 1 }),
+    ).toBeVisible();
     expect(router.state.location.pathname).toBe('/tools/cash');
   });
 
@@ -116,8 +120,14 @@ describe('tools', () => {
 
     await userEvent.type(await screen.findByLabelText('Billetes de $500'), '2');
     expect(within(totalRow()).getByText('$1,000.00')).toBeVisible();
+    // A 503 is retried twice, after 1 and 2 seconds (query-client.ts): the error shows after
+    // about 3, as long as findBy waits by default, so it gets room of its own.
     expect(
-      await screen.findByText(/No se pudo cargar la caja del libro para compararla/),
+      await screen.findByText(
+        /No se pudo cargar la caja del libro para compararla/,
+        {},
+        { timeout: 8000 },
+      ),
     ).toBeVisible();
   });
 

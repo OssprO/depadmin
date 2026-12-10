@@ -5,7 +5,7 @@ export const ROTATION_ORDER: readonly UnitNumber[] = [
   501, 502, 401, 402, 301, 302, 201, 202, 101, 102,
 ].map((n) => UnitNumber.of(n));
 
-export const MONTHS_PER_SHIFT = 2;
+const MONTHS_PER_SHIFT = 2;
 
 /** A known point of the rotation; every other month is computed from it. */
 export interface ShiftAnchor {
@@ -18,7 +18,7 @@ export interface ShiftAnchor {
  * administration roster before it was another, and the paper does not say who held each
  * month, so the months before have no shift (ADR-0023).
  */
-export const DEFAULT_ANCHOR: ShiftAnchor = {
+const DEFAULT_ANCHOR: ShiftAnchor = {
   month: YearMonth.of(2026, 8),
   unit: UnitNumber.of(501),
 };

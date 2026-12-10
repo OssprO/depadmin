@@ -106,7 +106,7 @@ export const schedulePaletteRequestSchema = z
   .object({ palette: paletteIdSchema, from: localDateSchema, to: localDateSchema })
   .refine((body) => body.from <= body.to, {
     path: ['to'],
-    message: 'El último día no puede ser anterior al primero',
+    error: 'El último día no puede ser anterior al primero',
   });
 export type SchedulePaletteRequest = z.infer<typeof schedulePaletteRequestSchema>;
 

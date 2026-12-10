@@ -38,7 +38,7 @@ El modo de trabajo no cambia: **una fase por PR**, con las decisiones registrada
 | 10    | 43   | Auditoría integral: seguridad, funcionamiento, buenas prácticas y producción    | 🔴 Alta   | L    | Todas las anteriores                          |
 | 11    | 44   | Manual de usuario y manual técnico, completos y con diseño editorial            | 🟠 Media  | L    | 43 (al final, sobre la app ya auditada)       |
 
-**Hechas:** 36 (aviso de basura desde el domingo), 37 (cuenta siempre a la vista), 39 (balance de varios meses), 40 (menú), 42 (términos), 31 (recibos), 32 (firma), 35 (delegación temporal), 41 (Inicio) y 33 (sesiones activas), más las dos ideas que pasaron a la fase 29 de la Etapa 3 (ciclo de turnos y calendario de actividades).
+**Hechas:** 36 (aviso de basura desde el domingo), 37 (cuenta siempre a la vista), 39 (balance de varios meses), 40 (menú), 42 (términos), 31 (recibos), 32 (firma), 35 (delegación temporal), 41 (Inicio), 33 (sesiones activas), 34 (agenda), 38 (contador), 43 (auditoría) y 44 (manuales): la etapa está terminada. Además, las dos ideas que pasaron a la fase 29 de la Etapa 3 (ciclo de turnos y calendario de actividades).
 
 - **El menú va primero** porque casi todas las fases que siguen agregan pantallas (términos, contactos, sesiones), y ya tendrán su grupo.
 - **Los términos y el aviso de privacidad van justo después:** los vecinos ya usan la app desde el 1 de diciembre de 2026, así que el compromiso con sus datos no debe esperar.
@@ -482,7 +482,7 @@ DepAdmin guarda datos personales de los vecinos (nombres, usuarios, correos, pag
 
 🔴 **Alta · Peso L**
 
-**En curso.** Los hallazgos están en [`AUDITORIA-ETAPA-4.md`](AUDITORIA-ETAPA-4.md) (PR 43a); los arreglos van en los PRs 43b a 43e y en pasos del administrador en el VPS.
+**Hecha** (diciembre de 2026). Los hallazgos están en [`AUDITORIA-ETAPA-4.md`](AUDITORIA-ETAPA-4.md) (PR 43a), y sus arreglos en los PRs 43b a 43e y en pasos del administrador en el VPS; su §7 dice cómo quedó cada uno. Quedan dos cosas que no son código: pasar el DMARC a `p=reject` hacia el 23 de diciembre de 2026, y elegir al suplente del superadmin (O-04).
 
 DepAdmin tiene que quedar impecable: segura, correcta y bien hecha. Esta fase revisa todo otra vez, con la app terminada, y arregla lo que encuentre.
 
@@ -521,6 +521,21 @@ DepAdmin tiene que quedar impecable: segura, correcta y bien hecha. Esta fase re
 ### Fase 44: Manual de usuario y manual técnico
 
 🟠 **Media · Peso L**
+
+**Hecha** ([ADR-0050](adr/0050-manuales.md)), en dos PR:
+
+- **44a, el manual de usuario.**
+  - La guía de la app se dividió en cinco partes por cuenta, con 47 tareas y un glosario.
+  - `pnpm guide` toma 61 capturas, con los cinco papeles.
+  - `packages/manuals` imprime el manual con el Chromium de Playwright:
+    - portada, índice con páginas y encabezado por parte;
+    - marca de agua y marcadores del PDF.
+  - _Ayuda_ lo ofrece en lugar del PDF de la guía.
+- **44b, el manual técnico,** con la misma imprenta, en `docs/manual-tecnico.pdf` y enlazado desde «Acerca de».
+  - Sus capítulos escritos están en `docs/manual-tecnico/`.
+  - El despliegue, la operación y la seguridad son los documentos de siempre.
+  - Lo demás se lee del código al imprimirlo: módulos, tablas, rutas, variables, trabajos y ADR.
+  - Cada ruta, tabla, variable, trabajo y módulo tiene su descripción en español, y una prueba lo exige.
 
 Al final, dos manuales completos, con **diseño editorial profesional y pulcro**: portada, índice, secciones numeradas, encabezados y pies de página, tipografía y márgenes cuidados, capturas uniformes, glosario y fecha de la versión de la app. Se generan desde el repositorio, así que se pueden volver a generar en cada versión. En PDF, con la marca de agua de DepAdmin, como los recibos (fase 31). No llevan «Hecho en México», como los demás documentos.
 

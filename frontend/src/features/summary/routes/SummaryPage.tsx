@@ -188,14 +188,14 @@ function ByType({ summary }: { summary: Summary }) {
       <span className="flex justify-between gap-2">
         <span>{TYPE[category]}</span>
         <span className="tabular-nums">
-          {formatMoney(summary.byCategory[category] ?? 0)} ·{' '}
-          {percent(summary.byCategory[category] ?? 0, whole)}
+          {formatMoney(summary.byCategory[category])} ·{' '}
+          {percent(summary.byCategory[category], whole)}
         </span>
       </span>
       <ShareBar
-        label={`${TYPE[category]}: ${percent(summary.byCategory[category] ?? 0, whole)}`}
+        label={`${TYPE[category]}: ${percent(summary.byCategory[category], whole)}`}
         total={whole}
-        parts={[{ value: summary.byCategory[category] ?? 0, className }]}
+        parts={[{ value: summary.byCategory[category], className }]}
       />
     </li>
   );
