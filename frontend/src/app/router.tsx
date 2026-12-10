@@ -73,9 +73,9 @@ const ChangePasswordPage = lazyRouteComponent(
   'ChangePasswordPage',
 );
 const HelpPage = lazyRouteComponent(() => import('@/features/help/routes/HelpPage'), 'HelpPage');
-const HelpPrintPage = lazyRouteComponent(
-  () => import('@/features/help/routes/HelpPrintPage'),
-  'HelpPrintPage',
+const HelpGlossaryPage = lazyRouteComponent(
+  () => import('@/features/help/routes/HelpGlossaryPage'),
+  'HelpGlossaryPage',
 );
 const HelpTopicPage = lazyRouteComponent(
   () => import('@/features/help/routes/HelpTopicPage'),
@@ -233,11 +233,11 @@ const helpIndexRoute = createRoute({
   component: HelpPage,
 });
 
-/** The whole guide on one page, which e2e/guide/ prints to the PDF. */
-const helpPrintRoute = createRoute({
+/** The words the guide uses; a static path wins over a topic's. */
+const helpGlossaryRoute = createRoute({
   getParentRoute: () => helpRoute,
-  path: '/print',
-  component: HelpPrintPage,
+  path: '/glossary',
+  component: HelpGlossaryPage,
 });
 
 const helpTopicRoute = createRoute({
@@ -650,7 +650,7 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   resetPasswordRoute,
   unsubscribeRoute,
-  helpRoute.addChildren([helpIndexRoute, helpPrintRoute, helpTopicRoute]),
+  helpRoute.addChildren([helpIndexRoute, helpGlossaryRoute, helpTopicRoute]),
   legalRoute.addChildren([legalDocumentRoute]),
   verifyReceiptRoute,
   appRoute.addChildren([

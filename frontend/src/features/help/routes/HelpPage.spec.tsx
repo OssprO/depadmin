@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectSession } from '@/lib/http';
 import { fakeApi, owner501, problem, sessionFor } from '@/test/fake-api';
 import { renderApp } from '@/test/render-app';
-import { GUIDE } from '../guide';
+import { GLOSSARY, GUIDE, TOPICS } from '../guide';
 
 describe('the user guide', () => {
   afterEach(() => {
@@ -20,11 +20,17 @@ describe('the user guide', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Ayuda' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/help');
-    const topics = within(screen.getByRole('list')).getAllByRole('link');
-    expect(topics).toHaveLength(GUIDE.length);
-    expect(screen.getByRole('link', { name: 'Descargar la guía en PDF' })).toHaveAttribute(
+    // A section per part, by kind of account, with its tasks.
+    const parts = screen.getAllByRole('region');
+    expect(
+      parts.map((part) => within(part).getByRole('heading', { level: 2 }).textContent),
+    ).toEqual(GUIDE.map((part, index) => `${index + 1}. ${part.title}`));
+    expect(within(parts[4]!).getByText('Para el superadmin')).toBeInTheDocument();
+    const topics = parts.flatMap((part) => within(part).getAllByRole('link'));
+    expect(topics).toHaveLength(TOPICS.length);
+    expect(screen.getByRole('link', { name: 'Descargar el manual en PDF' })).toHaveAttribute(
       'href',
-      '/guia-depadmin.pdf',
+      '/manual-de-usuario-depadmin.pdf',
     );
     expect(api.callsTo('POST /api/auth/refresh')).toHaveLength(1);
   });
@@ -36,18 +42,36 @@ describe('the user guide', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Entrar por primera vez' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Primeros pasos · Para todos')).toBeInTheDocument();
     const steps = within(screen.getAllByRole('list')[0]!).getAllByRole('listitem');
-    expect(steps).toHaveLength(4);
+    expect(steps).toHaveLength(5);
     expect(within(steps[2]!).getByRole('img')).toHaveAttribute('src', '/help/choose-password.png');
+    // The names to tap stand out.
+    expect(within(steps[2]!).getByText('«Guardar contraseña»').tagName).toBe('STRONG');
     expect(screen.getByRole('complementary', { name: 'Consejos' })).toHaveTextContent(
       /recupérala tú: ve «Si olvidaste tu contraseña»\. Si no, pídele al administrador una temporal/,
     );
 
-    await userEvent.click(screen.getByRole('link', { name: /Siguiente: Cambiar tu contraseña/ }));
+    await userEvent.click(screen.getByRole('link', { name: /Siguiente: Moverte por la app/ }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Cambiar tu contraseña' }),
+      await screen.findByRole('heading', { level: 1, name: 'Moverte por la app' }),
     ).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/help/change-password');
+    expect(router.state.location.pathname).toBe('/help/navigation');
+  });
+
+  it('goes on from the last task of a part to the first of the next', async () => {
+    fakeApi({});
+    renderApp('/help/terms');
+
+    await userEvent.click(
+      await screen.findByRole('link', { name: /Siguiente: Si tu cuenta es de solo lectura/ }),
+    );
+
+    expect(
+      await screen.findByText(
+        'Consultar las cuentas del edificio · Para todos, también las cuentas de solo lectura',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('splits the install steps by phone, with no screenshots of the browser', async () => {
@@ -70,16 +94,18 @@ describe('the user guide', () => {
     expect(await screen.findByText('Esta página no existe.')).toBeInTheDocument();
   });
 
-  it('prints every task on one page, for the PDF', async () => {
+  it('explains the words of the app in a glossary', async () => {
     fakeApi({});
-    renderApp('/help/print');
+    renderApp('/help');
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Guía de DepAdmin' }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole('article')).toHaveLength(GUIDE.length);
-    for (const image of screen.getAllByRole('img'))
-      expect(image).toHaveAttribute('loading', 'eager');
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Glosario: las palabras de la app' }),
+    );
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Glosario' })).toBeInTheDocument();
+    const terms = screen.getAllByRole('term');
+    expect(terms).toHaveLength(GLOSSARY.length);
+    expect(terms[0]).toHaveTextContent('Adelanto');
   });
 
   it('is in «Más» for whoever is signed in', async () => {
