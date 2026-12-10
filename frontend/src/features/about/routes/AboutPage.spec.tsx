@@ -29,6 +29,10 @@ describe('Acerca de DepAdmin', () => {
     expect(code).toHaveAttribute('href', 'https://github.com/OssprO/depadmin');
     expect(code).toHaveAttribute('target', '_blank');
     expect(code).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByRole('link', { name: /Manual técnico en PDF/ })).toHaveAttribute(
+      'href',
+      'https://github.com/OssprO/depadmin/blob/main/docs/manual-tecnico.pdf',
+    );
     expect(screen.getByRole('link', { name: /Licencia MIT/ })).toHaveAttribute(
       'href',
       'https://github.com/OssprO/depadmin/blob/main/LICENSE',

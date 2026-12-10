@@ -126,7 +126,7 @@ const FIRST_STEPS: GuidePart = {
       tips: [
         'Un número junto a «Más» o a «Avisos» dice cuántos avisos te faltan por leer.',
         'Al final de «Más» y del menú está el «Estado del sistema»: si la app está en línea y su versión.',
-        '«Más» → «Acerca de» dice quién hizo DepAdmin, su licencia y dónde está su código, y lleva a los términos de uso y al aviso de privacidad.',
+        '«Más» → «Acerca de» dice quién hizo DepAdmin, su licencia, dónde está su código y su manual técnico, y lleva a los términos de uso y al aviso de privacidad.',
       ],
     },
     {

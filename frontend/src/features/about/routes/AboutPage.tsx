@@ -1,5 +1,6 @@
 import {
   ArrowSquareOutIcon,
+  BookOpenTextIcon,
   CodeIcon,
   ScalesIcon,
   ShieldCheckIcon,
@@ -80,6 +81,13 @@ export function AboutPage() {
               <span className="text-muted-foreground">
                 Es público: cualquiera puede revisar cómo calcula la app las cuotas, los saldos y
                 los turnos.
+              </span>
+            </Row>
+            <Row icon={<BookOpenTextIcon aria-hidden />} label="Manual técnico">
+              <OutLink href={ABOUT.technicalManual}>Manual técnico en PDF</OutLink>
+              <span className="text-muted-foreground">
+                Cómo está hecha la app: arquitectura, datos, API, seguridad y despliegue. Para quien
+                la mantenga.
               </span>
             </Row>
             <Row icon={<ScalesIcon aria-hidden />} label="Licencia">

@@ -2,7 +2,7 @@
 // contents, the parts and the back matter, each on its own named page so the running head
 // says where the reader is. The look lives in manual.css.
 import type { Block, Book, Chapter, Figure, PageMap, Part, Step, Table } from './book.ts';
-import { escape } from './html.ts';
+import { escape, inline } from './html.ts';
 
 /**
  * Every screenshot at one scale: a phone 412 CSS pixels wide prints 6 cm wide, so a card
@@ -167,7 +167,7 @@ function table(item: Table): string {
   return `<table><caption>${escape(item.caption)}</caption><thead><tr><th scope="col">${escape(first ?? '')}</th>${rest.map((cell) => `<th scope="col">${escape(cell)}</th>`).join('')}</tr></thead><tbody>${item.rows
     .map(
       ([name, ...cells]) =>
-        `<tr><th scope="row">${escape(name ?? '')}</th>${cells.map((cell) => `<td${cell === '—' ? ' class="no"' : ''}>${escape(cell)}</td>`).join('')}</tr>`,
+        `<tr><th scope="row">${escape(name ?? '')}</th>${cells.map((cell) => `<td${cell === '—' ? ' class="no"' : ''}>${inline(cell)}</td>`).join('')}</tr>`,
     )
     .join('')}</tbody></table>`;
 }
