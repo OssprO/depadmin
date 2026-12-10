@@ -30,7 +30,8 @@ const canShareFiles = () => typeof navigator.share === 'function';
 
 /** Shares the file where the phone allows it, and downloads it otherwise. */
 async function share(file: File, title: string): Promise<void> {
-  if (!navigator.canShare?.({ files: [file] })) {
+  // Desktop Firefox has no canShare, whatever the DOM types say.
+  if (!('canShare' in navigator) || !navigator.canShare({ files: [file] })) {
     download(file);
     return;
   }

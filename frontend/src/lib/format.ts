@@ -12,7 +12,7 @@ export function formatDuration(totalSeconds: number): string {
 }
 
 /** The building is in Mexico City; times are shown in its clock wherever the phone is. */
-export const BUILDING_TIME_ZONE = 'America/Mexico_City';
+const BUILDING_TIME_ZONE = 'America/Mexico_City';
 
 const dayKeyFormat = new Intl.DateTimeFormat('en-CA', { timeZone: BUILDING_TIME_ZONE });
 const dayFormat = new Intl.DateTimeFormat('es-MX', {

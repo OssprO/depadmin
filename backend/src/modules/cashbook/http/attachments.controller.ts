@@ -29,7 +29,7 @@ const UPLOAD_LIMITS = { fileSize: 10 * 1024 * 1024, files: 1, fields: 0, parts: 
 
 const uuid = new ZodValidationPipe(z.uuid());
 
-export const toAttachment = (file: StoredFile): AttachmentResponse => ({
+const toAttachment = (file: StoredFile): AttachmentResponse => ({
   id: file.id,
   name: file.name,
   mediaType: file.mediaType,

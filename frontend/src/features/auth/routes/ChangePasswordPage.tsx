@@ -22,7 +22,7 @@ const formSchema = changePasswordFieldsSchema
   .refine(distinctNewPassword.check, distinctNewPassword.params)
   .refine((form) => form.confirmPassword === form.newPassword, {
     path: ['confirmPassword'],
-    message: 'Las contraseñas no coinciden',
+    error: 'Las contraseñas no coinciden',
   });
 
 type FormValues = z.infer<typeof formSchema>;

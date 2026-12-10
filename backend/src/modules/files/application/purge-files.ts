@@ -11,7 +11,7 @@ import {
  * A removed file stays on disk this long, so the database restored from a backup of these
  * days does not name a file that is gone (ADR-0036).
  */
-export const REMOVED_FILES_KEPT_DAYS = 30;
+const REMOVED_FILES_KEPT_DAYS = 30;
 /** A file kept but never recorded (its upload failed halfway) goes after a day. */
 const UNRECORDED_KEPT_SECONDS = 24 * 60 * 60;
 

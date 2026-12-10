@@ -405,7 +405,7 @@ export type StatementQuery = z.infer<typeof statementQuerySchema>;
 export const movementsExportQuerySchema = z
   .object({ from: yearMonthSchema, to: yearMonthSchema })
   .refine(({ from, to }) => from <= to, {
-    message: 'El mes final no puede ser anterior al inicial',
+    error: 'El mes final no puede ser anterior al inicial',
     path: ['to'],
   });
 export type MovementsExportQuery = z.infer<typeof movementsExportQuerySchema>;

@@ -70,7 +70,7 @@ const figure = (signed: boolean) =>
     .string()
     .trim()
     .refine((text) => text === '' || (signed ? SIGNED_PESOS_PATTERN : PESOS_PATTERN).test(text), {
-      message: signed ? 'Por ejemplo 712.25 o -1506.81' : 'Por ejemplo 4800 o 150.50',
+      error: signed ? 'Por ejemplo 712.25 o -1506.81' : 'Por ejemplo 4800 o 150.50',
     })
     .transform((text) => {
       if (text === '') return null;

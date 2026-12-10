@@ -23,7 +23,7 @@ import {
   type VerifiedAccess,
 } from '../domain/index.js';
 
-export const SessionAuditAction = { CLOSED: 'SESSION_CLOSED' } as const;
+const SessionAuditAction = { CLOSED: 'SESSION_CLOSED' } as const;
 
 /** «Chrome en Android», or as much of it as the user agent said. */
 export function deviceLabel({ browser, system }: OpenSession['device']): string {
@@ -35,7 +35,7 @@ export function deviceLabel({ browser, system }: OpenSession['device']): string 
  * A session in the audit log: its device and when it started, never an address. The author
  * of the entry is whoever closed it, always its own user (phase 33).
  */
-export const SESSION_AUDIT: AuditSubject<OpenSession> = {
+const SESSION_AUDIT: AuditSubject<OpenSession> = {
   entity: 'session',
   id: (session) => session.id,
   label: (session) => deviceLabel(session.device),

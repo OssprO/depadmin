@@ -43,6 +43,8 @@ export class EmailCourier implements OnModuleDestroy {
       } catch (error) {
         this.logger.error('Could not deliver the outbox', error);
       }
+      // `send()` sets it while `deliver` awaits, which TypeScript's narrowing cannot see.
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     } while (this.again);
   }
 }

@@ -72,7 +72,7 @@ export class InMemoryUserRepository implements UserRepository {
   }
 }
 
-export class InMemoryRefreshTokenRepository implements RefreshTokenRepository {
+class InMemoryRefreshTokenRepository implements RefreshTokenRepository {
   readonly rows = new Map<string, RefreshToken>();
 
   findByHash(tokenHash: string): Promise<RefreshToken | null> {
@@ -139,7 +139,7 @@ export class InMemoryRefreshTokenRepository implements RefreshTokenRepository {
 }
 
 /** Sessions beside their tokens, like the two tables. */
-export class InMemoryUserSessionRepository implements UserSessionRepository {
+class InMemoryUserSessionRepository implements UserSessionRepository {
   readonly rows = new Map<string, UserSession>();
 
   constructor(private readonly tokens: InMemoryRefreshTokenRepository) {}
@@ -180,7 +180,7 @@ export const fakeHasher: PasswordHasher = {
   verify: (hash, password) => Promise.resolve(hash === `hashed:${password}`),
 };
 
-export class FakeSecrets implements SecretGenerator {
+class FakeSecrets implements SecretGenerator {
   private count = 0;
 
   refreshToken(): { token: string; tokenHash: string } {
@@ -278,7 +278,7 @@ export async function givenSuperadmin(users: InMemoryUserRepository): Promise<Us
   return user;
 }
 
-export class InMemoryUserTokenRepository implements UserTokenRepository {
+class InMemoryUserTokenRepository implements UserTokenRepository {
   readonly rows = new Map<string, UserToken>();
 
   findByHash(tokenHash: string): Promise<UserToken | null> {

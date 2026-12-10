@@ -8,7 +8,7 @@ import {
 } from './report-document.js';
 
 /** The most months one PDF holds: a whole administration, or a year. */
-export const MAX_REPORT_RANGE_MONTHS = 12;
+const MAX_REPORT_RANGE_MONTHS = 12;
 
 /**
  * The balance of several months in one PDF, as the building shared it on paper: each month's

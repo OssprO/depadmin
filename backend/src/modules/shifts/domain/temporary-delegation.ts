@@ -8,7 +8,7 @@ import {
 } from '../../../shared-kernel/index.js';
 
 /** How long a request waits for an answer before it expires (question 11). */
-export const RESPONSE_HOURS = 48;
+const RESPONSE_HOURS = 48;
 
 /**
  * Where a temporary delegation stands, as stored. A pending one past its 48 hours, and an

@@ -1,5 +1,5 @@
 import { emailAddressSchema } from '@depadmin/shared';
-import { type FormEvent, type ReactElement, type ReactNode, useState } from 'react';
+import { type ReactElement, type ReactNode, type SubmitEvent, useState } from 'react';
 import { FormError } from '@/components/FormError';
 import { FormSheetContent } from '@/components/FormSheetContent';
 import { Button } from '@/components/ui/button';
@@ -46,7 +46,7 @@ export function EmailSheet({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const save = async (event: FormEvent) => {
+  const save = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     const parsed = emailAddressSchema.safeParse(email);

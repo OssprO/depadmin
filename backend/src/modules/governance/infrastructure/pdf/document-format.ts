@@ -50,7 +50,12 @@ const drawable = (char: string) => {
 
 /** The text as the standard fonts can draw it. */
 export function printable(text: string): string {
-  return [...text].map((char) => SWAPS[char] ?? (drawable(char) ? char : '?')).join('');
+  // Composed first, so an accent typed apart («e» and «´») is one drawable «é»; then each code
+  // point, the unit the fonts draw.
+  return Array.from(
+    text.normalize('NFC'),
+    (char) => SWAPS[char] ?? (drawable(char) ? char : '?'),
+  ).join('');
 }
 
 const currency = new Intl.NumberFormat('es-MX', {

@@ -6,9 +6,9 @@ import {
   type YearMonth,
 } from '../../../shared-kernel/index.js';
 
-export const SHEET_SOURCE_MAX_LENGTH = 200;
-export const SHEET_TEXT_MAX_LENGTH = 500;
-export const OWNER_NAME_MAX_LENGTH = 120;
+const SHEET_SOURCE_MAX_LENGTH = 200;
+const SHEET_TEXT_MAX_LENGTH = 500;
+const OWNER_NAME_MAX_LENGTH = 120;
 
 /** What the paper says. Null where the sheet is missing or the figure cannot be read. */
 export interface PaperFigures {

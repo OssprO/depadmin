@@ -5,7 +5,7 @@ import { checkUpload, cleanFileName, MAX_FILE_BYTES, mediaTypeOf } from './uploa
 const bytes = (...values: (number | string)[]) =>
   new Uint8Array(
     values.flatMap((value) =>
-      typeof value === 'string' ? [...value].map((char) => char.charCodeAt(0)) : [value],
+      typeof value === 'string' ? Array.from(value, (char) => char.charCodeAt(0)) : [value],
     ),
   );
 

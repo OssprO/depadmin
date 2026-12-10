@@ -5,7 +5,7 @@
 export type Bump = 'major' | 'minor' | 'patch';
 
 /** The version the first release takes, when no earlier one is tagged. */
-export const FIRST_VERSION = '1.0.0';
+const FIRST_VERSION = '1.0.0';
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 // type(scope)!: subject

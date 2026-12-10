@@ -22,7 +22,7 @@ export function pemFromEnv(value: string): string {
 }
 
 /** RFC 3161 over HTTP: the request's DER in, the response's DER back. */
-export function httpTimestamper(url: string, logger: Logger): Timestamper {
+function httpTimestamper(url: string, logger: Logger): Timestamper {
   return async (data) => {
     try {
       const response = await fetch(url, {
