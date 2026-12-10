@@ -92,10 +92,28 @@ La guía de la fase 18 ([ADR-0028](0028-guia-de-usuario.md)) era para los dueño
 
 - **CI corre `pnpm manuals --check`.** Imprime el manual en una carpeta temporal, así que falla si falta una captura o si las páginas del índice no se asientan. Las pruebas del paquete corren con las demás.
 
+### El manual técnico (44b)
+
+- **Tres fuentes, una sola vez cada una:**
+  - **capítulos escritos a mano,** en `docs/manual-tecnico/`: qué es, la arquitectura, los módulos, las reglas del dominio, el frontend, los datos, la API, la configuración, la seguridad, las pruebas, cómo contribuir y las decisiones;
+  - **los documentos que ya existían,** tal cual: `DESPLIEGUE.md`, `OPERACION.md` y `SEGURIDAD.md`, cada uno como un capítulo;
+  - **lo que se lee del código** al imprimir (`packages/manuals/src/technical/`).
+- **Lo que se lee del código:**
+  - los módulos y quién importa a quién, de cada `*.module.ts`, con un diagrama en capas que dibuja la imprenta, sin librería;
+  - cada tabla y cada enum de `schema.prisma`, con sus comentarios;
+  - cada ruta de los controladores, con el compilador de TypeScript: método, ruta, si es pública o funciona antes de aceptar los términos, su límite y el contrato Zod que valida;
+  - las variables del esquema de `env.ts`, los trabajos con su horario en palabras, el índice de los ADR y el glosario de negocio a código de `PLAN-ETAPA-1.md`.
+- **Lo que dice cada cosa, en español,** está en `technical/descriptions.ts`. Una prueba exige una línea por cada ruta, tabla, variable, trabajo y módulo, y ninguna de sobra: lo nuevo en el código no se puede quedar sin describir.
+- **El Markdown se convierte con `marked`,** solo de desarrollo:
+  - el «#» del archivo es el título del capítulo, y los demás encabezados bajan un nivel;
+  - los enlaces a archivos del repositorio llevan a GitHub;
+  - el HTML suelto se muestra como texto.
+- **Se publica en `docs/manual-tecnico.pdf`,** junto a su fuente, y «Acerca de» lo enlaza en GitHub (decidido el 10 de diciembre de 2026). No va en la imagen web: es para quien mantenga la app.
+
 ## Consecuencias
 
 - **Cuando cambia una pantalla que la guía muestra:** `pnpm build`, luego `pnpm guide`, revisar las imágenes y subirlas con el PDF.
 - **Cuando cambia solo el texto:** `pnpm manuals`.
 - **El PDF pesa unos 4.4 MB.** Como el de la guía, va en el repositorio en `frontend/public/` y se descarga desde _Ayuda_.
 - **El PDF dice la versión calculada el día que se imprimió.** Si entran más commits antes del despliegue, se imprime otra vez.
-- **El manual técnico (44b) es otro `Book`:** sus capítulos salen de Markdown en el repositorio y de lo que se puede leer del código.
+- **El manual técnico se imprime con `pnpm manuals technical`** cuando cambia el código o sus capítulos. Una ruta, tabla, variable, trabajo o módulo nuevo necesita su línea en `technical/descriptions.ts`, o fallan las pruebas.

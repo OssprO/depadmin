@@ -20,3 +20,8 @@ export function escape(text: string): string {
 export function prose(text: string): string {
   return escape(text).replace(/«([^«»]+)»/g, '<strong>«$1»</strong>');
 }
+
+/** Text as HTML with its `code` spans in the code font, as the descriptions write them. */
+export function inline(text: string): string {
+  return escape(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+}

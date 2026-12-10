@@ -576,3 +576,234 @@ td.no {
   margin: 0.05cm 0 0;
   font-size: 10pt;
 }
+
+/* ── The technical manual: Markdown, code, the API and the data model ─────────────────── */
+
+.prose h3 {
+  font-size: 12.5pt;
+  margin: 0.7cm 0 0.25cm;
+}
+
+.prose h4 {
+  font-size: 11pt;
+  margin: 0.5cm 0 0.2cm;
+}
+
+.prose h5,
+.prose h6 {
+  font-size: 10pt;
+  margin: 0.4cm 0 0.15cm;
+}
+
+.prose p,
+.prose li {
+  font-size: 10.5pt;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 0.55cm;
+  margin: 0 0 0.6em;
+}
+
+.prose li {
+  margin-bottom: 0.15em;
+}
+
+.prose li > ul,
+.prose li > ol {
+  margin-top: 0.15em;
+}
+
+.prose a,
+.chapter a {
+  color: var(--accent-light);
+  text-decoration: underline;
+  text-decoration-thickness: 0.5pt;
+  text-underline-offset: 1.5pt;
+}
+
+.prose blockquote {
+  margin: 0.3cm 0;
+  padding: 0.1cm 0.45cm;
+  border-left: 2pt solid var(--rule);
+  color: var(--muted);
+}
+
+.prose hr {
+  border: 0;
+  border-top: 0.5pt solid var(--rule);
+  margin: 0.5cm 0;
+}
+
+code {
+  font-family: var(--heading);
+  font-size: 0.86em;
+  background: var(--soft);
+  padding: 0.02em 0.22em;
+  border-radius: 2pt;
+  overflow-wrap: anywhere;
+}
+
+pre {
+  font-family: var(--heading);
+  font-size: 8pt;
+  line-height: 1.4;
+  background: var(--soft);
+  border-left: 2pt solid var(--accent-light);
+  padding: 0.3cm 0.4cm;
+  margin: 0.3cm 0 0.5cm;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.prose table {
+  font-size: 9pt;
+}
+
+.prose th {
+  font: 600 8pt/1.25 var(--heading);
+  text-align: left;
+  color: var(--accent);
+  border-bottom: 1pt solid var(--accent);
+  padding: 0.15cm 0.2cm;
+}
+
+.prose td {
+  padding: 0.14cm 0.2cm;
+  border-bottom: 0.5pt solid var(--rule);
+  vertical-align: top;
+}
+
+h3.group {
+  font-size: 13pt;
+  margin: 0.8cm 0 0.3cm;
+  padding-bottom: 0.15cm;
+  border-bottom: 0.5pt solid var(--rule);
+}
+
+/* The API: a row per route, the method as a small label. */
+table.routes th[scope='row'] {
+  width: 42%;
+  font-weight: 400;
+}
+
+table.routes code {
+  background: none;
+  padding: 0;
+  font-size: 7.6pt;
+}
+
+.verb {
+  display: inline-block;
+  min-width: 1.15cm;
+  font: 700 6.5pt/1.6 var(--heading);
+  text-align: center;
+  color: #fff;
+  background: var(--accent-light);
+  border-radius: 2pt;
+  margin-right: 0.1cm;
+}
+
+.verb-get {
+  background: #2f6b4f;
+}
+
+.verb-delete {
+  background: #9b2c2c;
+}
+
+.access {
+  display: block;
+  margin-top: 0.08cm;
+  font-size: 7.5pt;
+  color: var(--muted);
+}
+
+/* The data model: a table per model. */
+.model {
+  break-inside: avoid;
+  margin-bottom: 0.45cm;
+}
+
+.model h3 {
+  font-size: 10.5pt;
+  margin: 0.4cm 0 0.1cm;
+}
+
+.model h3 code {
+  font-size: 1em;
+}
+
+.model-name {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.model > p {
+  font-size: 9.5pt;
+  margin-bottom: 0.15cm;
+}
+
+table.columns {
+  font-size: 8pt;
+  margin: 0.1cm 0 0.15cm;
+}
+
+table.columns th[scope='row'] {
+  width: 30%;
+}
+
+table.columns code {
+  background: none;
+  padding: 0;
+}
+
+.relations {
+  font-size: 8pt;
+  color: var(--muted);
+}
+
+/* The modules' diagram. */
+.diagram {
+  margin: 0.3cm 0 0.6cm;
+  padding: 0;
+  break-inside: avoid;
+}
+
+.diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.diagram .edges line {
+  stroke: #9aa6bb;
+  stroke-width: 0.25;
+}
+
+.diagram rect {
+  fill: #eef2f8;
+  stroke: #1f3355;
+  stroke-width: 0.3;
+}
+
+.diagram .global rect {
+  stroke-dasharray: 1 0.6;
+}
+
+.diagram text {
+  font:
+    600 2.6px 'JetBrains Mono',
+    monospace;
+  fill: #1f3355;
+  text-anchor: middle;
+}
