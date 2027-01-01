@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
-    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
     "@types/node": "^24.19.4",
     "marked": "^18.4.1",
     "pdf-lib": "^1.17.1",
